@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.8.0 (unreleased)
+## 3.8.0 (2026-12-26)
 
 - **A popup's Close stays in reach** ([#41](https://github.com/power-geek-tech/pg-dash-next/issues/41)): scroll a long popup, such as a room's, past its heading and a Close button stays in its top corner, so it closes without scrolling back up. It takes no room and shows only once the heading is out of sight.
 - **Gray when the lights are off, room by room** ([#42](https://github.com/power-geek-tech/pg-dash-next/issues/42)): on Tiles and Classic Home's Inside tile, a room whose only lights were a light group, or lights that weren't responding, went gray as if its lights were off. Now, as on the Rooms page, only lights PG Dash can reach count, and groups don't, so a room with none stays in color. With Gray when off on, a room with a photo also has **Gray when the lights are off** in its hold menu: turn it off to keep that room in color on this display. Settings → Rooms counts the rooms kept in color.
