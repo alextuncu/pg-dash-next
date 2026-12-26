@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.8.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.8.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.8.0';
+const PG_DASH_VERSION = '3.8.1';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -12633,6 +12633,8 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .setup .twin .setup-nav{position:static;margin-top:14px;flex-wrap:wrap}
 .setup h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.03em}
 .setup p{margin:6px 0 18px;color:var(--ink2);font-size:15px}
+.setup p.setup-warn{display:flex;gap:10px;align-items:flex-start;margin:-6px 0 16px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink)}
+.setup p.setup-warn>svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--warn)}
 .setup .floor-t{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:16px 0 8px}
 .setup .pickrooms{display:flex;flex-wrap:wrap;gap:8px}
 .setup .pickrooms .chip{height:44px;padding:0 18px;font-size:14.5px}
@@ -12668,7 +12670,9 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .setup-nav{position:sticky;bottom:0;z-index:1;display:flex;gap:8px;margin-top:22px}
 .setup .pickrooms~.setup-nav{margin:14px -12px -12px;padding:12px;border-radius:24px;background:var(--glass-solid)}
 .setup-nav .chip{height:44px;padding:0 18px;font-size:14.5px}
-.setup-nav .go{margin-left:auto;min-width:96px;justify-content:center}
+.setup-nav .go{margin-left:auto;min-width:96px;max-width:100%;justify-content:center;overflow:hidden}
+.setup-nav:has(.go-t){flex-wrap:wrap}   /* 3.8.1: a long Sync with <name> takes a row of its own rather than lose the name */
+.setup-nav .go-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 3.8.1: Sync with <name> on a narrow screen */
 .setup-nav .go[disabled]{opacity:.4;pointer-events:none}
 /* Quick Setup: the presets, and the review's on/off chips (a check or a plus says which, beside the color) */
 .dchoices.presets{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -16195,7 +16199,7 @@ return setCard('', `<div class="set-row"><div><b>Name</b><span>${ctx.sync?.other
 function syncRow(sync) {
 if (!sync) return '';
 if (!sync.others.length) {
-return `<div class="set-row inline"><div><b>Synced</b><span>${sync.can ? 'Not synced \u00b7 share the settings of another display you\u2019ve set up, so a change on one shows on both' : 'Not synced \u00b7 once another display is set up, this one can share its settings'}</span></div>
+return `<div class="set-row inline"><div><b>Synced</b><span>${sync.can ? 'Not synced \u00b7 use another display\u2019s dashboard on this device; that display isn\u2019t changed' : 'Not synced \u00b7 once another display is set up, this one can share its settings'}</span></div>
           ${sync.can ? '<button class="chip" data-act="sync-start">Sync with another</button>' : ''}</div>`;
 }
 const n = sync.others.length, list = sync.others.join(', ');
@@ -17007,7 +17011,7 @@ const choice = (value, picked, art, label, range, note, tag = '') => `<button cl
 const QUESTIONS = {
 start: () => ['Set up this display', 'Start a new display, or share the settings of one you\u2019ve already set up.'],
 name: s => ['What should this device be called?', s.start === 'sync' ? 'So you can tell your synced devices apart, such as Sam\u2019s phone or Office Mac.' : 'Such as Kitchen tablet or Sam\u2019s phone. It tells your displays apart, and you can change it in Settings.'],
-syncWith: s => ['Which display should this sync with?', `Pages, rooms, theme and shortcuts will be the same on both, and a change on either one shows on the other. Next, choose what kind of device this is.${s.user ? ` Only displays set up while signed in to Home Assistant as ${esc(s.user)} are listed.` : ''}${s.edit ? ' This device\u2019s own settings are replaced by that display\u2019s; Stop syncing in Settings brings them back.' : ''}`],
+syncWith: s => ['Which display should this sync with?', `This device takes that display\u2019s pages, rooms, theme and shortcuts. That display isn\u2019t changed. After this, a change on either one shows on both. Next, choose what kind of device this is.${s.user ? ` Only displays set up while signed in to Home Assistant as ${esc(s.user)} are listed.` : ''}`],
 leftover: s => { const one = leftoversFor(s).length === 1;
 return [`This device has ${one ? 'a display' : 'displays'} of its own saved`, `${one ? 'It was' : 'They were'} set up on this device before. Once it syncs, ${one ? 'it isn\u2019t' : 'they aren\u2019t'} used here any more. The display you\u2019re syncing with isn\u2019t changed either way.`]; },
 os: () => ['What does this device run?', 'For a converted device, choose what it runs now.'],
@@ -17026,9 +17030,9 @@ const TAG = 'Detected';
 function body(s, m, seen, p) {
 if (s.step === 'preset') return presetChoices(s, m, s.quick ? p?.room : s.room, s.quick ? p?.preset : null);
 if (s.step === 'review') return s.draft ? quickReview(s, m) : '';
-if (s.step === 'start') return `<div class="dchoices">${choice('new', s.start === 'new', icon('plus'), 'New display', '', 'Set up this screen on its own, with its own pages, rooms and look.')}${choice('sync', s.start === 'sync', icon('refresh'), 'Sync with another', '', 'Share the settings of a display you\u2019ve already set up. A change on one shows on the other. You\u2019ll still choose what kind of device this is.')}</div>`;
+if (s.step === 'start') return `<div class="dchoices">${choice('new', s.start === 'new', icon('plus'), 'New display', '', 'Set up this screen on its own, with its own pages, rooms and look.')}${choice('sync', s.start === 'sync', icon('refresh'), 'Sync with another', '', 'Use the dashboard of a display you\u2019ve already set up. That display stays as it is, and after this a change on either one shows on both. You\u2019ll still choose what kind of device this is.')}</div>`;
 if (s.step === 'name') return `<label class="space-name"><input class="field" data-setup-name value="${esc(s.deviceName || '')}" maxlength="60" placeholder="Kitchen tablet" autocomplete="off" aria-label="Device name"></label>`;
-if (s.step === 'syncWith') return `<div class="dchoices">${s.others.map(o => `<div class="dchoice-wrap">${choice(o.id, s.syncWith === o.id, icon('monitor'), o.name, o.used ? `Last used ${agoWords(o.used)}` : o.at ? `Last changed ${agoWords(o.at)}` : '', [o.words || 'Set up display', o.room && m.rooms[o.room]?.name].filter(Boolean).join(' \u00b7 '), o.twin ? 'Looks like this one' : '')}
+if (s.step === 'syncWith') return `${s.edit ? `<p class="setup-warn">${icon('alert')}<span>This device\u2019s own dashboard is set aside and replaced by that display\u2019s. <b>Stop syncing</b> in Settings brings it back.</span></p>` : ''}<div class="dchoices">${s.others.map(o => `<div class="dchoice-wrap">${choice(o.id, s.syncWith === o.id, icon('monitor'), o.name, o.used ? `Last used ${agoWords(o.used)}` : o.at ? `Last changed ${agoWords(o.at)}` : '', [o.words || 'Set up display', o.room && m.rooms[o.room]?.name].filter(Boolean).join(' \u00b7 '), o.twin ? 'Looks like this one' : '')}
     <button class="chip ghost sync-del${s.delAsk === o.id ? ' ask' : ''}" data-act="sync-del" data-v="${esc(o.id)}">${s.delAsk === o.id ? 'Tap again to delete' : 'Delete'}</button></div>`).join('')}</div>
     ${s.delAsk ? '<p class="fix">Deleting a display removes its settings for good. A device still using it starts setup again.</p>' : ''}`;
 if (s.step === 'leftover') {
@@ -17054,6 +17058,10 @@ return `<div class="pickrooms none">${custom}</div>${named}
     ${floors.length ? floors.map(([name, rs]) => `<div class="floor-t">${esc(name)}</div><div class="pickrooms">${rs.map(id => chip(id, m.rooms[id].name)).join('')}</div>`).join('')
 : '<div class="empty">Home Assistant has no areas yet. Choose Custom for now, then pick a room in Settings once you\u2019ve added areas.</div>'}`;
 }
+function syncLabel(s) {
+const o = (s.others || []).find(x => x.id === s.syncWith), name = String(o?.name || '').trim();
+return name ? `Sync with ${name.length > 24 ? `${name.slice(0, 23)}\u2026` : name}` : 'Sync';
+}
 function renderSetup(s, {m, p = null, detected = {}}) {
 const steps = setupSteps(s), i = steps.indexOf(s.step), last = setupIsLast(s), [title, hint] = QUESTIONS[s.step](s);
 const ready = last ? setupDone(s) : setupAnswered(s, s.step);
@@ -17063,7 +17071,7 @@ return `<div class="setup view" data-key="setup-${s.step}"><section class="card"
     <p>${s.upgrade && s.step === 'os' ? 'New in this version: a few questions about this device. Your current settings stay as they are. ' : ''}${hint}</p>
     ${body(s, m, detected, p)}
     <div class="setup-nav">${i ? `<button class="chip" data-act="setup-back">${icon('back')}Back</button>` : ''}${leave ? `<button class="chip" data-act="${leave[0]}">${leave[1]}</button>` : ''}
-      <button class="chip accent go" data-act="${last ? 'setup-finish' : 'setup-next'}" ${ready ? '' : 'disabled'}>${last ? (s.start === 'sync' ? 'Sync' : s.edit ? 'Save' : 'Finish') : 'Next'}</button></div>
+      <button class="chip accent go" data-act="${last ? 'setup-finish' : 'setup-next'}" ${ready ? '' : 'disabled'}>${last ? (s.start === 'sync' ? `<span class="go-t">${esc(syncLabel(s))}</span>` : s.edit ? 'Save' : 'Finish') : 'Next'}</button></div>
   </section></div>`;
 }
 // \u2500\u2500 src/ui/lesson.js

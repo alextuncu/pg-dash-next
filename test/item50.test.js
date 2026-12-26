@@ -126,7 +126,7 @@ test('Settings offers Sync with another to a display that isn’t synced, straig
   assert.match(renderSetup(s, {m, p}), /replaced by that display’s/);
   s = setupPick(s, 'd1');
   assert.equal(s.step, 'os');
-  assert.match(renderSetup({...s, step: 'deviceType'}, {m, p}), />Sync</);
+  assert.match(renderSetup({...s, step: 'deviceType'}, {m, p}), />Sync with [^<]+</);
   const h = house(), a = await kitchen(h), b = await device(h);
   await b.link(a.current().id, {os: 'ios', deviceType: 'phone', seen: 'p', learned: true});
   assert.equal(b.current().learned, true, 'no tutorial again for a device that had it');

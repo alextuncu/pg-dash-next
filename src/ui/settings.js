@@ -332,7 +332,7 @@ function devicePage(ctx) {
 function syncRow(sync) {
   if (!sync) return '';
   if (!sync.others.length) {
-    return `<div class="set-row inline"><div><b>Synced</b><span>${sync.can ? 'Not synced · share the settings of another display you’ve set up, so a change on one shows on both' : 'Not synced · once another display is set up, this one can share its settings'}</span></div>
+    return `<div class="set-row inline"><div><b>Synced</b><span>${sync.can ? 'Not synced · use another display’s dashboard on this device; that display isn’t changed' : 'Not synced · once another display is set up, this one can share its settings'}</span></div>
           ${sync.can ? '<button class="chip" data-act="sync-start">Sync with another</button>' : ''}</div>`;
   }
   const n = sync.others.length, list = sync.others.join(', ');

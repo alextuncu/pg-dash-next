@@ -50,7 +50,7 @@ The first time PG Dash opens on a screen, it asks a few questions: what the devi
 
 <img src="screenshots/quick-setup.webp" alt="Quick Setup's starting points" width="100%">
 
-**Already set up another screen?** Choose **Sync with another** and pick it. They'll share one set of settings from then on.
+**Already set up another screen?** Choose **Sync with another** and pick it. The device you're setting up takes that screen's dashboard, and that screen isn't changed. From then on they share one set of settings. So to put a wall panel's dashboard on your computer, start the sync on the computer, not on the panel. The last button names the screen, such as **Sync with Wall Panel**, so you can see which way it goes *(3.8.1)*. Sync works between devices signed in to Home Assistant as the same user.
 
 > **Why is my phone asking to be set up again?** PG Dash recognizes a display by the browser it's open in. A new browser, or the same phone reaching Home Assistant at a different address (at home, then through Nabu Casa or Tailscale), looks like a new screen at first. Your settings aren't lost: setup asks **Is this the … display?** when it recognizes one, and **Yes, use its settings** brings everything back.
 
