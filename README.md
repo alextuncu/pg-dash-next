@@ -94,6 +94,12 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.8.0
+
+- ✖️ **Close stays in reach**: scroll a long popup and its Close button stays in the corner.
+- 🌗 **Gray when the lights are off, room by room**: rooms with no lights stay in color, and any room can be kept in color from its hold menu.
+- 🖼️ **Photos on thermostat, alarm and washer/dryer tiles** on Tile Home.
+
 ## What's new in 3.7.5
 
 - 🖼️ **Setup asks about room photos and tile size**, and with photos whether to show room names, so a new display looks right from the start.
