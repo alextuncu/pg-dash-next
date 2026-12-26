@@ -1310,7 +1310,7 @@ let name = displayName({
 friendly: a.friendly_name || id, area: room?.names, override: aliases[id],
 entityName: reg.has_entity_name ? (reg.name || '') : '',
 });
-if (domain === 'climate' && !aliases[id] && (!name || name === id || /^(thermostat|climate)$/i.test(name.trim()))) name = climateFallbackName(a.friendly_name, device, room, id);
+if (domain === 'climate' && !aliases[id] && (!name || name === id || GENERIC_CLIMATE.test(name.trim()))) name = climateFallbackName(a.friendly_name, device, room, id);
 const stateless = domain === 'scene' || domain === 'button' || domain === 'input_button';
 const fullName = aliases[id] || displayName({friendly: a.friendly_name || id, entityName: reg.has_entity_name ? (reg.name || '') : ''});
 const base = {id, domain, name, fullName, room: room ? roomId : null, state: s.state, available: stateless ? s.state !== 'unavailable' : !UNAVAILABLE.has(s.state),
@@ -1495,6 +1495,7 @@ const light = Object.values(entities).find(e => e.kind === 'light' && e.device =
 if (light) light.presetSelect = {id: sel.id, options: sel.options, current: sel.options.includes(sel.state) ? sel.state : null};
 }
 for (const r of Object.values(rooms)) if (aliases[`area.${r.id}`]) r.name = aliases[`area.${r.id}`];
+nameClimatesApart(climates, entities, rooms, aliases);
 const cams = pickCameras(cameras, entities, devices, ha.states || {}, registry);
 for (const c of cams) if (c.room) rooms[c.room].cameras.push(c.id);
 const ptzItems = attachPtz(entities, ha.states || {}, registry, opts.ptzPresets, aliases);
@@ -1720,9 +1721,23 @@ const byName = entities => (x, y) => entities[x].name.localeCompare(entities[y].
 function idToName(id) { return String(id).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).replace(/ S\b/g, "'s"); }
 const names = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : []);
 function num(v) { const n = Number(v); return v === null || v === '' || !Number.isFinite(n) ? null : n; }
+const GENERIC_CLIMATE = /^(thermostat|climate|hvac|native\s*zone|zone\s*\d*)$/i;
+function nameClimatesApart(ids, entities, rooms, aliases) {
+const by = new Map();
+for (const id of ids) { const e = entities[id]; if (e && !aliases[id]) { const k = e.name.trim().toLowerCase(); by.set(k, [...(by.get(k) || []), e]); } }
+for (const list of by.values()) {
+if (list.length < 2) continue;
+const named = list.map(e => [e, rooms[e.room]?.name ? `${rooms[e.room].name} Thermostat` : null]);
+for (const [e, n] of named) {
+if (!n || named.filter(([, o]) => o === n).length > 1) continue;
+if (e.fullName === e.name) e.fullName = n;
+e.name = n;
+}
+}
+}
 function climateFallbackName(friendly, device, room, id) {
 const clean = t => (t || '').trim();
-const generic = t => !clean(t) || /^(thermostat|climate)$/i.test(clean(t)) || clean(t) === id;
+const generic = t => !clean(t) || GENERIC_CLIMATE.test(clean(t)) || clean(t) === id;
 if (!generic(friendly)) return clean(friendly);
 if (!generic(device?.name)) return clean(device.name);
 if (room?.name) return `${room.name} Thermostat`;

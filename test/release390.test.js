@@ -82,3 +82,22 @@ test('#50: a tile keeps its own photo and framing, cleaned, and Default clears t
   assert.match(roomPicLayer({picFocus: [20, 80]}, {picture: url}), /object-position:20% 80%/);
   assert.doesNotMatch(roomPicLayer({}, {picture: url}), /object-position/);
 });
+
+test('thermostats with a placeholder name, or the same name, are named for their rooms', () => {
+  const t = (id, name, area) => [id, {state: 'heat', attributes: {friendly_name: name, current_temperature: 20, temperature: 21, hvac_modes: ['heat', 'off']}}];
+  const ha2 = {
+    states: Object.fromEntries([t('climate.z1', 'NativeZone'), t('climate.z2', 'NativeZone'), t('climate.solo', 'Zone 1'), t('climate.a', 'Hall'), t('climate.b', 'Hall'), t('climate.c', 'Mini Split')]),
+    areas: [{area_id: 'living', name: 'Living Room'}, {area_id: 'bed', name: 'Bedroom'}, {area_id: 'den', name: 'Den'}],
+    entities: [{entity_id: 'climate.z1', area_id: 'living'}, {entity_id: 'climate.z2', area_id: 'bed'}, {entity_id: 'climate.solo', area_id: 'den'}, {entity_id: 'climate.a', area_id: 'living'}, {entity_id: 'climate.b'}, {entity_id: 'climate.c', area_id: 'den'}],
+    devices: [],
+  };
+  const m = buildModel(ha2, {names: {}});
+  assert.equal(m.entities['climate.z1'].name, 'Living Room Thermostat');
+  assert.equal(m.entities['climate.z2'].name, 'Bedroom Thermostat');
+  assert.equal(m.entities['climate.solo'].name, 'Den Thermostat', 'a zone placeholder alone is named for its room too');
+  assert.equal(m.entities['climate.a'].name, 'Living Room Thermostat', 'the same name twice: the one with a room takes it');
+  assert.equal(m.entities['climate.b'].name, 'Hall', 'no room: kept');
+  assert.equal(m.entities['climate.c'].name, 'Mini Split', 'a real name stays');
+  const renamed = buildModel(ha2, {names: {'climate.z1': 'Downstairs'}});
+  assert.equal(renamed.entities['climate.z1'].name, 'Downstairs', 'a name given on this display wins');
+});
