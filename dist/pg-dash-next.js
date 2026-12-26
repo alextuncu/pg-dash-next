@@ -1310,7 +1310,9 @@ let name = displayName({
 friendly: a.friendly_name || id, area: room?.names, override: aliases[id],
 entityName: reg.has_entity_name ? (reg.name || '') : '',
 });
-if (domain === 'climate' && !aliases[id] && (!name || name === id || GENERIC_CLIMATE.test(name.trim()))) name = climateFallbackName(a.friendly_name, device, room, id);
+if (domain === 'climate' && !aliases[id] && (!name || name === id || GENERIC_CLIMATE.test(name.trim()))) {
+name = room?.name && /^(native\s*zone|zone\s*\d*|hvac)$/i.test((name || '').trim()) ? `${room.name} Thermostat` : climateFallbackName(a.friendly_name, device, room, id);
+}
 const stateless = domain === 'scene' || domain === 'button' || domain === 'input_button';
 const fullName = aliases[id] || displayName({friendly: a.friendly_name || id, entityName: reg.has_entity_name ? (reg.name || '') : ''});
 const base = {id, domain, name, fullName, room: room ? roomId : null, state: s.state, available: stateless ? s.state !== 'unavailable' : !UNAVAILABLE.has(s.state),

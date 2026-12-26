@@ -101,3 +101,9 @@ test('thermostats with a placeholder name, or the same name, are named for their
   const renamed = buildModel(ha2, {names: {'climate.z1': 'Downstairs'}});
   assert.equal(renamed.entities['climate.z1'].name, 'Downstairs', 'a name given on this display wins');
 });
+
+test('a thermostat called "<room> NativeZone" by its integration is named for the room alone', () => {
+  const ha3 = {states: {'climate.lr': {state: 'heat', attributes: {friendly_name: 'Living Room NativeZone', current_temperature: 20, temperature: 21, hvac_modes: ['heat']}}},
+    areas: [{area_id: 'living', name: 'Living Room'}], entities: [{entity_id: 'climate.lr', area_id: 'living'}], devices: []};
+  assert.equal(buildModel(ha3, {names: {}}).entities['climate.lr'].name, 'Living Room Thermostat');
+});
