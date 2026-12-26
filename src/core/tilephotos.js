@@ -4,12 +4,14 @@
 // (profile `tilePhotos`, shared with displays synced to it) or, when an admin turns it on, for every display (household
 // `tilePhotos`). This display's own photo wins over the household's.
 
-/** The domains whose tiles take a photo: the shortcut tiles, and lights, switches, fans and shades (item 111). */
-export const PHOTO_DOMAINS = ['scene', 'script', 'automation', 'input_button', 'light', 'switch', 'fan', 'cover'];
+/** The domains whose tiles take a photo: the shortcut tiles, and lights, switches, fans and shades (item 111); thermostats, alarm panels and washer or dryer tiles (`wash.<device>`) on Tile Home (GitHub #43). */
+export const PHOTO_DOMAINS = ['scene', 'script', 'automation', 'input_button', 'light', 'switch', 'fan', 'cover', 'climate', 'alarm_control_panel', 'wash'];
+/** Of those, the ones whose photo shows only on Tile Home's tiles, so only a tile's own menu offers one (GitHub #43). */
+export const tileOnlyPhoto = id => /^(climate|alarm_control_panel|wash)\./.test(id || '');
 /** At most this many photos on one display, and as many for the household, so saves and syncs stay small (only addresses are kept). */
 export const TILE_PHOTO_MAX = 100;
 
-const ID = /^(scene|script|automation|input_button|light|switch|fan|cover)\.\w{1,120}$/;
+const ID = /^(scene|script|automation|input_button|light|switch|fan|cover|climate|alarm_control_panel|wash)\.\w{1,120}$/;
 const URL = /^\/api\/image\/serve\/[\w-]{1,64}\/512x512$/;
 
 export const photoable = id => typeof id === 'string' && ID.test(id);

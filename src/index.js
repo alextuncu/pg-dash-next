@@ -31,7 +31,7 @@ import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
 import {watchingNow, watchClearPatch} from './core/watching.js';
 import {tileFits, suggestSwap, placeTiles, dropTile, tileDims} from './core/tiles.js';
-import {PG_LEAD, lightSheet, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {PG_LEAD, sheetFloatX, lightSheet, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
 import {ptzPresetCalls, ptzPatrolCalls, ptzTrackCalls, presetProblem} from './core/ptz.js';
 import {camStatus, probeStream} from './core/camstatus.js';
 import {arrangeBar, hiddenSheet, itemName, sectionLabel} from './ui/arrange.js';
@@ -213,6 +213,12 @@ function videoSeconds(file) {
 function screenOrient() {
   const t = screen.orientation?.type;
   return t ? t.split('-')[0] : screen.width > screen.height ? 'landscape' : 'portrait';
+}
+
+/** GitHub #41: mark a popup scrolled once its heading is out of sight, so the floating Close shows (cheap: one attribute, only on a change). */
+function sheetScrolled(sheet) {
+  const h = sheet.querySelector('.sheet-h'), past = sheet.scrollTop > (h ? h.offsetTop + h.offsetHeight : 72);
+  if (past !== sheet.hasAttribute('data-scrolled')) sheet.toggleAttribute('data-scrolled', past);
 }
 
 class PgDash extends HTMLElement {
@@ -2411,8 +2417,10 @@ class PgDash extends HTMLElement {
     const fresh = !root.querySelector('.sheet');
     if (fresh) root.innerHTML = '<div class="scrim" data-act="close-sheet"></div><div class="sheet" role="dialog"></div>';
     const sheet = root.querySelector('.sheet');
+    html = sheetFloatX + html;   // GitHub #41
+    if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
     sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
-    if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; }
+    if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; sheetScrolled(sheet); }
     if (fresh && zooms) zoomOpen(this._zoom ||= {}, sheet);
     this._mountMap(sheet);
   }
@@ -4023,6 +4031,10 @@ class PgDash extends HTMLElement {
       case 'room-name': {   // a photo tile's name on the Rooms page, this display only (3.7.0)
         const rid = el.dataset.room, list = this._profile.roomsNoName || [], hide = !list.includes(rid);
         return this._save({roomsNoName: hide ? [...list, rid] : list.filter(x => x !== rid)});
+      }
+      case 'room-gray': {   // GitHub #42: this room's photo kept in color while Gray when off is on, this display only
+        const rid = el.dataset.room, list = this._profile.roomsColor || [], keep = !list.includes(rid);
+        return this._save({roomsColor: keep ? [...list, rid] : list.filter(x => x !== rid)});
       }
       case 'room-names-all': {
         const before = this._profile.roomsNoName || [];
