@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.8.1 (unreleased)
+
+- **Sync says which way it goes:** *Sync with another* now says plainly that the device you're setting up takes the other display's dashboard, and that display isn't changed. The last button names it, such as **Sync with Wall Panel**, and gets a row of its own on a narrow screen rather than cutting the name short. On a device that's already set up, a warning says its own dashboard is set aside, and that **Stop syncing** brings it back. Settings → This Device says the same.
+
 ## 3.8.0 (2026-12-26)
 
 - **A popup's Close stays in reach** ([#41](https://github.com/power-geek-tech/pg-dash-next/issues/41)): scroll a long popup, such as a room's, past its heading and a Close button stays in its top corner, so it closes without scrolling back up. It takes no room and shows only once the heading is out of sight.

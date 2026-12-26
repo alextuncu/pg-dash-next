@@ -257,6 +257,8 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .setup .twin .setup-nav{position:static;margin-top:14px;flex-wrap:wrap}
 .setup h1{margin:0;font-size:30px;font-weight:650;letter-spacing:-.03em}
 .setup p{margin:6px 0 18px;color:var(--ink2);font-size:15px}
+.setup p.setup-warn{display:flex;gap:10px;align-items:flex-start;margin:-6px 0 16px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--ink)}
+.setup p.setup-warn>svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--warn)}
 .setup .floor-t{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:16px 0 8px}
 .setup .pickrooms{display:flex;flex-wrap:wrap;gap:8px}
 .setup .pickrooms .chip{height:44px;padding:0 18px;font-size:14.5px}
@@ -292,7 +294,9 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .setup-nav{position:sticky;bottom:0;z-index:1;display:flex;gap:8px;margin-top:22px}
 .setup .pickrooms~.setup-nav{margin:14px -12px -12px;padding:12px;border-radius:24px;background:var(--glass-solid)}
 .setup-nav .chip{height:44px;padding:0 18px;font-size:14.5px}
-.setup-nav .go{margin-left:auto;min-width:96px;justify-content:center}
+.setup-nav .go{margin-left:auto;min-width:96px;max-width:100%;justify-content:center;overflow:hidden}
+.setup-nav:has(.go-t){flex-wrap:wrap}   /* 3.8.1: a long Sync with <name> takes a row of its own rather than lose the name */
+.setup-nav .go-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 3.8.1: Sync with <name> on a narrow screen */
 .setup-nav .go[disabled]{opacity:.4;pointer-events:none}
 /* Quick Setup: the presets, and the review's on/off chips (a check or a plus says which, beside the color) */
 .dchoices.presets{grid-template-columns:repeat(4,minmax(0,1fr))}
