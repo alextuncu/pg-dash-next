@@ -94,6 +94,11 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.8.1
+
+- 🔄 **Sync says which way it goes**: the device you're setting up takes the other display's dashboard, and the last button names it, such as *Sync with Wall Panel*.
+- 🧩 **Room tiles show whole buttons only**, with **+4** for the rest, so nothing is cut off at the edge.
+
 ## What's new in 3.8.0
 
 - ✖️ **Close stays in reach**: scroll a long popup and its Close button stays in the corner.
