@@ -262,12 +262,22 @@ export const thermostatName = c => c.name.replace(/\s*thermostat$/i, '') || c.na
  * Outside and inside as two matching tiles: what it is and its icon, the temperature, then two lines. Outside opens the forecast and
  * inside opens Climate; holding either chooses where it gets its reading.
  */
+/**
+ * Whether a room's photo is in gray now (GitHub #26, #42): Gray when off is on, this display hasn't kept the room in color
+ * (`roomsColor`), and the room has lights PG Dash can reach, none of them on. Light groups don't count, as on the Rooms page, so a
+ * room holding only a group, or only lights that are offline, stays in color.
+ */
+export function roomGrayNow(ctx, rid) {
+  if (!ctx.p.roomsGray || (ctx.p.roomsColor || []).includes(rid)) return false;
+  const ls = roomDeviceIds(ctx, rid).map(x => ctx.m.entities[x]).filter(e => e?.kind === 'light' && !e.members && e.available);
+  return ls.length > 0 && !ls.some(e => e.on);
+}
+
 /** The Inside tile's room picture (3.7.1), as Tiles' reading tiles show it: in gray while the room's lights are all off, with Gray when off. */
 export function insidePic(ctx, rid) {
   const R = rid ? roomOf(ctx, rid) : null, layer = R ? roomPicLayer(ctx, R) : '';
   if (!layer) return null;
-  const ls = roomDeviceIds(ctx, rid).map(x => ctx.m.entities[x]).filter(e => e?.kind === 'light');
-  return {layer, cls: ` gt-pic${ctx.p.roomsGray && ls.length && !ls.some(e => e.on && !e.members) ? ' gt-gray' : ''}`};
+  return {layer, cls: ` gt-pic${roomGrayNow(ctx, rid) ? ' gt-gray' : ''}`};
 }
 
 export function weatherTiles(ctx) {

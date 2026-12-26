@@ -17,12 +17,18 @@ import {roomOf} from '../core/spaces.js';
 import {ptzSection, patrolSection} from '../core/ptz.js';
 import {SWATCHES, fxId} from '../core/lightfx.js';
 import {CAM_SC_MAX} from '../core/profiles.js';
-import {deviceTileSize} from '../core/tilephotos.js';
+import {deviceTileSize, tileOnlyPhoto} from '../core/tilephotos.js';
 import {photoRows} from './photorows.js';
 import {roomPicLayer} from './roompic.js';
 import {airTip} from '../core/airing.js';
 
 export const closeX = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
+/**
+ * GitHub #41: a Close that stays in the popup's corner once it's scrolled past its heading, so a long popup closes without scrolling
+ * back up. It takes no room (sticky, no height), shows only while the sheet has `data-scrolled`, and has its own dark circle, so it
+ * reads over any theme's popup without a blur. Out of the tab order: the heading's own Close and Escape are still there.
+ */
+export const sheetFloatX = `<div class="sheet-fx"><button class="iconbtn" data-act="close-sheet" aria-label="Close" tabindex="-1">${icon('x')}</button></div>`;
 const WHITES = [2200, 2700, 3500, 4500, 6000];
 
 // Color swatches for one-tap color: [name, hue, saturation].
@@ -172,6 +178,11 @@ function itemActions(ctx, id, section, tile = null) {
       const shown = !(ctx.p.roomsNoName || []).includes(roomId);
       out.push(['room-name', 'eye', 'Show name on photo', shown ? 'Shown on this display' : 'Hidden on this display · holding the room still names it', `data-room="${q(roomId)}"`, shown]);
     }
+    // GitHub #42: with Gray when off, this room can stay in color on this display (a catch-all room, say). Only while it has a photo.
+    if (ctx.p.roomsGray && roomOf(ctx, roomId)?.picture) {
+      const gray = !(ctx.p.roomsColor || []).includes(roomId);
+      out.push(['room-gray', 'sun', 'Gray when the lights are off', gray ? 'This room’s photo, on this display' : 'Off · this room’s photo stays in color', `data-room="${q(roomId)}"`, gray]);
+    }
     if (on) out.push(['room-off', 'power', 'Turn off lights and fans', 'In this room', `data-room="${q(roomId)}"`]);
     return out;
   }
@@ -265,7 +276,7 @@ export function menuSheet(ctx, s) {
   const details = e && !own.some(a => a[0] === 'more') ? row('more', 'settings', e.kind === 'opening' || e.kind === 'safety' || sensor ? 'History & details' : 'More settings', 'Home Assistant', `data-id="${esc(id)}"`) : '';
   // A light's, switch's, fan's or shade's photo (item 111), the same rows as Tile Home's; not on a washer's power switch, whose tile is the cycle.
   // 3.7.1: scenes, scripts, automations and buttons too, wherever they're held (Classic Home's shortcuts).
-  const pics = !isArea && !sensor && e && !e.laundry ? photoRows(ctx, id) : '';
+  const pics = !isArea && !sensor && e && !e.laundry && !tileOnlyPhoto(id) ? photoRows(ctx, id) : '';   // GitHub #43: those are a tile's own menu's
   // Interface lock: what the thing can do, and nothing that changes the dashboard.
   if (p.locked) return `${head}<div class="actions-list">${own.map(a => row(...a)).join('')}${details}</div><p class="hint">${icon('lock')} Interface lock is on, so this can’t be renamed, moved or hidden. Turn it off in Settings.</p>${foot}`;
   return `${head}<div class="actions-list">

@@ -639,11 +639,14 @@ function noNameCard(m, p) {
   return setCard('', setToggle('photoNames', p.photoNames !== false, 'Names on photos', p.photoNames !== false ? 'Each room’s name over its photo, on the Rooms page and Tiles' : 'Off · photos alone · names stay for screen readers and while arranging'), {key: 'rooms-photonames'})
     + (p.photoNames === false ? '' : setCard('', `<div class="set-row"><div><b>Hidden names</b><span>${n ? `${n} room${n === 1 ? '’s name is' : 's’ names are'} hidden · hold a room to change it` : 'Every name shows · hold a room to hide its name on its photo'}</span></div>${n ? '<button class="chip" data-act="room-names-all">Show all names</button>' : ''}</div>`, {key: 'rooms-noname'}));
 }
+/** How many rooms with a photo this display keeps in color under Gray when off (GitHub #42). */
+const keptColor = (p, m) => (p.roomsColor || []).filter(id => m.rooms[id]?.picture).length;
+
 function roomsPage(ctx) {
   const {m, p} = ctx;
   return pageCard(ctx, 'rooms')
     + setCard('', `<div class="set-row"><div><b>Room tiles</b><span>${ROOM_TILE_NOTES[p.roomTiles]}</span></div>${seg('roomTiles', p.roomTiles, [['large', 'Large'], ['short', 'Short'], ['photos', 'Photos']])}</div>`)
-    + (p.roomTiles === 'photos' ? setCard('', setToggle('roomsGray', p.roomsGray, 'Gray when the lights are off', p.roomsGray ? 'A room’s photo is in gray while all its lights are off, in color once one is on' : 'Off · every photo in color'), {key: 'rooms-gray'}) : '')
+    + (p.roomTiles === 'photos' ? setCard('', setToggle('roomsGray', p.roomsGray, 'Gray when the lights are off', p.roomsGray ? `A room’s photo is in gray while all its lights are off, in color once one is on · ${keptColor(p, m) ? `${keptColor(p, m)} kept in color` : 'rooms with no lights stay in color'} · hold a room to change it` : 'Off · every photo in color'), {key: 'rooms-gray'}) : '')
     + (p.roomTiles === 'photos' ? noNameCard(m, p) : '')
     + setCard('', `<div class="set-row"><div><b>Device tiles</b><span>${DEVICE_TILE_NOTES[p.deviceTiles] || DEVICE_TILE_NOTES.large} · hold a light, switch, fan or shade to give it a photo</span></div>${seg('deviceTiles', p.deviceTiles, [['auto', 'Auto'], ['large', 'Large'], ['small', 'Small'], ['smallphoto', 'Round'], ['photo', 'Photo']])}</div>`, {key: 'device-tiles'})
     + setCard('', setToggle('roomPopPhoto', p.roomPopPhoto, 'Room photo in the popup', p.roomPopPhoto ? 'A room’s picture from Home Assistant behind its popup’s heading · rooms without one look as before' : 'Off · the room popup’s heading has its icon only'), {key: 'room-pop-photo'})

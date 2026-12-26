@@ -34,7 +34,8 @@ export function roomCounts(ctx, R) {
     things: lights.length + shown.filter(e => e.kind === 'fan').length + switches.length,
     doorsOpen: doors.length, doorOut: doors.some(e => e.where === 'outside'), windowsOpen: opened.filter(e => e.where === 'window').length, garageOpen: garages.length,
     playing: roomPlayersOn(ctx.p, m, R.id).some(e => e.state === 'playing'),
-    tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null};   // item 123
+    tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null,   // item 123
+    color: (p.roomsColor || []).includes(R.id)};   // GitHub #42: kept in color on this display
 }
 
 const several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -117,8 +118,9 @@ function roomCard(R, c, b, tile = 'large', hassUrl = u => u, noName = false) {
   const named = roomNameShown(tile, noName, b.on);
   const bg = tile === 'photo' ? `<span class="rc-ph" style="background-image:url('${esc(hassUrl(R.picture))}')"></span>` : '';
   const line = roomLine(c).map(x => (x.tone ? `<span class="rc-open ${x.tone}">${icon(x.ic)}${esc(x.text)}</span>` : `<span>${esc(x.text)}</span>`)).join('<i> · </i>');
-  // GitHub #26: with Settings → Rooms → Gray when off, a photo room whose lights are all off shows its photo in gray (rooms with no lights stay in color).
-  return `<button class="rc ${c.on ? 'lit' : c.total ? 'unlit' : ''}${tile === 'large' ? '' : ` ${tile}`}${b.cls}" ${b.on ? '' : `data-act="open-room" data-room="${esc(R.id)}"`}${named ? '' : ` aria-label="${esc(R.name)}" title="${esc(R.name)}"`} ${b.attrs} data-key="rc-${esc(R.id)}${b.on ? '-mv' : ''}">
+  // GitHub #26: with Settings → Rooms → Gray when off, a photo room whose lights are all off shows its photo in gray (rooms with no lights stay in color;
+  // GitHub #42: so does one this display keeps in color from its hold menu).
+  return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${tile === 'large' ? '' : ` ${tile}`}${b.cls}" ${b.on ? '' : `data-act="open-room" data-room="${esc(R.id)}"`}${named ? '' : ` aria-label="${esc(R.name)}" title="${esc(R.name)}"`} ${b.attrs} data-key="rc-${esc(R.id)}${b.on ? '-mv' : ''}">
     ${bg}${b.badge}<span class="row">${tile === 'photo' ? photoDoor(c) : `<span class="ric">${icon(roomIcon(R.name))}</span>`}${R.temperature != null ? `<span class="temp num">${Math.round(R.temperature)}°</span>` : ''}</span>
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line">${line}</small>` : ''}</button>`;
 }

@@ -6,7 +6,7 @@ import {esc, entityIcon, glowOf, menuSwitch, rowId} from './html.js';
 import {RR, RR_TEMP, RR_HUM, roomReadings, rrSection} from '../core/roomclimate.js';
 import {swActive, swElapsed, swText} from '../core/stopwatch.js';
 import {clockParts, greetingFor, whenText, timeText, agoText, alarmWhen, untilText, usDate} from '../core/time.js';
-import {weatherIcon, weatherLabel, setpointText, coverStatus, fanStatus, speedLabel, avatar, primaryName, shortcutButton, thermostatName, alarmFor, roomDeviceIds} from './home.js';
+import {weatherIcon, weatherLabel, setpointText, coverStatus, fanStatus, speedLabel, avatar, primaryName, shortcutButton, thermostatName, alarmFor, roomDeviceIds, roomGrayNow} from './home.js';
 import {shownClimate} from '../core/units.js';
 import {fanStep, helperChange, alarmModes, volumeControl, volumePlayer} from '../core/actions.js';
 import {skyScene, skyNight} from './wxsky.js';
@@ -79,8 +79,7 @@ function roomGlow(ctx, ids) {
 function roomPhoto(ctx, rid, always = false) {
   const R = rid ? roomOf(ctx, rid) : null, pic = R && (always || ctx.p.tiles?.roomPhoto === 'photo') ? roomPicLayer(ctx, R) : '';
   if (!pic) return {pic: '', cls: ''};
-  const ls = roomDeviceIds(ctx, rid).map(x => ctx.m.entities[x]).filter(e => e?.kind === 'light');
-  return {pic, cls: ` tt-pic${ctx.p.roomsGray && ls.length && !ls.some(e => e.on && !e.members) ? ' tt-gray' : ''}`};
+  return {pic, cls: ` tt-pic${roomGrayNow(ctx, rid) ? ' tt-gray' : ''}`};
 }
 
 /**
@@ -218,7 +217,7 @@ export const TILE_VIEWS = {
     const c = shownClimate(e0), act = runningOf(c), name = tlName(ctx, id, thermostatName(c));
     const lo = c.low ?? c.target, hi = c.high ?? c.target, say = !c.available ? 'Offline' : act === 'heat' ? `Heating to ${tlR(c.low ?? c.target)}°` : act === 'cool' ? `Cooling to ${tlR(c.high ?? c.target)}°`
       : c.mode === 'off' ? 'Off' : c.low != null && c.high != null ? `Keep ${tlR(lo)}–${tlR(hi)}°` : setpointText(c);
-    const ph = roomPhoto(ctx, e0.room);   // item 109: its room's picture, with Room photos on; the tint's breath stays over it
+    const own = shortcutPhoto(ctx, id), ph = own.pic ? own : roomPhoto(ctx, e0.room);   // its own photo (GitHub #43), else its room's with Room photos on (item 109); the tint's breath stays over it
     return {cls: `${act ? `tt-${act}` : ''}${ph.cls}`, label: `${name}: ${tlR(c.current)}°, ${say}`, body: `${ph.pic}${act ? tlBg(ctx, 'tt-breath') : ''}${tlHd('thermo', name, act ? tlDoing(act === 'heat' ? 'flame' : 'snow', act) : '')}
       <div><div class="tt-v num">${tlR(c.current)}°</div><div class="tt-s">${esc(say)}${z === 'w' && c.humidity != null ? ` · ${tlR(c.humidity)}% humidity` : ''}</div></div>`};
   },
@@ -333,7 +332,8 @@ export const TILE_VIEWS = {
     const e = ctx.m.entities[id];
     if (!e) return null;
     const st = ctx.states[id]?.state || 'unknown', name = tlName(ctx, id, e.fullName || e.name), word = st === 'unavailable' ? 'Not responding' : st.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
-    return {cls: st === 'triggered' ? 'tt-bad' : /^armed/.test(st) ? 'tt-safe' : '', label: `${name}: ${word}`, body: `${tlHd('shield', name)}<div><div class="tt-n">${esc(word)}</div></div>`};
+    const ph = shortcutPhoto(ctx, id);   // GitHub #43
+    return {cls: `${st === 'triggered' ? 'tt-bad' : /^armed/.test(st) ? 'tt-safe' : ''}${ph.cls}`, label: `${name}: ${word}`, body: `${ph.pic}${tlHd('shield', name)}<div><div class="tt-n">${esc(word)}</div></div>`};
   },
   car: (ctx, id, z) => {
     const car = (ctx.m.cars || []).find(c => `car.${c.id}` === id);
@@ -506,8 +506,8 @@ export const TILE_VIEWS = {
   appliance: (ctx, id, z) => {
     const w = watchingNow(ctx, true).find(x => x.card === id);
     if (!w) return null;
-    const done = w.state === 'done';
-    return {cls: done ? 'tt-done' : w.state === 'running' ? 'tt-run' : '', label: `${w.name}: ${w.text}`, body: `${w.state === 'running' && w.part != null ? tlBg(ctx, 'tt-wave', `--p:${Math.round(w.part * 100)}%`, '<b></b>') : ''}${tlHd(w.icon, w.name)}
+    const done = w.state === 'done', ph = shortcutPhoto(ctx, id);   // GitHub #43: a washer's or dryer's own photo
+    return {cls: `${done ? 'tt-done' : w.state === 'running' ? 'tt-run' : ''}${ph.cls}`, label: `${w.name}: ${w.text}`, body: `${ph.pic}${w.state === 'running' && w.part != null ? tlBg(ctx, 'tt-wave', `--p:${Math.round(w.part * 100)}%`, '<b></b>') : ''}${tlHd(w.icon, w.name)}
       <div class="tt-row tt-bot"><div class="tt-grow"><div class="tt-n num"${w.endsAt && w.state === 'running' ? ` data-end="${w.endsAt}"` : ''}>${esc(w.text)}</div><div class="tt-s">${esc(w.sub || '')}</div></div>
       ${done ? `<button class="tt-rnd on" data-act="watch-got" data-id="${esc(w.key)}" aria-label="Got it, ${esc(w.name)}">${icon('check')}</button>` : ''}</div>`};
   },

@@ -701,6 +701,12 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 
 /* sheets */
 #sheet-root .sheet{max-height:calc(100% - 40px)}
+/* GitHub #41: the popup's floating Close, once it's scrolled past its heading (sheetFloatX). Sticky with no height, so nothing moves. */
+#sheet-root .sheet-fx{position:sticky;top:10px;height:0;z-index:9;display:flex;justify-content:flex-end;pointer-events:none;opacity:0;transition:opacity .18s}
+#sheet-root .sheet[data-scrolled] .sheet-fx{opacity:1}
+#sheet-root .sheet.s-artwork>.sheet-fx{display:none}
+#sheet-root .sheet[data-scrolled] .sheet-fx>button{pointer-events:auto}
+#sheet-root .sheet-fx>button{background:rgba(18,20,26,.78);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}
 .sheet .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .np .art{background-size:cover;background-position:center}
 .np .art.ph{display:grid;place-items:center;color:var(--ink2)}
