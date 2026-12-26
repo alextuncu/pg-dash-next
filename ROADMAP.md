@@ -41,6 +41,8 @@ We're looking at a richer family map built into PG Dash, using your existing Hom
 
 Ideas without a date:
 
+- **Clan Radar status on People tiles.** For homes that use the [Clan Radar](https://github.com/hurrell87/Clan-Radar) integration, each person's tile and popup could show what Clan Radar says they're doing, such as *Driving* or *At School*, and since when, plus their speed while driving. It's optional: nothing changes without Clan Radar, and nothing extra is installed for it. PG Dash would find the entities through Clan Radar's own IDs, so renaming them in Home Assistant doesn't break it.
+
 - **An Energy page.** A page of its own for the house's energy, built on Home Assistant's Energy dashboard: today's use and solar against other days, the grid, solar and battery flow, cost where Home Assistant has prices, and the devices using the most. Home's Energy card stays as the quick look. Ideas for what it should show are welcome in [Issues](https://github.com/power-geek-tech/pg-dash-next/issues).
 
 - **A remote for TVs and streaming boxes.** A pad with arrows, OK, Home and Back, plus volume, for Apple TV, Roku, Fire TV and the others Home Assistant can control, so a phone or tablet can drive the TV. Suggested in [issue #10](https://github.com/power-geek-tech/pg-dash-next/issues/10).
