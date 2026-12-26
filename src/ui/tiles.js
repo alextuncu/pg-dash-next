@@ -393,7 +393,7 @@ export const TILE_VIEWS = {
     const chip = e => `<button class="tt-pill${e.on ? ' on' : ''}" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${!!e.on}" aria-label="${esc(e.name)}: ${e.on ? 'on' : 'off'}">${icon(e.kind === 'fan' ? 'fan' : e.kind === 'switch' ? 'power' : 'bulb')}<span class="tt-pt">${esc(e.name)}</span></button>`;
     return {cls: `tt-room${devs.length ? ' tt-ctl' : ''}${picCls}`, label: `${name}: ${lit ? `${lit} light${lit === 1 ? '' : 's'} on` : 'lights off'}${t != null ? `, ${tlR(t)}°` : ''}`, body: `${pic || roomGlow(ctx, ids)}${tlHd('sofa', pic && ctx.p.photoNames === false ? '' : name)}
       <div>${t != null ? `<div class="tt-v num">${tlR(t)}°${hum != null && z !== 's' ? `<small>${tlR(hum)}%</small>` : ''}</div>` : ''}<div class="tt-s">${lit ? `${lit} light${lit === 1 ? '' : 's'} on` : 'Lights off'}</div>
-      ${z !== 's' ? `<div class="tt-chips">${off}${devs.map(chip).join('')}${scenes.map(x => `<button class="tt-pill" data-act="run" data-id="${esc(x)}"><span class="tt-pt">${esc(ctx.m.entities[x].name)}</span></button>`).join('')}</div>` : ''}</div>`};
+      ${z !== 's' ? `<div class="tt-chips">${off}${devs.map(chip).join('')}${scenes.map(x => `<button class="tt-pill" data-act="run" data-id="${esc(x)}"><span class="tt-pt">${esc(ctx.m.entities[x].name)}</span></button>`).join('')}<button class="tt-pill tt-more" data-act="open-room" data-room="${esc(rid)}" style="display:none">+</button></div>` : ''}</div>`};
   },
   people: (ctx, id, z) => {
     const favBtn = (x, face) => `<button class="tt-av" data-act="person" data-id="${esc(x.id)}" aria-label="${esc(x.name)}">${face}</button>`;
@@ -579,6 +579,35 @@ export function tileAlerts(ctx, t) {
 }
 
 /** The Tiles Home: the screens side by side (they swipe), and their names under them. */
+/**
+ * A room tile's chips, whole ones only (GitHub #31 again, 3.8.1): chips past the tile's edge are hidden and the last place shows
+ * "+N", which opens the room. Run after the view is drawn and on a resize; it only hides and shows, so a redraw starts it afresh.
+ * All off (or the first chip) always stays.
+ */
+export function fitRoomChips(root) {
+  for (const row of root.querySelectorAll('.tt-room .tt-chips')) {
+    const more = row.querySelector('.tt-more');
+    if (!more) continue;
+    const kids = [...row.children].filter(c => c !== more);
+    for (const c of kids) c.style.display = '';
+    more.style.display = 'none';
+    if (!row.clientWidth || !kids.length) continue;
+    const top = row.getBoundingClientRect().top, right = row.getBoundingClientRect().right, h = row.clientHeight;
+    const out = c => { const r = c.getBoundingClientRect(); return r.bottom - top > h + 1 || r.right > right + 1; };
+    const shown = kids.filter(c => !out(c));
+    if (shown.length === kids.length) continue;
+    for (const c of kids) if (!shown.includes(c)) c.style.display = 'none';
+    more.style.display = '';
+    for (;;) {
+      const n = kids.length - shown.length;
+      more.textContent = `+${n}`;
+      more.setAttribute('aria-label', `${n} more, open the room`);
+      if (!out(more) || shown.length <= 1) break;
+      shown.pop().style.display = 'none';
+    }
+  }
+}
+
 export function renderTiles(ctx) {
   const {p} = ctx, now = tilesNow(ctx), {grid, screens, t} = now;
   const al = tileAlerts(ctx, t), alertIds = al.map(a => a.card), smaller = (id, z) => (z === 's' ? null : (s => (s.includes(z === 'l' ? 'w' : 's') ? (z === 'l' ? 'w' : 's') : s.includes('s') ? 's' : null))(cardSizes(cardOf(id, ctx.m) || {sizes: 's'}, id, ctx)));
