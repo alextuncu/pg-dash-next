@@ -117,7 +117,7 @@ export function planImport(file, current, has, {fit = false, keepName = false} =
   if (s.aliases) s.aliases = Object.fromEntries(Object.entries(s.aliases).filter(([id]) => there(id)));
   // A device added to a room that isn't here keeps its place on the display, without the room.
   if (s.placed) s.placed = Object.fromEntries(Object.entries(s.placed).filter(([id]) => there(id)).map(([id, r]) => [id, r && !area(r) ? '' : r]));
-  if (s.roomSensors) s.roomSensors = Object.fromEntries(Object.entries(s.roomSensors).filter(([k, id]) => area(k.split('|')[0]) && there(id)));
+  if (s.roomSensors) s.roomSensors = Object.fromEntries(Object.entries(s.roomSensors).filter(([k, id]) => area(k.split('|')[0]) && (id === 'none' || there(id))));
   if (s.contactKinds) s.contactKinds = Object.fromEntries(Object.entries(s.contactKinds).filter(([id]) => there(id)));
   if (s.vehicleKinds) s.vehicleKinds = Object.fromEntries(Object.entries(s.vehicleKinds).filter(([d]) => has.device(d)));
   if (s.volumeFrom) s.volumeFrom = Object.fromEntries(Object.entries(s.volumeFrom).filter(([id, from]) => there(id) && there(from)));

@@ -10,7 +10,7 @@ import {weatherIcon, weatherLabel, setpointText, coverStatus, fanStatus, speedLa
 import {shownClimate} from '../core/units.js';
 import {fanStep, helperChange, alarmModes, volumeControl, volumePlayer} from '../core/actions.js';
 import {skyScene, skyNight} from './wxsky.js';
-import {energyParts, energyNow, powerText, sparkPath} from '../core/energy.js';
+import {energyParts, energyNow, powerText, sparkPath, ENERGY_HOURS} from '../core/energy.js';
 import {shownGames, gameStatus, sportIcon} from '../core/sports.js';
 import {carReading, carWhere, carLockState} from '../core/cars.js';
 import {carDrawing, carCard} from './vehicles.js';
@@ -19,7 +19,7 @@ import {stateKind} from '../core/statehistory.js';
 import {timerLeft, leftText, TIMER_PRESETS} from '../core/timers.js';
 import {alarmsComing} from '../core/alarms.js';
 import {laundryText} from '../core/laundry.js';
-import {shortcutItem} from '../core/lightfx.js';
+import {shortcutItem, plainEffect} from '../core/lightfx.js';
 import {haTileView, haMenuRows} from './hacards.js';
 import {roomOf} from '../core/spaces.js';
 import {tilePhotoOf} from '../core/tilephotos.js';
@@ -27,9 +27,9 @@ import {photoRows} from './photorows.js';
 import {roomPicLayer} from './roompic.js';
 import {daylight} from '../core/daylight.js';
 import {CARD_REG, cardOf, cardSizes, cardExists, addChoices, withHaNew, startScreens, isSingle, HELPER_WORDS} from '../core/cardreg.js';
-import {tilesOn, tileLayout, screensFor, cleanTiles, TILE_SIZE_NAMES} from '../core/tileset.js';
+import {tilesOn, tileLayout, screensFor, cleanTiles, TILE_SIZE_NAMES, TILE_CLASS_NAMES} from '../core/tileset.js';
 import {analogFace} from './analog.js';
-import {shownTiles, suggestSwap, tileFits, placeTiles, tileDims, dimAxis, tilesFit} from '../core/tiles.js';
+import {shownTiles, suggestSwap, tileFits, placeTiles, tileDims, dimAxis, tilesFit, TILE_SCREENS_MAX} from '../core/tiles.js';
 import {dockOf} from '../core/profiles.js';
 import {watchingNow} from '../core/watching.js';
 import {choreBoard, choresListId, familyPeople} from '../core/family.js';
@@ -63,7 +63,7 @@ export function tilesNow(ctx) {
   const {grid, cls} = tileLayout(layout, dock, t.space);
   const own = screensFor(t, cls);
   const screens = own || startScreens(ctx, t.start, cls, grid);
-  return {t, grid, cls, screens, own: !!own && !!t.sets[cls], dock};
+  return {t, grid, cls, screens, own: !!own && (t.layouts === 'one' || !!t.sets[cls]), dock};
 }
 
 /** Every light, fan and shade in a room card's or a room's lamps' colors, for the glow behind it. */
@@ -77,9 +77,22 @@ function roomGlow(ctx, ids) {
  * always (`always`). Gray, as on the Rooms page, while the room has lights and none is on. {pic, cls}, both empty with no picture.
  */
 function roomPhoto(ctx, rid, always = false) {
+  const own = tileOwnPhoto(ctx);   // GitHub #50: the tile's own choice wins
+  if (own) return own.pic ? {pic: own.pic, cls: ' tt-pic'} : own;
   const R = rid ? roomOf(ctx, rid) : null, pic = R && (always || ctx.p.tiles?.roomPhoto === 'photo') ? roomPicLayer(ctx, R) : '';
   if (!pic) return {pic: '', cls: ''};
   return {pic, cls: ` tt-pic${roomGrayNow(ctx, rid) ? ' tt-gray' : ''}`};
+}
+
+/**
+ * A tile's own photo on Tile Home (GitHub #50), from its menu: Off, a picture for this tile alone, or null to follow the display's
+ * settings (Default). Off is {pic: '', cls: ''}, so the tile is plain.
+ */
+function tileOwnPhoto(ctx) {
+  const ph = ctx.tileItem?.photo;
+  if (ph === 'off') return {pic: '', cls: ''};
+  const pic = ph ? roomPicLayer(ctx, {picture: ph}) : '';
+  return pic ? {pic, cls: ' tt-pic tt-shot'} : null;
 }
 
 /**
@@ -87,6 +100,8 @@ function roomPhoto(ctx, rid, always = false) {
  * without one; a picture that doesn't load removes itself (roomPicLayer's handler) and the tile has its icon again.
  */
 function shortcutPhoto(ctx, id) {
+  const own = tileOwnPhoto(ctx);   // GitHub #50
+  if (own) return own;
   const ph = tilePhotoOf(ctx.p.tilePhotos, ctx.tilePhotos, id), pic = ph ? roomPicLayer(ctx, {picture: ph.url}) : '';
   return pic ? {pic, cls: ' tt-pic tt-shot'} : {pic: '', cls: ''};
 }
@@ -192,9 +207,12 @@ export const TILE_VIEWS = {
     const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
     const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = z !== 's' && pts && sparkPath(pts, 300, 90);
     const [num, unit] = powerText(now.use).split(' '), solar = now.by?.solar;
-    return {cls: 'tt-en', label: `Energy: ${powerText(now.use)}`, body: `${tlHd('bolt', 'Energy', solar > 0 ? tlDoing('sun', 'sunny') : '')}
+    // What the Classic card says about its graph (GitHub #47): the span and the peak, and on Large the average and the low too.
+    const vals = g?.line ? pts.map(q => q[1]).filter(v => v != null) : [], avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    const axis = g?.line ? `<div class="tt-enax num"><span>${ENERGY_HOURS} h · Peak ${esc(powerText(g.hi))}</span>${z === 'l' && avg != null ? `<span>Avg ${esc(powerText(avg))} · Low ${esc(powerText(Math.min(...vals)))}</span>` : ''}<span>Now</span></div>` : '';
+    return {cls: `tt-en${axis ? ' ax' : ''}`, label: `Energy: ${powerText(now.use)}${g?.hi != null ? `, peak ${powerText(g.hi)} in ${ENERGY_HOURS} hours` : ''}`, body: `${tlHd('bolt', 'Energy', solar > 0 ? tlDoing('sun', 'sunny') : '')}
       ${g?.line ? `<svg class="tt-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg>` : ''}
-      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}</div></div>`};
+      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}</div></div>${axis}`};
   },
   timers: (ctx, id, z) => {
     const t = (ctx.timers || [])[0];
@@ -248,7 +266,7 @@ export const TILE_VIEWS = {
     const pct = e.on ? (e.dimmable ? e.brightness || 100 : 100) : 0, name = tlDev(ctx, e), ph = devicePhoto(ctx, e, e.on);
     return {tile: true, cls: `tt-lt${e.on ? ' on' : ''}${e.dimmable ? '' : ' onoff'}${e.available ? '' : ' unavail'}${ph.cls}`, style: `--v:${pct / 100};--c:${glowOf(e)}`, label: `${name}, ${!e.available ? 'offline' : e.on ? `${pct} percent` : 'off'}`,
       body: `${ph.pic}<span class="fill"></span><div class="tt-row"><span class="tt-ic">${entityIcon(e, false)}</span><span class="pct num">${e.on && e.dimmable ? `${pct}%` : ''}</span></div>
-        <div><div class="tt-n">${esc(name)}</div><div class="tt-s">${!e.available ? 'Offline' : e.on ? (e.effect && !/^(none|solid)$/i.test(e.effect) ? esc(e.effect) : 'On') : 'Off'}</div></div>`};
+        <div><div class="tt-n">${esc(name)}</div><div class="tt-s">${!e.available ? 'Offline' : e.on ? (!plainEffect(e.effect) ? esc(e.effect) : 'On') : 'Off'}</div></div>`};
   },
   fan: (ctx, id) => {
     const e = ctx.m.entities[id];
@@ -529,7 +547,7 @@ export const tilePos = (spot, size) => (spot ? `grid-area:${tileSpot(spot, size)
 export function tileHtml(ctx, it, at, {came = false, preview = false} = {}) {
   const c = cardOf(it.card, ctx.m), arranging = ctx.arrange === 'tiles', pos = tilePos(it.at, it.size), spot = it.at ? ` data-at="${it.at.join(',')}"` : '';
   if (!c || !cardExists(it.card, ctx)) return arranging ? `<div class="card tt tt-${it.size} tt-gone" data-move="${esc(at)}"${spot} style="${pos}" data-key="tt-${esc(it.card)}"><span class="rm" data-act="tile-remove" data-v="${esc(at)}" role="button" aria-label="Remove">${icon('minus')}</span><div class="tt-s">Not available</div></div>` : '';
-  const view = (TILE_VIEWS[c.id] || TILE_VIEWS.plain)({...ctx, tileKey: it.card, tileAt: at}, it.card, it.size);
+  const view = (TILE_VIEWS[c.id] || TILE_VIEWS.plain)({...ctx, tileKey: it.card, tileAt: at, tileItem: it, picFocus: it.focus || null}, it.card, it.size);
   if (!view) return '';
   const key = `tt-${it.card}${preview ? '-pv' : ''}`;
   if (preview) return `<div class="card tt tt-${it.size} ${view.cls || ''}" style="${view.style || ''}" aria-hidden="true">${view.body}</div>`;
@@ -619,7 +637,7 @@ export function renderTiles(ctx) {
     const shown = si === 0 && ctx.arrange !== 'tiles' ? shownTiles(pairs, alertIds, grid, smaller) : shownTiles(pairs, [], grid, smaller);
     if (si === 0) waitingAll.push(...shown.waiting);
     const idx = new Map(s.items.map((x, i) => [x.card, i]));
-    const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {card: x.id, size: x.size, at: x.at}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
+    const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {card: x.id, size: x.size, at: x.at, photo: s.items[idx.get(x.id)]?.photo, focus: s.items[idx.get(x.id)]?.focus}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
     // While arranging, every row is there to drop on; otherwise an unused last row gives the others its height
     const used = shown.tiles.reduce((n, x) => (x.at ? Math.max(n, x.at[1] + tileDims(x.size)[1]) : n), 0);
     const rows = ctx.arrange === 'tiles' ? grid.rows : Math.max(grid.rows - 1, used || 1);
@@ -629,11 +647,31 @@ export function renderTiles(ctx) {
   const waits = waitingAll.map(id => al.find(a => a.card === id)).filter(Boolean);
   const pill = a => `<button class="tt-wait ${a.kind === 'done' ? 'ok' : ''}" data-act="tiles-open" data-id="${esc(a.card)}" data-key="tw-${esc(a.card)}">${icon(a.kind === 'done' ? 'check' : 'dooropen')}${esc(a.title)}</button>`;
   // Settings → Home Page → Screen indicator (GitHub #36): the names, small dots, or nothing. Something waiting always shows its pill.
-  const ind = t.indicator, names = screens.length > 1 && ind !== 'none';
+  // While arranging, the names are always there, with a + after them: drop a tile on one to move it to that screen (GitHub #49).
+  const arr = ctx.arrange === 'tiles', ind = arr && t.indicator === 'none' ? 'labels' : t.indicator, names = arr || (screens.length > 1 && ind !== 'none');
   const tab = (s, i) => `<button role="tab" data-act="tiles-screen" data-v="${i}" ${i === page ? 'aria-current="true" aria-selected="true"' : 'aria-selected="false"'} data-key="tt-tab-${esc(s.id)}"${ind === 'dots' ? ` aria-label="${esc(s.name)}"` : ''}>${ind === 'dots' ? '<i></i>' : esc(s.name)}</button>`;
-  const tabs = names || waits.length ? `<div class="tt-tabs${ind === 'dots' ? ` dots${waits.length ? ' tall' : ''}` : ''}" role="tablist">${waits.map(pill).join('')}${names ? screens.map(tab).join('') : ''}</div>` : '';
+  const tabs = names || waits.length ? `<div class="tt-tabs${ind === 'dots' ? ` dots${waits.length ? ' tall' : ''}` : ''}" role="tablist">${waits.map(pill).join('')}${names ? screens.map(tab).join('') : ''}${arr && screens.length < TILE_SCREENS_MAX ? `<button class="tt-tab-new" data-act="tiles-screen-add" data-v="new" aria-label="A new screen" data-key="tt-tab-new">${icon('plus')}</button>` : ''}</div>` : '';
   const dim = dimAxis(t.dim, screens.length);
   return `<div class="view tiles-home" data-key="tiles" data-dim="${dim}" data-tfx="${t.fx}" data-space="${t.space}" style="--cols:${grid.cols}"><div class="tt-pages" data-tt-pages data-page="${page}">${pages}</div>${tabs}</div>`;
+}
+
+/** The tiles that can show a picture (GitHub #50): a room's, a reading's, a thermostat's, a device's or a shortcut's. */
+const PIC_TILES = new Set(['action', 'alarm', 'appliance', 'automation', 'climate', 'fan', 'light', 'plain', 'reading', 'room', 'roomclimate', 'shade']);
+
+/**
+ * This tile's photo (GitHub #50): Default follows the display's settings, Off is plain, and Custom is a picture for this tile alone
+ * (uploaded to Home Assistant, so admins only). With a picture, nine spots to tap say which part of it the crop keeps.
+ */
+function tilePicRows(ctx, c, it, at) {
+  if (!c || !PIC_TILES.has(c.id)) return '';
+  const st = ic => `<span class="st" style="background:var(--track)">${icon(ic)}</span>`, ph = it.photo || 'default';
+  const seg = `<div class="gn gsw"><span class="st" style="background:var(--track)">${icon('camera')}</span><span class="gsw-t">Photo</span><div class="seg"><button data-act="tile-pic" data-v="${esc(at)}" data-z="default" aria-pressed="${ph === 'default'}">Default</button><button data-act="tile-pic" data-v="${esc(at)}" data-z="off" aria-pressed="${ph === 'off'}">Off</button>${ctx.admin || (ph !== 'default' && ph !== 'off') ? `<button data-act="tile-pic" data-v="${esc(at)}" data-z="custom" aria-pressed="${ph !== 'default' && ph !== 'off'}"${ctx.admin ? '' : ' disabled'}>Custom</button>` : ''}</div>${ctx.admin ? `<input type="file" accept="image/*" data-tile-own="${esc(at)}" hidden>` : ''}</div>`;
+  const note = ph === 'default' ? '' : `<div class="gn" aria-disabled="true">${st('info')}${ph === 'off' ? 'No photo on this tile' : 'A photo for this tile alone'}<span>${ph === 'off' ? 'Default shows the room’s or device’s again' : ctx.admin ? 'Tap Custom to choose another' : 'Only an administrator can change it'}</span></div>`;
+  const view = (TILE_VIEWS[c.id] || TILE_VIEWS.plain)({...ctx, tileKey: it.card, tileAt: at, tileItem: it}, it.card, it.size), src = view?.body?.match(/<i class="tt-rph"[^>]*><img src="([^"]+)"/)?.[1];
+  const f = it.focus || [50, 50], spots = [15, 50, 85];
+  const frame = src && ph !== 'off' ? `<div class="gn gsw tt-frame-row"><span class="st" style="background:var(--track)">${icon('grid')}</span><span class="gsw-t">Framing<small>Tap the part to keep in view</small></span>
+    <div class="tt-frame" style="--fx:${f[0]}%;--fy:${f[1]}%"><img src="${src}" alt="" style="object-position:${f[0]}% ${f[1]}%">${spots.flatMap(y => spots.map(x => `<button data-act="tile-pic-focus" data-v="${esc(at)}" data-f="${x},${y}" style="left:${x}%;top:${y}%" aria-pressed="${Math.abs(f[0] - x) < 18 && Math.abs(f[1] - y) < 18}" aria-label="Keep the ${y === 15 ? 'top' : y === 50 ? 'middle' : 'bottom'}${x === 50 ? '' : ` ${x === 15 ? 'left' : 'right'}`} in view"></button>`)).join('')}</div></div>` : '';
+  return seg + note + frame;
 }
 
 /** The size, move, keep and remove rows every tile's menu gets, under its own menu's rows. `at` is "<screen>:<place>". */
@@ -651,6 +689,7 @@ export function tileGroup(ctx, at) {
     ${sizes.length > 1 ? `<div class="gn gsw"><span class="st" style="background:var(--track)">${icon('apps')}</span><span class="gsw-t">Size</span><div class="seg">${sizes.map(z => `<button data-act="tile-size" data-v="${esc(at)}" data-z="${z}" aria-pressed="${z === it.size}">${TILE_SIZE_NAMES[z]}</button>`).join('')}</div></div>` : ''}
     <div class="gn gsw"><span class="st" style="background:var(--track)">${icon('grip')}</span><span class="gsw-t">Move</span><div class="seg"><button data-act="tile-move" data-v="${esc(at)}" data-by="-1" ${first ? 'disabled' : ''}>Earlier</button><button data-act="tile-move" data-v="${esc(at)}" data-by="1" ${last ? 'disabled' : ''}>Later</button>${others.map(([x, k]) => `<button data-act="tile-move" data-v="${esc(at)}" data-to="${k}">To ${esc(x.name)}</button>`).join('')}</div></div>
     ${screenPicture(ctx, now, si, i)}
+    ${tilePicRows(ctx, c, it, at)}
     ${photoRows(ctx, it.card)}
     ${menuSwitch('tile-keep', 'check', 'Always show', 'Nothing that comes forward covers it', !!it.keep, `data-v="${esc(at)}"`)}
     ${row(`data-act="tile-arrange"`, 'grid', 'Arrange this screen', 'Drag the tiles into order')}
@@ -891,7 +930,7 @@ export function tilePopSheet(ctx, s, extra = {}) {
     const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = pts && sparkPath(pts, 600, 160);
     const LBL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']};
     return `${head('bolt', 'Energy', now.use == null ? 'Not reporting' : `${powerText(now.use)} now`)}
-      ${g?.line ? `<svg class="tt-chart big" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg><div class="en-axis"><span>6 h ago</span><span>Peak ${powerText(g.hi)}</span><span>Now</span></div>` : '<p class="hint">The graph shows once the last six hours have loaded.</p>'}
+      ${g?.line ? `<svg class="tt-chart big" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg><div class="en-axis"><span>${ENERGY_HOURS} h ago</span><span>Peak ${powerText(g.hi)}</span><span>Now</span></div>` : '<p class="hint">The graph shows once the last six hours have loaded.</p>'}
       <div class="tt-boxes">${[...Object.keys(now.by), ...now.missing].filter(k => LBL[k]).map(k => `<div class="tt-box">${icon(LBL[k][1])}<b class="num">${now.missing.includes(k) ? '–' : esc(powerText(now.by[k]))}</b><small>${LBL[k][0]}</small></div>`).join('')}</div>
       <div class="sheet-actions" style="justify-content:flex-start">${parts[0] ? `<button class="btn" data-act="more" data-id="${esc(parts[0].id)}">History in Home Assistant</button>` : ''}</div>`;
   }
@@ -938,6 +977,18 @@ export function clockTileRows(ctx) {
     ${tlToggle('clockSec', t.clockSec, 'Seconds', !t.clockSec ? 'Off · the clock changes once a minute' : on ? (dig ? 'Counting after the minutes' : 'A hand sweeps round the dial') : 'Hidden while animations are off or reduced on this display')}`;
 }
 
+/**
+ * Layouts (GitHub #46): one arrangement for every window size, or each its own. With its own, the row names the size shown now and the
+ * others that have one saved, since nothing else on the page says they exist.
+ */
+function layoutsRow(now) {
+  const t = now.t, here = `${TILE_CLASS_NAMES[now.cls]} · ${now.grid.cols} × ${now.grid.rows}`;
+  const others = Object.keys(t.sets).filter(c => c !== now.cls).map(c => TILE_CLASS_NAMES[c]);
+  const sub = t.layouts === 'one' ? `Same at every size: the tiles move to fit a smaller or larger window · ${here} here`
+    : `This window is ${here}, ${t.sets[now.cls] ? 'with its own layout' : 'using another size’s layout until you change it'}${others.length ? ` · ${others.join(', ')} ${others.length > 1 ? 'have' : 'has'} ${others.length > 1 ? 'their' : 'its'} own` : ''}`;
+  return `<div class="set-row" data-key="tiles-layouts"><div><b>Layouts</b><span>${esc(sub)}</span></div><div class="seg"><button data-act="tiles-layouts" data-v="one" aria-pressed="${t.layouts === 'one'}">Same at every size</button><button data-act="tiles-layouts" data-v="each" aria-pressed="${t.layouts !== 'one'}">Each size its own</button></div></div>`;
+}
+
 /** Home style, and (on Tiles) everything about its screens. Settings → Home Page, and the same panel from a tile's menu. */
 export function tilesSettings(ctx) {
   const {p, layout} = ctx, fits = tilesFit(layout), on = p.homeStyle === 'tiles';
@@ -955,7 +1006,8 @@ export function tilesSettings(ctx) {
   return `${style}
     <div class="set-row"><div><b>Tile size</b><span>${({large: 'Large · the fewest, biggest tiles, readable from across the room', standard: 'Standard', compact: 'Compact · the most tiles, for a screen you stand close to'})[t.space]} · ${now.grid.cols} × ${now.grid.rows} here</span></div>${tlSeg('space', t.space, [['large', 'Large'], ['standard', 'Standard'], ['compact', 'Compact']])}</div>
     <div class="set-row"><div><b>Add a card</b><span>Or press and hold any empty space on Home</span></div><button class="chip" data-act="tile-add" data-v="0">${icon('plus')}Add a card</button></div>
-    <div class="set-row"><div><b>Start from</b><span>Replaces this size’s screens with a starting point built from the house</span></div><div class="seg"><button data-act="tiles-start" data-v="one">One screen</button><button data-act="tiles-start" data-v="three">Three screens</button></div></div>
+    ${layoutsRow(now)}
+    <div class="set-row"><div><b>Start from</b><span>Replaces ${t.layouts === 'one' ? 'the' : 'this size’s'} screens with a starting point built from the house</span></div><div class="seg"><button data-act="tiles-start" data-v="one">One screen</button><button data-act="tiles-start" data-v="three">Three screens</button></div></div>
     <div class="set-row"><div><b>Room photos</b><span>${t.roomPhoto === 'photo' ? 'Photo: rooms, thermostats and room readings show their room’s picture from Home Assistant’s area settings · rooms without one stay plain' : 'Plain · or rooms, thermostats and room readings with their room’s picture from Home Assistant'}</span></div>${tlSeg('roomPhoto', t.roomPhoto, [['plain', 'Plain'], ['photo', 'Photo']])}</div>
     ${t.roomPhoto === 'photo' ? `<div class="set-row inline sub-row"><div><b>Gray when the lights are off</b><span>${p.roomsGray ? 'A room’s picture is in gray while all its lights are off · on the Rooms page too' : 'Off · every picture in color · on the Rooms page too'}</span></div><button class="set-switch" data-act="set" data-k="roomsGray" data-v="${!p.roomsGray}" role="switch" aria-checked="${p.roomsGray}" aria-label="Gray when the lights are off"><span class="switch ${p.roomsGray ? 'on' : ''}"><i></i></span></button></div>` : ''}
     <div class="set-row"><div><b>Tile effects</b><span>${t.fx === 'full' ? 'Color, and movement where something is happening' : t.fx === 'calm' ? 'Color only' : 'Plain tiles'}</span></div>${tlSeg('fx', t.fx, [['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']])}</div>

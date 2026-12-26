@@ -92,14 +92,14 @@ test('Tiles only where it fits; a display too small for it draws Classic and kee
   assert.deepEqual(prof({...back, homeStyle: 'tiles'}).tiles.sets.m, p.tiles.sets.m, 'Tiles → Classic → Tiles loses nothing');
 });
 
-test('each screen size keeps its own arrangement; the nearest one stands in until it has one', () => {
+test('with Each size its own, each screen size keeps its own arrangement; the nearest one stands in until it has one', () => {
   const one = [{id: 'a', name: 'Main', items: [{card: 'clock', size: 'l'}]}];
   const t = cleanTiles({sets: {m: one}});
   assert.deepEqual(screensFor(t, 'm'), one);
   assert.deepEqual(screensFor(t, 's'), one, 'nearest larger, while s has none');
   assert.deepEqual(screensFor(t, 'xl'), one, 'nearest smaller');
   assert.equal(screensFor(cleanTiles(null), 'm'), null);
-  const p = prof({tiles: {sets: {m: one}}}), next = tilesPatch(p, 'xl', [{id: 'b', name: 'Big', items: []}]);
+  const p = prof({tiles: {sets: {m: one}, layouts: 'each'}}), next = tilesPatch(p, 'xl', [{id: 'b', name: 'Big', items: []}]);
   assert.deepEqual(next.tiles.sets.m, one, 'another size is left alone');
 });
 

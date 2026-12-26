@@ -15,7 +15,7 @@ import {CONTACT_WORDS, CONTACT_SECTIONS, PLACEABLE} from '../core/finder.js';
 import {roomSensors} from '../core/history.js';
 import {roomOf} from '../core/spaces.js';
 import {ptzSection, patrolSection} from '../core/ptz.js';
-import {SWATCHES, fxId} from '../core/lightfx.js';
+import {SWATCHES, fxId, plainEffect} from '../core/lightfx.js';
 import {CAM_SC_MAX} from '../core/profiles.js';
 import {deviceTileSize, tileOnlyPhoto} from '../core/tilephotos.js';
 import {photoRows} from './photorows.js';
@@ -33,7 +33,6 @@ const WHITES = [2200, 2700, 3500, 4500, 6000];
 
 // Color swatches for one-tap color: [name, hue, saturation].
 const HUE_MODE_RE = /^(hs|xy|rgb|rgbw|rgbww)$/;
-const plainEffect = fx => !fx || /^(none|solid|off)$/i.test(fx);
 
 /** The shared Rename · Move · Hide controls, plus Add to shortcuts, as a row of chips (where a richer panel opens on hold). */
 function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = null, pics = '') {

@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.8.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.9.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.8.1';
+const PG_DASH_VERSION = '3.9.0';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -903,6 +903,7 @@ const KINDS = {lfx: 'effect', lps: 'preset', lhs: 'color'};
 const PREFIX = {effect: 'lfx', preset: 'lps', color: 'lhs'};
 const ID_RE = /^(lfx|lps|lhs)\.(\w+?)__(\w+)$/;
 const objectId = id => id.slice(id.indexOf('.') + 1);
+const plainEffect = fx => !fx || /^(none|solid|off)$/i.test(String(fx).trim());
 const isFxId = id => ID_RE.test(id || '');
 const fxId = (lightId, kind, value) => `${PREFIX[kind]}.${objectId(lightId)}__${ptzKey(value)}`;
 function options(e, kind) {
@@ -1274,6 +1275,7 @@ if (deviceClass === 'window') return 'window';
 if (deviceClass === 'garage_door' || OUTSIDE_DOOR.test(name)) return 'outside';
 return 'inside';
 }
+const ROOM_NO_READING = 'none';
 function buildModel(ha, opts = {}) {
 const exclude = new Set([...(opts.exclude || []), ...(opts.hidden || [])]);
 const aliases = opts.names || {}, added = new Set(opts.addPlayers || []);
@@ -1465,6 +1467,20 @@ rooms[roomId].sources[kind] = sorted.map(x => x[1]);
 }
 for (const [key, id] of Object.entries(chosenSensors)) {
 const [roomId, kind] = key.split('|'), R = rooms[roomId], x = sensors[id];
+if (R && id === ROOM_NO_READING) {
+R.picked[kind] = id;
+R[kind] = null;
+R.offline[kind] = [];
+continue;
+}
+if (R && id.startsWith('weather.')) {
+const w = ha.states?.[id]?.attributes || {};
+const v = kind === 'temperature' ? convertTemp(num(w.temperature), tempUnit(w.temperature_unit) || units.ha, units.temp) : num(w.humidity);
+if (v == null) continue;
+R.picked[kind] = id;
+R[kind] = v;
+continue;
+}
 if (!R || x?.kind !== kind || unseen.has(`${roomId}|${id}`)) continue;
 R.picked[kind] = id;
 R[kind] = x.value;
@@ -2717,8 +2733,10 @@ const TILE_ITEMS_MAX = 40;
 const TILE_CLOCKS = ['digital', 'stacked', 'plain', 'numerals', 'minimal', 'character'];
 const CARD_ID = /^[\w~:.-]{1,200}$/;
 const cleanAt = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n < 9) ? [a[0], a[1]] : null);
+const cleanPic = v => (v === 'off' || isTilePhoto(v) ? v : null);
+const cleanFocus = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && !(a[0] === 50 && a[1] === 50) ? [a[0], a[1]] : null);
 const cleanItem = x => (x && typeof x === 'object' && typeof x.card === 'string' && CARD_ID.test(x.card)
-? (at => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(at ? {at} : {})}))(cleanAt(x.at)) : null);
+? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
 const noAt = ({at, ...x}) => x;
 function cleanScreen(s, i) {
 if (!s || typeof s !== 'object') return null;
@@ -2748,6 +2766,7 @@ fx: TILE_FX.includes(t.fx) ? t.fx : 'full',
 urgent: t.urgent !== false, finished: t.finished !== false,
 clock: TILE_CLOCKS.includes(t.clock) ? t.clock : 'digital', clockSec: t.clockSec === true,
 start: t.start === 'one' ? 'one' : 'three',
+layouts: ['one', 'each'].includes(t.layouts) ? t.layouts : Object.keys(sets).length > 1 ? 'each' : 'one',
 indicator: ['dots', 'none'].includes(t.indicator) ? t.indicator : 'labels',
 roomPhoto: t.roomPhoto === 'photo' ? 'photo' : 'plain',
 seen: Array.isArray(t.seen) ? [...new Set(t.seen.filter(x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x)))].slice(0, 100) : null};
@@ -2763,11 +2782,13 @@ return {grid: tileGrid(w, h, space), cls: tileClass(tileGrid(w, h, 'large').cell
 }
 function screensFor(tiles, cls) {
 const sets = tiles?.sets || {}, i = TILE_CLASSES.indexOf(cls);
+if (tiles?.layouts === 'one') { const k = sets[cls] ? cls : TILE_CLASSES.find(c => sets[c]); return k ? sets[k] : null; }
 for (let j = i; j >= 0; j--) if (sets[TILE_CLASSES[j]]) return sets[TILE_CLASSES[j]];
 for (let j = i + 1; j < TILE_CLASSES.length; j++) if (sets[TILE_CLASSES[j]]) return sets[TILE_CLASSES[j]];
 return null;
 }
-const tilesPatch = (p, cls, screens) => ({tiles: {...cleanTiles(p.tiles), sets: {...cleanTiles(p.tiles).sets, [cls]: screens}}});
+const tilesPatch = (p, cls, screens) => { const t = cleanTiles(p.tiles); return {tiles: {...t, sets: t.layouts === 'one' ? {[cls]: screens} : {...t.sets, [cls]: screens}}}; };
+const TILE_CLASS_NAMES = {s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large'};
 function pinScreen(sc, screen, grid) {
 const s = sc[screen];
 if (!s || !grid) return sc;
@@ -2780,6 +2801,11 @@ add: (sc, {screen, card, size, swap = null, keep = true, at = null}) => sc.map((
 ? [...s.items.filter(x => x.card !== card), {card, size, ...(keep ? {keep: true} : {}), ...(at ? {at} : {})}]
 : s.items.map((x, j) => (j === swap ? {card, size, ...(keep ? {keep: true} : {}), ...(x.at ? {at: x.at} : {})} : x)).filter((x, j, a) => a.findIndex(y => y.card === x.card) === j)})),
 change: (sc, {screen, i, card}) => sc.map((s, k) => (k !== screen || !s.items[i] || s.items.some(x => x.card === card) ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, card} : x))})),
+photo: (sc, {screen, i, photo, focus}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => {
+if (j !== i) return x;
+const {photo: p0, focus: f0, ...y} = x, ph = photo === undefined ? p0 : cleanPic(photo), fo = focus === undefined ? f0 : cleanFocus(focus);
+return {...y, ...(ph ? {photo: ph} : {}), ...(fo && ph !== 'off' ? {focus: fo} : {})};
+})})),
 remove: (sc, {screen, i}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.filter((_, j) => j !== i)})),
 size: (sc, {screen, i, size}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, size} : x))})),
 keep: (sc, {screen, i, keep}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : keep ? {...x, keep: true} : (({keep: _, ...y}) => y)(x)))})),
@@ -4239,7 +4265,7 @@ climateShortcuts: [...new Set((list(p.climateShortcuts) || []).filter(s => /^(li
 roomPlayers: cleanRoomPlayers(p.roomPlayers, p.homePlayers, str(p.room, null)),
 mediaAdded: cleanPlayers(p.mediaAdded, MAX_ADDED_PLAYERS),
 placed: cleanMap(p.placed, (id, room) => ITEM_ID.test(id) && /^[\w-]*$/.test(room)),
-roomSensors: cleanMap(p.roomSensors, (key, id) => /^[\w-]+\|(temperature|humidity)$/.test(key) && /^sensor\.\w+$/.test(id)),
+roomSensors: cleanMap(p.roomSensors, (key, id) => /^[\w-]+\|(temperature|humidity)$/.test(key) && /^(sensor\.\w+|weather\.\w+|none)$/.test(id)),
 contactKinds: cleanMap(p.contactKinds, (id, kind) => /^binary_sensor\.\w+$/.test(id) && CONTACT_KINDS.includes(kind)),
 vehicleKinds: cleanMap(p.vehicleKinds, (id, kind) => /^[\w-]+$/.test(id) && VEHICLE_KINDS.includes(kind)),
 volumeFrom: cleanMap(p.volumeFrom, (id, from) => isPlayer(id) && isPlayer(from) && id !== from),
@@ -6827,6 +6853,8 @@ ${TH} .tt-none{grid-column:1/-1;grid-row:1/-1;display:grid;place-items:center;co
 ${TH} .tt-tabs{flex:none;display:flex;justify-content:center;align-items:center;gap:6px;height:58px;padding-top:6px}
 ${TH} .tt-tabs button{height:46px;padding:0 20px;border-radius:23px;background:color-mix(in srgb,var(--glass-solid) 88%,transparent);color:var(--ink);font-size:18px;font-weight:500}
 ${TH} .tt-tabs [aria-current]{background:var(--ink);color:var(--glass-solid)}
+/* Arranging (GitHub #49): the screens' names sit above the arranging bar, so a tile can be dropped on one */
+.pg[data-arranging] ${TH}{padding-bottom:62px}${TH} .tt-tabs .tt-tab-new{width:46px;padding:0;display:grid;place-items:center;border:2px dashed var(--line,rgba(127,127,127,.4));background:none}${TH} .tt-tabs .tt-tab-new svg{width:20px;height:20px}${TH} .tt-tabs.dots .tt-tab-new{height:22px;width:30px;border-width:1.5px}${TH} .tt-tabs.dots .tt-tab-new svg{width:12px;height:12px}${TH} .tt-tabs .drop{outline:3px solid var(--accent);outline-offset:2px;background:color-mix(in srgb,var(--accent) 30%,var(--glass-solid))}
 ${TH} .tt-tabs.dots{height:22px;padding-top:2px;gap:0}${TH} .tt-tabs.dots.tall{height:58px;padding-top:6px}${TH} .tt-tabs.dots [role=tab]{height:22px;width:30px;padding:0;background:none;display:grid;place-items:center}
 ${TH} .tt-tabs.dots [role=tab] i{width:9px;height:9px;border-radius:50%;background:var(--ink2);opacity:.45}${TH} .tt-tabs.dots [aria-current] i{background:var(--ink);opacity:1}
 ${TH} .tt-tabs:not(.dots) button i{display:none}
@@ -7035,7 +7063,7 @@ ${TT} .tt-charge b{position:absolute;inset:0;width:var(--p);background:linear-gr
 ${TT} .tt-wave b{position:absolute;left:0;right:0;bottom:0;height:var(--p);background:color-mix(in srgb,var(--accent) 22%,transparent)}
 ${TT}.tt-ann{display:flex;flex-direction:column}${TT} .tt-ann-g{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px;overflow:hidden;align-content:flex-start;flex:1;min-height:0}${TT} .tt-ann-g .chip{font-size:14.5px;min-height:40px;padding:0 14px;gap:7px}${TT} .btn.tt-ann-go{margin-top:auto;align-self:stretch;justify-content:center;font-size:16px;min-height:48px;gap:8px}${TT}.tt-ann-s .tt-s{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${TT} .tt-scg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}${TT}.tt-l .tt-scg{grid-template-columns:repeat(2,minmax(0,1fr))}${TT} .tt-scg .sc{min-height:0;height:62px}
-${TT} .tt-chart{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.5}${TT} .tt-chart .a{fill:color-mix(in srgb,var(--accent) 22%,transparent)}${TT} .tt-chart .l{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+${TT} .tt-chart{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.5}${TT}.tt-en.ax{padding-bottom:44px}${TT}.tt-en.ax .tt-chart{bottom:36px;height:calc(58% - 36px)}${TT} .tt-enax{position:absolute!important;left:22px;right:22px;bottom:10px;display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden}${TT} .tt-chart .a{fill:color-mix(in srgb,var(--accent) 22%,transparent)}${TT} .tt-chart .l{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
 ${TT}.tt-gone{display:grid;place-items:center;border:2px dashed var(--stroke);background:none!important}
 ${TT}.wiggle{cursor:grab;animation:wig-s .32s ease-in-out infinite alternate}${TT}.wiggle:nth-child(2n){animation-delay:-.16s}${TT} .rm{position:absolute!important;z-index:2;top:8px;left:8px;width:30px;height:30px;border-radius:15px;background:var(--bad);color:#fff;display:grid;place-items:center}
 ${TT}.born{animation:ttborn 1.3s ease-out}@keyframes ttborn{0%{box-shadow:0 0 0 0 var(--accent)}35%{box-shadow:0 0 0 7px var(--accent)}100%{box-shadow:0 0 0 22px transparent}}
@@ -7086,6 +7114,12 @@ ${MOVE} ${TH}[data-tfx=full] .tt.tt-run .tt-wave b{animation:ttrise 4s ease-in-o
 .tt-scr-h{display:flex;gap:8px;align-items:center}.tt-scr-h .field{flex:1}
 .tt-scr-list{display:grid;gap:6px;margin:8px 0}.tt-scr-li{display:flex;gap:8px;align-items:center}.tt-scr-li b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt-scr-li small{color:var(--warn);font-weight:500}
 .tt-scr-li .seg button{height:34px;padding:0 10px;font-size:14px}
+/* A tile's framing (GitHub #50): its picture with nine spots to tap; the chosen one is a ring */
+#sheet-root .tt-frame-row{flex-wrap:wrap}#sheet-root .tt-frame-row .gsw-t small{display:block;font-size:12px;font-weight:500;color:var(--ink3)}
+#sheet-root .tt-frame{position:relative;flex:none;width:200px;height:112px;margin-left:auto;border-radius:12px;overflow:hidden;background:#2a2d33}
+#sheet-root .tt-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#sheet-root .tt-frame button{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+#sheet-root .tt-frame button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:inset 0 0 0 3px #fff}
 `;
 // \u2500\u2500 src/ui/skyscape.js
 const SK_FRAME = 32, SK_DPR = 2;
@@ -9113,7 +9147,8 @@ return /^https?:\/\//i.test(pic) ? pic : null;
 function roomPicLayer(ctx, R) {
 const url = R && !R.space ? roomPicUrl(R.picture) : null, src = url && (ctx.hassUrl ? ctx.hassUrl(url) : url);
 if (!src || globalThis.pgDashBadPics?.has(src)) return '';
-return `<i class="tt-rph" aria-hidden="true"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="(window.pgDashBadPics=window.pgDashBadPics||new Set).add(this.getAttribute('src'));var t=this.closest('.tt');if(t)t.classList.remove('tt-pic','tt-shot');var h=this.closest('.rs-ph');if(h)h.classList.remove('rs-ph');var g=this.closest('.gt,.sc');if(g)g.classList.remove('gt-pic','gt-gray','sc-pic','sc-r');this.parentNode.remove()"></i>`;
+const fp = Array.isArray(ctx.picFocus) ? ` style="object-position:${+ctx.picFocus[0]}% ${+ctx.picFocus[1]}%"` : '';
+return `<i class="tt-rph" aria-hidden="true"><img src="${esc(src)}"${fp} alt="" loading="lazy" decoding="async" onerror="(window.pgDashBadPics=window.pgDashBadPics||new Set).add(this.getAttribute('src'));var t=this.closest('.tt');if(t)t.classList.remove('tt-pic','tt-shot');var h=this.closest('.rs-ph');if(h)h.classList.remove('rs-ph');var g=this.closest('.gt,.sc');if(g)g.classList.remove('gt-pic','gt-gray','sc-pic','sc-r');this.parentNode.remove()"></i>`;
 }
 // \u2500\u2500 src/ui/home.js
 const WX = {
@@ -9139,7 +9174,7 @@ const v = e.on ? (e.dimmable ? Math.max(.06, (e.brightness || 100) / 100) : 1) :
 return `<button class="tile lt ${e.on ? 'on' : ''} ${e.dimmable ? (e.on ? 'lvl' : '') : 'onoff'}${pic.cls}${b.cls}" ${tileAttrs(e, b)} style="--v:${v};--tglow:${glowOf(e)};--bulb:${glowOf(e)}">
     ${b.badge}${pic.bg}<span class="fill"></span>
     <span class="top"><span class="ic">${entityIcon(e, false)}${pic.ic}</span><span class="pct num">${e.on && e.dimmable ? `${e.brightness || 100}%` : ''}</span></span>
-    <span><b>${esc(e.name)}</b><small>${e.on ? (e.members ? `Group \u00b7 ${e.members.length} lights` : e.effect && !/^(none|solid)$/i.test(e.effect) ? esc(e.effect) : 'On') : 'Off'}</small></span></button>`;
+    <span><b>${esc(e.name)}</b><small>${e.on ? (e.members ? `Group \u00b7 ${e.members.length} lights` : !plainEffect(e.effect) ? esc(e.effect) : 'On') : 'Off'}</small></span></button>`;
 }
 const SPEED_WORDS = {2: ['Low', 'High'], 3: ['Low', 'Medium', 'High'], 4: ['Low', 'Medium', 'High', 'Max']};
 function speedLabel(e, step) { return step ? (SPEED_WORDS[e.speeds]?.[step - 1] || `${Math.round(step * 100 / (e.speeds || 1))}%`) : ''; }
@@ -9776,7 +9811,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -9988,7 +10023,6 @@ const closeX = `<button class="iconbtn" data-act="close-sheet" aria-label="Close
 const sheetFloatX = `<div class="sheet-fx"><button class="iconbtn" data-act="close-sheet" aria-label="Close" tabindex="-1">${icon('x')}</button></div>`;
 const WHITES = [2200, 2700, 3500, 4500, 6000];
 const HUE_MODE_RE = /^(hs|xy|rgb|rgbw|rgbww)$/;
-const plainEffect = fx => !fx || /^(none|solid|off)$/i.test(fx);
 function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = null, pics = '') {
 if (locked) return '';
 const e = m.entities[id], shade = e?.kind === 'cover', out = skip?.includes(id);
@@ -14108,18 +14142,28 @@ const {p, layout} = ctx, t = cleanTiles(p.tiles), dock = dockOf(p, layout.name, 
 const {grid, cls} = tileLayout(layout, dock, t.space);
 const own = screensFor(t, cls);
 const screens = own || startScreens(ctx, t.start, cls, grid);
-return {t, grid, cls, screens, own: !!own && !!t.sets[cls], dock};
+return {t, grid, cls, screens, own: !!own && (t.layouts === 'one' || !!t.sets[cls]), dock};
 }
 function roomGlow(ctx, ids) {
 const lit = ids.map(id => ctx.m.entities[id]).filter(e => e?.kind === 'light' && e.on && !e.members).slice(0, 4), spots = ['86% 20%', '96% 70%', '62% 98%', '55% 8%'];
 return lit.length ? tlBg(ctx, 'tt-glow', `background:${lit.map((e, i) => `radial-gradient(circle at ${spots[i]},rgba(${glowOf(e)},.34),transparent 46%)`).join(',')}`) : '';
 }
 function roomPhoto(ctx, rid, always = false) {
+const own = tileOwnPhoto(ctx);
+if (own) return own.pic ? {pic: own.pic, cls: ' tt-pic'} : own;
 const R = rid ? roomOf(ctx, rid) : null, pic = R && (always || ctx.p.tiles?.roomPhoto === 'photo') ? roomPicLayer(ctx, R) : '';
 if (!pic) return {pic: '', cls: ''};
 return {pic, cls: ` tt-pic${roomGrayNow(ctx, rid) ? ' tt-gray' : ''}`};
 }
+function tileOwnPhoto(ctx) {
+const ph = ctx.tileItem?.photo;
+if (ph === 'off') return {pic: '', cls: ''};
+const pic = ph ? roomPicLayer(ctx, {picture: ph}) : '';
+return pic ? {pic, cls: ' tt-pic tt-shot'} : null;
+}
 function shortcutPhoto(ctx, id) {
+const own = tileOwnPhoto(ctx);
+if (own) return own;
 const ph = tilePhotoOf(ctx.p.tilePhotos, ctx.tilePhotos, id), pic = ph ? roomPicLayer(ctx, {picture: ph.url}) : '';
 return pic ? {pic, cls: ' tt-pic tt-shot'} : {pic: '', cls: ''};
 }
@@ -14199,9 +14243,11 @@ energy: (ctx, id, z) => {
 const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
 const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = z !== 's' && pts && sparkPath(pts, 300, 90);
 const [num, unit] = powerText(now.use).split(' '), solar = now.by?.solar;
-return {cls: 'tt-en', label: `Energy: ${powerText(now.use)}`, body: `${tlHd('bolt', 'Energy', solar > 0 ? tlDoing('sun', 'sunny') : '')}
+const vals = g?.line ? pts.map(q => q[1]).filter(v => v != null) : [], avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+const axis = g?.line ? `<div class="tt-enax num"><span>${ENERGY_HOURS} h \u00b7 Peak ${esc(powerText(g.hi))}</span>${z === 'l' && avg != null ? `<span>Avg ${esc(powerText(avg))} \u00b7 Low ${esc(powerText(Math.min(...vals)))}</span>` : ''}<span>Now</span></div>` : '';
+return {cls: `tt-en${axis ? ' ax' : ''}`, label: `Energy: ${powerText(now.use)}${g?.hi != null ? `, peak ${powerText(g.hi)} in ${ENERGY_HOURS} hours` : ''}`, body: `${tlHd('bolt', 'Energy', solar > 0 ? tlDoing('sun', 'sunny') : '')}
       ${g?.line ? `<svg class="tt-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg>` : ''}
-      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}</div></div>`};
+      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}</div></div>${axis}`};
 },
 timers: (ctx, id, z) => {
 const t = (ctx.timers || [])[0];
@@ -14254,7 +14300,7 @@ if (!e) return null;
 const pct = e.on ? (e.dimmable ? e.brightness || 100 : 100) : 0, name = tlDev(ctx, e), ph = devicePhoto(ctx, e, e.on);
 return {tile: true, cls: `tt-lt${e.on ? ' on' : ''}${e.dimmable ? '' : ' onoff'}${e.available ? '' : ' unavail'}${ph.cls}`, style: `--v:${pct / 100};--c:${glowOf(e)}`, label: `${name}, ${!e.available ? 'offline' : e.on ? `${pct} percent` : 'off'}`,
 body: `${ph.pic}<span class="fill"></span><div class="tt-row"><span class="tt-ic">${entityIcon(e, false)}</span><span class="pct num">${e.on && e.dimmable ? `${pct}%` : ''}</span></div>
-        <div><div class="tt-n">${esc(name)}</div><div class="tt-s">${!e.available ? 'Offline' : e.on ? (e.effect && !/^(none|solid)$/i.test(e.effect) ? esc(e.effect) : 'On') : 'Off'}</div></div>`};
+        <div><div class="tt-n">${esc(name)}</div><div class="tt-s">${!e.available ? 'Offline' : e.on ? (!plainEffect(e.effect) ? esc(e.effect) : 'On') : 'Off'}</div></div>`};
 },
 fan: (ctx, id) => {
 const e = ctx.m.entities[id];
@@ -14522,7 +14568,7 @@ const tilePos = (spot, size) => (spot ? `grid-area:${tileSpot(spot, size)};` : '
 function tileHtml(ctx, it, at, {came = false, preview = false} = {}) {
 const c = cardOf(it.card, ctx.m), arranging = ctx.arrange === 'tiles', pos = tilePos(it.at, it.size), spot = it.at ? ` data-at="${it.at.join(',')}"` : '';
 if (!c || !cardExists(it.card, ctx)) return arranging ? `<div class="card tt tt-${it.size} tt-gone" data-move="${esc(at)}"${spot} style="${pos}" data-key="tt-${esc(it.card)}"><span class="rm" data-act="tile-remove" data-v="${esc(at)}" role="button" aria-label="Remove">${icon('minus')}</span><div class="tt-s">Not available</div></div>` : '';
-const view = (TILE_VIEWS[c.id] || TILE_VIEWS.plain)({...ctx, tileKey: it.card, tileAt: at}, it.card, it.size);
+const view = (TILE_VIEWS[c.id] || TILE_VIEWS.plain)({...ctx, tileKey: it.card, tileAt: at, tileItem: it, picFocus: it.focus || null}, it.card, it.size);
 if (!view) return '';
 const key = `tt-${it.card}${preview ? '-pv' : ''}`;
 if (preview) return `<div class="card tt tt-${it.size} ${view.cls || ''}" style="${view.style || ''}" aria-hidden="true">${view.body}</div>`;
@@ -14596,7 +14642,7 @@ const pairs = live.map(x => [x.card, x.size, !!x.keep, x.at]);
 const shown = si === 0 && ctx.arrange !== 'tiles' ? shownTiles(pairs, alertIds, grid, smaller) : shownTiles(pairs, [], grid, smaller);
 if (si === 0) waitingAll.push(...shown.waiting);
 const idx = new Map(s.items.map((x, i) => [x.card, i]));
-const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {card: x.id, size: x.size, at: x.at}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
+const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {card: x.id, size: x.size, at: x.at, photo: s.items[idx.get(x.id)]?.photo, focus: s.items[idx.get(x.id)]?.focus}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
 const used = shown.tiles.reduce((n, x) => (x.at ? Math.max(n, x.at[1] + tileDims(x.size)[1]) : n), 0);
 const rows = ctx.arrange === 'tiles' ? grid.rows : Math.max(grid.rows - 1, used || 1);
 return `<div class="tt-page" data-screen="${si}" data-key="ttp-${esc(s.id)}" style="--rows:${rows}"${ctx.arrange === 'tiles' ? ` data-section="tiles:${si}"` : ''} aria-label="${esc(s.name)}">${html || `<div class="tt-none">Press and hold here to add a card</div>`}</div>`;
@@ -14604,11 +14650,23 @@ return `<div class="tt-page" data-screen="${si}" data-key="ttp-${esc(s.id)}" sty
 const page = Math.min(ctx.tilePage || 0, screens.length - 1);
 const waits = waitingAll.map(id => al.find(a => a.card === id)).filter(Boolean);
 const pill = a => `<button class="tt-wait ${a.kind === 'done' ? 'ok' : ''}" data-act="tiles-open" data-id="${esc(a.card)}" data-key="tw-${esc(a.card)}">${icon(a.kind === 'done' ? 'check' : 'dooropen')}${esc(a.title)}</button>`;
-const ind = t.indicator, names = screens.length > 1 && ind !== 'none';
+const arr = ctx.arrange === 'tiles', ind = arr && t.indicator === 'none' ? 'labels' : t.indicator, names = arr || (screens.length > 1 && ind !== 'none');
 const tab = (s, i) => `<button role="tab" data-act="tiles-screen" data-v="${i}" ${i === page ? 'aria-current="true" aria-selected="true"' : 'aria-selected="false"'} data-key="tt-tab-${esc(s.id)}"${ind === 'dots' ? ` aria-label="${esc(s.name)}"` : ''}>${ind === 'dots' ? '<i></i>' : esc(s.name)}</button>`;
-const tabs = names || waits.length ? `<div class="tt-tabs${ind === 'dots' ? ` dots${waits.length ? ' tall' : ''}` : ''}" role="tablist">${waits.map(pill).join('')}${names ? screens.map(tab).join('') : ''}</div>` : '';
+const tabs = names || waits.length ? `<div class="tt-tabs${ind === 'dots' ? ` dots${waits.length ? ' tall' : ''}` : ''}" role="tablist">${waits.map(pill).join('')}${names ? screens.map(tab).join('') : ''}${arr && screens.length < TILE_SCREENS_MAX ? `<button class="tt-tab-new" data-act="tiles-screen-add" data-v="new" aria-label="A new screen" data-key="tt-tab-new">${icon('plus')}</button>` : ''}</div>` : '';
 const dim = dimAxis(t.dim, screens.length);
 return `<div class="view tiles-home" data-key="tiles" data-dim="${dim}" data-tfx="${t.fx}" data-space="${t.space}" style="--cols:${grid.cols}"><div class="tt-pages" data-tt-pages data-page="${page}">${pages}</div>${tabs}</div>`;
+}
+const PIC_TILES = new Set(['action', 'alarm', 'appliance', 'automation', 'climate', 'fan', 'light', 'plain', 'reading', 'room', 'roomclimate', 'shade']);
+function tilePicRows(ctx, c, it, at) {
+if (!c || !PIC_TILES.has(c.id)) return '';
+const st = ic => `<span class="st" style="background:var(--track)">${icon(ic)}</span>`, ph = it.photo || 'default';
+const seg = `<div class="gn gsw"><span class="st" style="background:var(--track)">${icon('camera')}</span><span class="gsw-t">Photo</span><div class="seg"><button data-act="tile-pic" data-v="${esc(at)}" data-z="default" aria-pressed="${ph === 'default'}">Default</button><button data-act="tile-pic" data-v="${esc(at)}" data-z="off" aria-pressed="${ph === 'off'}">Off</button>${ctx.admin || (ph !== 'default' && ph !== 'off') ? `<button data-act="tile-pic" data-v="${esc(at)}" data-z="custom" aria-pressed="${ph !== 'default' && ph !== 'off'}"${ctx.admin ? '' : ' disabled'}>Custom</button>` : ''}</div>${ctx.admin ? `<input type="file" accept="image/*" data-tile-own="${esc(at)}" hidden>` : ''}</div>`;
+const note = ph === 'default' ? '' : `<div class="gn" aria-disabled="true">${st('info')}${ph === 'off' ? 'No photo on this tile' : 'A photo for this tile alone'}<span>${ph === 'off' ? 'Default shows the room\u2019s or device\u2019s again' : ctx.admin ? 'Tap Custom to choose another' : 'Only an administrator can change it'}</span></div>`;
+const view = (TILE_VIEWS[c.id] || TILE_VIEWS.plain)({...ctx, tileKey: it.card, tileAt: at, tileItem: it}, it.card, it.size), src = view?.body?.match(/<i class="tt-rph"[^>]*><img src="([^"]+)"/)?.[1];
+const f = it.focus || [50, 50], spots = [15, 50, 85];
+const frame = src && ph !== 'off' ? `<div class="gn gsw tt-frame-row"><span class="st" style="background:var(--track)">${icon('grid')}</span><span class="gsw-t">Framing<small>Tap the part to keep in view</small></span>
+    <div class="tt-frame" style="--fx:${f[0]}%;--fy:${f[1]}%"><img src="${src}" alt="" style="object-position:${f[0]}% ${f[1]}%">${spots.flatMap(y => spots.map(x => `<button data-act="tile-pic-focus" data-v="${esc(at)}" data-f="${x},${y}" style="left:${x}%;top:${y}%" aria-pressed="${Math.abs(f[0] - x) < 18 && Math.abs(f[1] - y) < 18}" aria-label="Keep the ${y === 15 ? 'top' : y === 50 ? 'middle' : 'bottom'}${x === 50 ? '' : ` ${x === 15 ? 'left' : 'right'}`} in view"></button>`)).join('')}</div></div>` : '';
+return seg + note + frame;
 }
 function tileGroup(ctx, at) {
 const now = tilesNow(ctx), [si, i] = at.split(':').map(Number), s = now.screens[si], it = s?.items[i];
@@ -14624,6 +14682,7 @@ return `${hist ? `<div class="actions-list tt-menu">${hist}</div>` : ''}<div cla
     ${sizes.length > 1 ? `<div class="gn gsw"><span class="st" style="background:var(--track)">${icon('apps')}</span><span class="gsw-t">Size</span><div class="seg">${sizes.map(z => `<button data-act="tile-size" data-v="${esc(at)}" data-z="${z}" aria-pressed="${z === it.size}">${TILE_SIZE_NAMES[z]}</button>`).join('')}</div></div>` : ''}
     <div class="gn gsw"><span class="st" style="background:var(--track)">${icon('grip')}</span><span class="gsw-t">Move</span><div class="seg"><button data-act="tile-move" data-v="${esc(at)}" data-by="-1" ${first ? 'disabled' : ''}>Earlier</button><button data-act="tile-move" data-v="${esc(at)}" data-by="1" ${last ? 'disabled' : ''}>Later</button>${others.map(([x, k]) => `<button data-act="tile-move" data-v="${esc(at)}" data-to="${k}">To ${esc(x.name)}</button>`).join('')}</div></div>
     ${screenPicture(ctx, now, si, i)}
+    ${tilePicRows(ctx, c, it, at)}
     ${photoRows(ctx, it.card)}
     ${menuSwitch('tile-keep', 'check', 'Always show', 'Nothing that comes forward covers it', !!it.keep, `data-v="${esc(at)}"`)}
     ${row(`data-act="tile-arrange"`, 'grid', 'Arrange this screen', 'Drag the tiles into order')}
@@ -14825,7 +14884,7 @@ const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts
 const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = pts && sparkPath(pts, 600, 160);
 const LBL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']};
 return `${head('bolt', 'Energy', now.use == null ? 'Not reporting' : `${powerText(now.use)} now`)}
-      ${g?.line ? `<svg class="tt-chart big" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg><div class="en-axis"><span>6 h ago</span><span>Peak ${powerText(g.hi)}</span><span>Now</span></div>` : '<p class="hint">The graph shows once the last six hours have loaded.</p>'}
+      ${g?.line ? `<svg class="tt-chart big" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg><div class="en-axis"><span>${ENERGY_HOURS} h ago</span><span>Peak ${powerText(g.hi)}</span><span>Now</span></div>` : '<p class="hint">The graph shows once the last six hours have loaded.</p>'}
       <div class="tt-boxes">${[...Object.keys(now.by), ...now.missing].filter(k => LBL[k]).map(k => `<div class="tt-box">${icon(LBL[k][1])}<b class="num">${now.missing.includes(k) ? '\u2013' : esc(powerText(now.by[k]))}</b><small>${LBL[k][0]}</small></div>`).join('')}</div>
       <div class="sheet-actions" style="justify-content:flex-start">${parts[0] ? `<button class="btn" data-act="more" data-id="${esc(parts[0].id)}">History in Home Assistant</button>` : ''}</div>`;
 }
@@ -14863,6 +14922,13 @@ return `<div class="set-row"><div><b>Clock tile</b><span>${dig ? 'The time in nu
     ${an ? `<div class="set-row"><div><b>Dial</b><span>${words[lk]}</span></div>${tlSeg('clock', lk, [['plain', 'Plain'], ['numerals', 'Numbers'], ['minimal', 'Minimal']])}</div>` : ''}
     ${tlToggle('clockSec', t.clockSec, 'Seconds', !t.clockSec ? 'Off \u00b7 the clock changes once a minute' : on ? (dig ? 'Counting after the minutes' : 'A hand sweeps round the dial') : 'Hidden while animations are off or reduced on this display')}`;
 }
+function layoutsRow(now) {
+const t = now.t, here = `${TILE_CLASS_NAMES[now.cls]} \u00b7 ${now.grid.cols} \u00d7 ${now.grid.rows}`;
+const others = Object.keys(t.sets).filter(c => c !== now.cls).map(c => TILE_CLASS_NAMES[c]);
+const sub = t.layouts === 'one' ? `Same at every size: the tiles move to fit a smaller or larger window \u00b7 ${here} here`
+: `This window is ${here}, ${t.sets[now.cls] ? 'with its own layout' : 'using another size\u2019s layout until you change it'}${others.length ? ` \u00b7 ${others.join(', ')} ${others.length > 1 ? 'have' : 'has'} ${others.length > 1 ? 'their' : 'its'} own` : ''}`;
+return `<div class="set-row" data-key="tiles-layouts"><div><b>Layouts</b><span>${esc(sub)}</span></div><div class="seg"><button data-act="tiles-layouts" data-v="one" aria-pressed="${t.layouts === 'one'}">Same at every size</button><button data-act="tiles-layouts" data-v="each" aria-pressed="${t.layouts !== 'one'}">Each size its own</button></div></div>`;
+}
 function tilesSettings(ctx) {
 const {p, layout} = ctx, fits = tilesFit(layout), on = p.homeStyle === 'tiles';
 const style = `<div class="set-row"><div><b>Home style</b><span>${fits ? (on ? 'Tiles: cards in three sizes on one to five screens' : 'Classic: PG Dash\u2019s own Home') : 'Tiles needs a larger screen'}</span></div>${fits || on ? `<div class="seg"><button data-act="set" data-k="homeStyle" data-v="classic" aria-pressed="${!on}">Classic</button><button data-act="set" data-k="homeStyle" data-v="tiles" aria-pressed="${on}">Tiles</button></div>` : ''}</div>`;
@@ -14879,7 +14945,8 @@ return `<div class="tt-scr-li"><b>${esc(c ? cardName(ctx, x.card) : x.card)}${ca
 return `${style}
     <div class="set-row"><div><b>Tile size</b><span>${({large: 'Large \u00b7 the fewest, biggest tiles, readable from across the room', standard: 'Standard', compact: 'Compact \u00b7 the most tiles, for a screen you stand close to'})[t.space]} \u00b7 ${now.grid.cols} \u00d7 ${now.grid.rows} here</span></div>${tlSeg('space', t.space, [['large', 'Large'], ['standard', 'Standard'], ['compact', 'Compact']])}</div>
     <div class="set-row"><div><b>Add a card</b><span>Or press and hold any empty space on Home</span></div><button class="chip" data-act="tile-add" data-v="0">${icon('plus')}Add a card</button></div>
-    <div class="set-row"><div><b>Start from</b><span>Replaces this size\u2019s screens with a starting point built from the house</span></div><div class="seg"><button data-act="tiles-start" data-v="one">One screen</button><button data-act="tiles-start" data-v="three">Three screens</button></div></div>
+    ${layoutsRow(now)}
+    <div class="set-row"><div><b>Start from</b><span>Replaces ${t.layouts === 'one' ? 'the' : 'this size\u2019s'} screens with a starting point built from the house</span></div><div class="seg"><button data-act="tiles-start" data-v="one">One screen</button><button data-act="tiles-start" data-v="three">Three screens</button></div></div>
     <div class="set-row"><div><b>Room photos</b><span>${t.roomPhoto === 'photo' ? 'Photo: rooms, thermostats and room readings show their room\u2019s picture from Home Assistant\u2019s area settings \u00b7 rooms without one stay plain' : 'Plain \u00b7 or rooms, thermostats and room readings with their room\u2019s picture from Home Assistant'}</span></div>${tlSeg('roomPhoto', t.roomPhoto, [['plain', 'Plain'], ['photo', 'Photo']])}</div>
     ${t.roomPhoto === 'photo' ? `<div class="set-row inline sub-row"><div><b>Gray when the lights are off</b><span>${p.roomsGray ? 'A room\u2019s picture is in gray while all its lights are off \u00b7 on the Rooms page too' : 'Off \u00b7 every picture in color \u00b7 on the Rooms page too'}</span></div><button class="set-switch" data-act="set" data-k="roomsGray" data-v="${!p.roomsGray}" role="switch" aria-checked="${p.roomsGray}" aria-label="Gray when the lights are off"><span class="switch ${p.roomsGray ? 'on' : ''}"><i></i></span></button></div>` : ''}
     <div class="set-row"><div><b>Tile effects</b><span>${t.fx === 'full' ? 'Color, and movement where something is happening' : t.fx === 'calm' ? 'Color only' : 'Plain tiles'}</span></div>${tlSeg('fx', t.fx, [['full', 'Full'], ['calm', 'Calm'], ['off', 'Off']])}</div>
@@ -15054,6 +15121,7 @@ return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order,
     ${list.length > 1 ? `<div class="set-row"><div><b>Display</b><span>Any display that uses this Home Assistant account</span></div><select class="field" data-export-id aria-label="Display to export">${list.map(p => `<option value="${esc(p.id)}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.id === own ? ' (this one)' : ''}</option>`).join('')}</select></div>` : ''}
     <p class="fix">The file lists names of your rooms, devices and people. It has no passwords, PINs or sign-in details.</p>
     ${can.save ? '' : `<p class="fix"><b>This display\u2019s kiosk app can\u2019t save files from a page.</b> Open PG Dash on a phone or computer with the same Home Assistant account, and export this display from there. Or copy the settings as text here.</p>`}
+    ${s.tried && !can.secure ? `<p class="fix" data-key="export-http"><b>Nothing downloaded?</b> On an http:// address, Chrome can block files a page makes. Open the file in a new tab and save it from there, copy the settings as text, or open Home Assistant over https.</p><div class="sheet-actions"><button class="btn" data-act="export-tab">Open in a new tab</button></div>` : ''}
     <div class="sheet-actions"><button class="btn" data-act="export-copy">Copy as text</button>${can.share ? '<button class="btn" data-act="export-share">Share</button>' : ''}${can.save ? `<button class="btn primary" data-act="export-save">${icon('download')}Save file</button>` : ''}</div>`;
 }
 const SETTING_WORDS = {dock: 'navigation position (upright)', dockWide: 'navigation position (landscape)', dockPhone: 'navigation position (phone)', dockPhoneWide: 'navigation position (phone, landscape)', defaultPage: 'default page', idleHome: 'return time', skin: 'theme', theme: 'mode', accent: 'accent', tint: 'background', alarm: 'alarm clock', alarmPanel: 'alarm panel', person: 'primary user', layout: 'layout', motion: 'background motion'};
@@ -15986,11 +16054,14 @@ const aside = new Set(R.aside?.[kind] || []), auto = all.filter(s => s.room === 
 const sub = s => [s.available ? reading(s.value, kind) : 'Offline', aside.has(s.id) ? 'left out: hidden on this display' : s.left && s.room === room ? `left out: ${leftWords(s.left, s, s.from || lim)}` : s.room !== room ? m.rooms[s.room]?.name || 'No room' : ''].filter(Boolean).join(' \u00b7 ');
 const row = s => pickRow(`data-act="reading-set" data-id="${esc(s.id)}" data-room="${esc(room)}" data-k="${kind}" data-key="rse-${esc(s.id)}"`, s.id === chosen, kind === 'humidity' ? 'droplet' : 'thermo', s.room === room ? s.name : s.fullName || s.name, sub(s), (!!s.left || aside.has(s.id)) && s.room === room, p.showIds ? s.id : '');
 const byName = (a, b) => (a.fullName || a.name).localeCompare(b.fullName || b.name);
+const wx = (m.weather || []).filter(w => w[kind] != null).sort((a, b) => a.name.localeCompare(b.name));
 return `${headOf(kind === 'humidity' ? 'droplet' : 'thermo', R.name, `Where its ${kind} comes from on this display`)}
     <div class="seg" role="group" aria-label="Reading">${[['temperature', 'Temperature'], ['humidity', 'Humidity']].map(([k, n]) => `<button data-act="reading-open" data-room="${esc(room)}" data-k="${k}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>
     <div class="players-pick all">${pickRow(`data-act="reading-set" data-id="" data-room="${esc(room)}" data-k="${kind}"`, !chosen, 'sparkle', 'Automatic', auto.length > 1 ? `The middle one of ${auto.length} sensors` : auto.length ? auto[0].fullName || auto[0].name : 'No suitable sensor in this room')}
-      ${here.length ? `<div class="sect-t">In this room</div>${here.sort(byName).map(row).join('')}` : ''}${rest.length ? `<div class="sect-t">Elsewhere</div>${rest.sort(byName).map(row).join('')}` : ''}</div>
-    ${chosen && !m.sensors[chosen] ? '<p class="set-note">The sensor chosen here isn\u2019t in Home Assistant now, so the room is automatic until it\u2019s back.</p>' : ''}`;
+      ${pickRow(`data-act="reading-set" data-id="none" data-room="${esc(room)}" data-k="${kind}" data-key="rse-none"`, chosen === 'none', 'eyeoff', 'None', `No ${kind} for this room on this display`)}
+      ${here.length ? `<div class="sect-t">In this room</div>${here.sort(byName).map(row).join('')}` : ''}${wx.length ? `<div class="sect-t">Weather</div>${wx.map(w => pickRow(`data-act="reading-set" data-id="${esc(w.id)}" data-room="${esc(room)}" data-k="${kind}" data-key="rse-${esc(w.id)}"`, w.id === chosen, 'cloud', w.name, `${reading(w[kind], kind)} \u00b7 for a room outdoors`, false, p.showIds ? w.id : '')).join('')}` : ''}${rest.length ? `<div class="sect-t">Elsewhere</div>${rest.sort(byName).map(row).join('')}` : ''}</div>
+    ${chosen && chosen.startsWith('weather.') && R.picked?.[kind] !== chosen ? '<p class="set-note">The weather chosen here has no reading now, so the room is automatic until it\u2019s back.</p>' : ''}
+    ${chosen && chosen !== 'none' && !chosen.startsWith('weather.') && !m.sensors[chosen] ? '<p class="set-note">The sensor chosen here isn\u2019t in Home Assistant now, so the room is automatic until it\u2019s back.</p>' : ''}`;
 }
 const guessWords = c => (c.labeled ? `${CONTACT_WORDS[c.labeled][0]}, from its label in Home Assistant` : `${c.guess ? CONTACT_WORDS[c.guess][0] : CONTACT_WORDS.none[0]}, judging by its name`);
 function contactSheet({m, p}, id) {
@@ -16503,7 +16574,7 @@ const rooms = floorRooms(m).flatMap(([, , rs]) => rs), all = Object.values(m.sen
 if (!all.length) return '';
 const row = id => {
 const R = m.rooms[id], src = R.picked.temperature || R.sources.temperature[Math.floor((R.sources.temperature.length - 1) / 2)], skipped = all.filter(s => s.room === id && s.left && s.id !== R.picked.humidity).length;
-const note = R.picked.temperature ? `${m.sensors[src].fullName || m.sensors[src].name} \u00b7 chosen here` : src ? R.sources.temperature.length > 1 ? `Automatic \u00b7 ${R.sources.temperature.length} sensors` : 'Automatic \u00b7 1 sensor' : R.offline.temperature.length ? 'Sensor offline' : skipped ? `${itemCount(skipped).replace('item', 'sensor')} left out` : 'No sensor';
+const note = R.picked.temperature === 'none' ? 'None \u00b7 no temperature here' : R.picked.temperature ? `${m.sensors[src]?.fullName || m.sensors[src]?.name || m.weather?.find(w => w.id === src)?.name || src} \u00b7 chosen here` : src ? R.sources.temperature.length > 1 ? `Automatic \u00b7 ${R.sources.temperature.length} sensors` : 'Automatic \u00b7 1 sensor' : R.offline.temperature.length ? 'Sensor offline' : skipped ? `${itemCount(skipped).replace('item', 'sensor')} left out` : 'No sensor';
 return `<button class="page-row two" data-act="reading-open" data-room="${esc(id)}" data-k="temperature" data-key="rr-${esc(id)}"><span class="t"><b>${esc(R.name)}</b><small>${esc(note)}</small></span><b class="num">${R.temperature == null ? '\u2013' : reading(R.temperature, 'temperature')}</b></button>`;
 };
 return setCard('Room readings', `<p class="set-note">PG Dash picks each room\u2019s sensor, and leaves out ones that look like a fridge, a computer or the outdoors. Tap a room to see why one is missing, or to choose another.</p><div class="page-list cols">${rooms.map(row).join('')}</div>`, {key: 'readings-card'});
@@ -16869,7 +16940,7 @@ if (s.calendarsOff) s.calendarsOff = keep(s.calendarsOff, []);
 if (s.ticker?.cals) s.ticker = {...s.ticker, cals: keep(s.ticker.cals, null)};
 if (s.aliases) s.aliases = Object.fromEntries(Object.entries(s.aliases).filter(([id]) => there(id)));
 if (s.placed) s.placed = Object.fromEntries(Object.entries(s.placed).filter(([id]) => there(id)).map(([id, r]) => [id, r && !area(r) ? '' : r]));
-if (s.roomSensors) s.roomSensors = Object.fromEntries(Object.entries(s.roomSensors).filter(([k, id]) => area(k.split('|')[0]) && there(id)));
+if (s.roomSensors) s.roomSensors = Object.fromEntries(Object.entries(s.roomSensors).filter(([k, id]) => area(k.split('|')[0]) && (id === 'none' || there(id))));
 if (s.contactKinds) s.contactKinds = Object.fromEntries(Object.entries(s.contactKinds).filter(([id]) => there(id)));
 if (s.vehicleKinds) s.vehicleKinds = Object.fromEntries(Object.entries(s.vehicleKinds).filter(([d]) => has.device(d)));
 if (s.volumeFrom) s.volumeFrom = Object.fromEntries(Object.entries(s.volumeFrom).filter(([id, from]) => there(id) && there(from)));
@@ -18709,10 +18780,7 @@ this._toast('Background photo set', 'check');
 this._toast(String(err?.message) === '401' || String(err?.message) === '403' ? 'Only an administrator can upload photos to Home Assistant' : 'The photo didn\u2019t upload \u00b7 Home Assistant didn\u2019t take it', 'alert');
 }
 }
-async _tilePhoto(id, file) {
-if (!file) return;
-if (this._profile.locked) return this._toast('Interface lock is on \u00b7 turn it off in Settings to change this', 'lock', null, 4000);
-try {
+async _uploadTilePic(file) {
 let blob = file;
 try {
 const bmp = await createImageBitmap(file), k = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
@@ -18724,7 +18792,26 @@ blob = await new Promise(ok => c.toBlob(b => ok(b || file), 'image/jpeg', 0.85))
 const body = new FormData(); body.append('file', blob, 'pg-dash-tile.jpg');
 const r = await this._hass.fetchWithAuth('/api/image/upload', {method: 'POST', body});
 if (!r.ok) throw new Error(String(r.status));
-const {id: img} = await r.json(), url = `/api/image/serve/${img}/512x512`;
+const {id: img} = await r.json();
+return `/api/image/serve/${img}/512x512`;
+}
+async _tileOwnPhoto(at, file) {
+if (!file) return;
+if (this._profile.locked) return this._toast('Interface lock is on \u00b7 turn it off in Settings to change this', 'lock', null, 4000);
+const [screen, i] = at.split(':').map(Number);
+try {
+const url = await this._uploadTilePic(file);
+await this._tileEdit('photo', {screen, i, photo: url, focus: null});
+this._toast('Photo saved on this tile', 'check');
+} catch (err) {
+this._toast(String(err?.message) === '401' || String(err?.message) === '403' ? 'Only an administrator can upload photos to Home Assistant' : 'The photo didn\u2019t upload \u00b7 Home Assistant didn\u2019t take it', 'alert');
+}
+}
+async _tilePhoto(id, file) {
+if (!file) return;
+if (this._profile.locked) return this._toast('Interface lock is on \u00b7 turn it off in Settings to change this', 'lock', null, 4000);
+try {
+const url = await this._uploadTilePic(file);
 const had = tilePhotoOf(this._profile.tilePhotos, this._store.household().tilePhotos, id), every = had ? had.every : true;
 const next = withTilePhoto(every ? this._store.household().tilePhotos : this._profile.tilePhotos, id, url);
 if (!next) return this._toast(`Up to ${TILE_PHOTO_MAX} photos \u00b7 remove one first`, 'alert');
@@ -20854,7 +20941,7 @@ this._toast('The reset couldn\u2019t be saved, so nothing changed', 'alert', nul
 _fileSupport() {
 let share = false;
 try { share = !!navigator.canShare?.({files: [new File(['{}'], 'a.json', {type: 'application/json'})]}); } catch { }
-return {save: !window.kioskSatellite, share};
+return {save: !window.kioskSatellite, share, secure: window.isSecureContext !== false};
 }
 async _export(how) {
 const p = this._store.all()[this._sheet?.id] || this._profile, name = exportFileName(p);
@@ -20867,7 +20954,13 @@ if (how === 'copy') {
 const ok = await copyText(text);
 return this._toast(ok ? 'Settings copied \u00b7 paste them somewhere safe' : 'Couldn\u2019t copy here', ok ? 'check' : 'alert');
 }
-const url = URL.createObjectURL(new Blob([text], {type})), a = document.createElement('a');
+const url = URL.createObjectURL(new Blob([text], {type}));
+if (how === 'tab') {
+if (!window.open(url, '_blank')) this._toast('The new tab was blocked \u00b7 copy the settings as text instead', 'alert', null, 5000);
+setTimeout(() => URL.revokeObjectURL(url), 600e3);
+return;
+}
+const a = document.createElement('a');
 Object.assign(a, {href: url, download: name});
 a.style.display = 'none';
 document.body.append(a);
@@ -20875,6 +20968,7 @@ a.click();
 a.remove();
 setTimeout(() => URL.revokeObjectURL(url), 60e3);
 this._toast(`Saving ${name}`, 'download', null, 4000);
+if (window.isSecureContext === false && this._sheet?.type === 'export' && !this._sheet.tried) { this._sheet = {...this._sheet, tried: true}; this._render(); }
 }
 _chooseFile() {
 this._filePick?.remove();
@@ -21041,7 +21135,7 @@ case 'reading-set': {
 const room = el.dataset.room, kind = el.dataset.k, name = m.rooms[room]?.name;
 if (this._sheet?.type === 'room-pick') this._sheet = this._sheet.back || null;
 const sec = `sensors:${room}`, hidden = this._profile.hidden[sec]?.includes(id);
-return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id ? `${name}\u2019s ${kind} comes from ${this._haName(id)}` : `${name}\u2019s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
+return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id === 'none' ? `${name} shows no ${kind} here` : id ? `${name}\u2019s ${kind} comes from ${this._haName(id)}` : `${name}\u2019s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
 }
 case 'contact-open': this._sheet = {type: 'contact', id, back: ['found', 'item'].includes(this._sheet?.type) ? this._sheet.type === 'found' ? this._sheet : this._sheet.back : null}; return this._render();
 case 'contact-set': {
@@ -21892,6 +21986,12 @@ if (this._sheet?.tile) this._sheet = to != null ? null : {...this._sheet, tile: 
 return this._tileEdit('move', args, to != null ? `Moved to ${now.screens[to]?.name}` : null); }
 case 'tile-photo-every': { const id = el.dataset.id; return this._tilePhotoMove(id, !tilePhotoOf(this._profile.tilePhotos, this._store.household().tilePhotos, id)?.every); }
 case 'tile-photo-off': return this._tilePhotoMove(el.dataset.id, null);
+case 'tile-pic': {
+const [screen, i] = el.dataset.v.split(':').map(Number), z = el.dataset.z;
+if (z === 'custom') { this.shadowRoot.querySelector(`[data-tile-own="${el.dataset.v.replace(/[^\d:]/g, "")}"]`)?.click(); return; }
+return this._tileEdit('photo', {screen, i, photo: z === 'off' ? 'off' : null, focus: z === 'off' ? null : undefined});
+}
+case 'tile-pic-focus': { const [screen, i] = el.dataset.v.split(':').map(Number), f = el.dataset.f.split(',').map(Number); return this._tileEdit('photo', {screen, i, focus: f}); }
 case 'tile-keep': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('keep', {screen, i, keep: !it?.keep}); }
 case 'tile-remove': { const [screen, i] = el.dataset.v.split(':').map(Number), now = tilesNow(this._ctx()), it = now.screens[screen]?.items[i]; this._sheet = null;
 return it ? this._tileEdit('remove', {screen, i}, `Removed ${cardName(this._ctx(), it.card)}`) : undefined; }
@@ -21923,6 +22023,12 @@ return;
 case 'tiles-set': { const k = el.dataset.k, t = cleanTiles(this._profile.tiles), v = el.dataset.v;
 if (k === 'roomPhoto') return this._save(photoLinkPatch(this._profile, v === 'photo'));
 return this._save({tiles: {...t, [k]: ['urgent', 'finished', 'clockSec'].includes(k) ? v === 'true' : v}}); }
+case 'tiles-layouts': {
+const now = tilesNow(this._ctx()), t = cleanTiles(this._profile.tiles), one = el.dataset.v === 'one';
+if (one === (t.layouts === 'one')) return;
+this._toast(one ? 'Every size now shows this layout' : 'Each window size can now have its own layout', 'check', () => this._save({tiles: t}));
+return this._save({tiles: {...t, layouts: one ? 'one' : 'each', sets: one ? {[now.cls]: now.screens} : t.sets}});
+}
 case 'tiles-start': { const ctx = this._ctx(), now = tilesNow(ctx), was = now.screens, next = startScreens(ctx, el.dataset.v, now.cls, now.grid);
 this._toast(el.dataset.v === 'one' ? 'Started from one screen' : 'Started from three screens', 'check', () => this._save(tilesPatch(this._profile, now.cls, was)));
 this._tilePage = 0; const patch = tilesPatch(this._profile, now.cls, next); return this._save({tiles: {...patch.tiles, start: el.dataset.v}}); }
@@ -22315,6 +22421,7 @@ this._sheet = {type: 'export', id: this._profile.id};
 this._render();
 return this._store.load().then(() => this._render());
 case 'export-save': return this._export('save');
+case 'export-tab': return this._export('tab');
 case 'export-share': return this._export('share');
 case 'export-copy': return this._export('copy');
 case 'import-open': this._sheet = {type: 'import'}; return this._render();
@@ -22405,7 +22512,7 @@ if (practice) return this._setLesson(lessonTap(this._lesson, practice.dataset.le
 const el = ev.target.closest('[data-act]');
 if (!el || (el.closest('.tile,.tt[data-tile]') && !el.classList.contains('rm'))) return;
 if (ev.target.closest('.vrow') && !el.closest('.vrow')) return;
-if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
+if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
 this._act(el);
 });
 root.addEventListener('keydown', ev => {
@@ -22579,6 +22686,7 @@ else if (t.matches('[data-flat-photo]')) { this._flatPhoto(t.files?.[0]); t.valu
 else if (t.matches('[data-saver-video]')) { this._saverVideoUp(t.files?.[0]); t.value = ''; }
 else if (t.matches('[data-clock-photo]')) { this._flatPhoto(t.files?.[0], t.dataset.clockPhoto === 'custom' ? 'custom' : true); t.value = ''; }
 else if (t.matches('[data-tile-photo]')) { this._tilePhoto(t.dataset.tilePhoto, t.files?.[0]); t.value = ''; }
+else if (t.matches('[data-tile-own]')) { this._tileOwnPhoto(t.dataset.tileOwn, t.files?.[0]); t.value = ''; }
 else if (t.matches('[data-car-photo]')) { this._carPhoto(t.dataset.carPhoto, t.files?.[0]); t.value = ''; }
 else if (t.matches('[data-set=bdayCalendar]')) { this._save({birthdays: {...normalizeBirthdays(this._profile.birthdays), calendar: t.value || null}}); this._loadBdayEvents(); }
 });
@@ -23026,7 +23134,22 @@ ghost.className = 'tt-ghost';
 page.append(ghost);
 g.tt = {els, tiles, grid, cell, i, spots, now: spots, ghost, off: spots[i] ? [c0[0] - spots[i][0], c0[1] - spots[i][1]] : [0, 0], key: ''};
 }
-const t = g.tt, c = t.cell(x, y), at = [c[0] - t.off[0], c[1] - t.off[1]], key = at.join(',');
+const t = g.tt;
+const tab = this.shadowRoot.elementsFromPoint(x, y).map(o => o.closest?.('.tt-tabs [data-act=tiles-screen], .tt-tabs .tt-tab-new')).find(Boolean) || null;
+const to = tab && (tab.dataset.v === 'new' ? 'new' : +tab.dataset.v !== +page.dataset.screen ? +tab.dataset.v : null);
+if (to !== (t.to ?? null)) {
+this.shadowRoot.querySelectorAll('.tt-tabs .drop').forEach(o => o.classList.remove('drop'));
+if (to != null) { tab.classList.add('drop'); this._haptic(); }
+t.to = to;
+t.ghost.hidden = to != null;
+}
+if (to != null) {
+el.style.translate = 'none';
+const r = el.getBoundingClientRect();
+el.style.translate = `${(x - g.ox - r.left) / z}px ${(y - g.oy - r.top) / z}px`;
+return;
+}
+const c = t.cell(x, y), at = [c[0] - t.off[0], c[1] - t.off[1]], key = at.join(',');
 if (key !== t.key) {
 t.key = key;
 const res = dropTile(t.tiles, t.i, at, t.grid), next = res || t.spots;
@@ -23079,6 +23202,16 @@ return this._save({shortcuts: [...ids, ...rest]});
 if (section?.startsWith('tiles:')) {
 const t = g.tt;
 t?.ghost.remove();
+if (t && t.to != null) {
+const si = +section.slice(6), now = tilesNow(this._ctx()), i = +t.tiles[t.i][0].split(':')[1], card = now.screens[si]?.items[i]?.card;
+let screens = now.screens, to = t.to;
+if (to === 'new') { screens = TILE_EDITS.addScreen(screens, {}); to = screens.length - 1; }
+if (!card || to === si || !screens[to]) return this._render();
+screens = TILE_EDITS.move(screens, {screen: si, i, to});
+this._tilePage = to;
+this._toast(`Moved ${cardName(this._ctx(), card)} to ${screens[to].name}`, 'check', () => this._save(tilesPatch(this._profile, now.cls, now.screens)));
+return this._save(tilesPatch(this._profile, now.cls, screens)).then(() => requestAnimationFrame(() => this._tileScreen(to, false)));
+}
 if (!t?.res) return this._render();
 const si = +section.slice(6), now = tilesNow(this._ctx()), spots = [];
 t.tiles.forEach((x, k) => { spots[+x[0].split(':')[1]] = t.res[k]; });

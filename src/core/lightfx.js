@@ -13,6 +13,9 @@ const PREFIX = {effect: 'lfx', preset: 'lps', color: 'lhs'};
 const ID_RE = /^(lfx|lps|lhs)\.(\w+?)__(\w+)$/;
 const objectId = id => id.slice(id.indexOf('.') + 1);
 
+/** An effect name that means no effect is running (Hue reports "off", others "none" or "solid"); shown as plain On (GitHub #45). */
+export const plainEffect = fx => !fx || /^(none|solid|off)$/i.test(String(fx).trim());
+
 export const isFxId = id => ID_RE.test(id || '');
 export const fxId = (lightId, kind, value) => `${PREFIX[kind]}.${objectId(lightId)}__${ptzKey(value)}`;
 

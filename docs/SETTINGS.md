@@ -122,7 +122,7 @@ It's a safeguard against slips, **not security**. There's no PIN, anyone can tur
 In **Settings → Backup & Reset**:
 
 - **Refresh the dashboard** reloads the page with the latest PG Dash. Use it when a display looks stuck or an update isn't showing. Your settings stay.
-- **Export settings** saves a display's settings to a file: theme, rooms, names, order, hidden items, shortcuts, calendars, pages, devices you added, sensor and door choices, and regional formats. It lists names of rooms, devices and people, but no passwords or PINs.
+- **Export settings** saves a display's settings to a file: theme, rooms, names, order, hidden items, shortcuts, calendars, pages, devices you added, sensor and door choices, and regional formats. It lists names of rooms, devices and people, but no passwords or PINs. On a plain http:// address, Chrome can block the file; the popup then offers **Open in a new tab**, to save it from the browser *(3.9.0)*.
 - **Import settings** replaces a display's settings with a saved file. You see what's in it first. The display keeps its own system, device type, size, layout and Interface lock, so a small display's file works on a big tablet.
 - **Reset to factory settings** erases that display's settings and starts setup again. Home Assistant and your other displays aren't changed.
 

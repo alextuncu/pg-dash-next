@@ -2,6 +2,7 @@
 // `profile.homeStyle` is 'classic' (every display until someone chooses Tiles) or 'tiles'. `profile.tiles` holds one arrangement per
 // class of size (tileClass in tiles.js: s, m, l, xl), so a tablet that turns keeps its own while a synced 4K screen has its own.
 import {tilesFit, tileGrid, tileClass, placeTiles, TILE_SCREENS_MAX} from './tiles.js';
+import {isTilePhoto} from './tilephotos.js';
 
 export const HOME_STYLES = ['classic', 'tiles'];
 export const TILE_CLASSES = ['s', 'm', 'l', 'xl'];
@@ -15,8 +16,11 @@ const CARD_ID = /^[\w~:.-]{1,200}$/;
 
 /** A tile's own place on its screen, [column, row] from 0 (GitHub #35), or null: then it takes the first free place. */
 const cleanAt = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n < 9) ? [a[0], a[1]] : null);
+/** A tile's own photo (GitHub #50): 'off', or a picture uploaded to Home Assistant; and where its crop centers, [x, y] in percent. */
+const cleanPic = v => (v === 'off' || isTilePhoto(v) ? v : null);
+const cleanFocus = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && !(a[0] === 50 && a[1] === 50) ? [a[0], a[1]] : null);
 const cleanItem = x => (x && typeof x === 'object' && typeof x.card === 'string' && CARD_ID.test(x.card)
-  ? (at => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(at ? {at} : {})}))(cleanAt(x.at)) : null);
+  ? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
 const noAt = ({at, ...x}) => x;
 
 function cleanScreen(s, i) {
@@ -55,6 +59,9 @@ export function cleanTiles(v) {
     urgent: t.urgent !== false, finished: t.finished !== false,
     clock: TILE_CLOCKS.includes(t.clock) ? t.clock : 'digital', clockSec: t.clockSec === true,
     start: t.start === 'one' ? 'one' : 'three',
+    // GitHub #46 (3.9.0): one arrangement for every size, or each size its own. Unset: one, unless sizes already have their own
+    // (as before 3.9.0), so nothing a display shows changes.
+    layouts: ['one', 'each'].includes(t.layouts) ? t.layouts : Object.keys(sets).length > 1 ? 'each' : 'one',
     indicator: ['dots', 'none'].includes(t.indicator) ? t.indicator : 'labels',   // under the screens (GitHub #36)
     roomPhoto: t.roomPhoto === 'photo' ? 'photo' : 'plain',   // GitHub #40 (3.7.0): room tiles show the area's picture
     seen: Array.isArray(t.seen) ? [...new Set(t.seen.filter(x => typeof x === 'string' && /^[\w-]{1,40}$/.test(x)))].slice(0, 100) : null};
@@ -81,13 +88,17 @@ export function tileLayout(layout, dock, space = 'standard') {
 /** The screens this class uses: its own, else the nearest smaller class's, else the nearest larger, else null (start from a starting point). */
 export function screensFor(tiles, cls) {
   const sets = tiles?.sets || {}, i = TILE_CLASSES.indexOf(cls);
+  if (tiles?.layouts === 'one') { const k = sets[cls] ? cls : TILE_CLASSES.find(c => sets[c]); return k ? sets[k] : null; }   // the one arrangement, saved at any size
   for (let j = i; j >= 0; j--) if (sets[TILE_CLASSES[j]]) return sets[TILE_CLASSES[j]];
   for (let j = i + 1; j < TILE_CLASSES.length; j++) if (sets[TILE_CLASSES[j]]) return sets[TILE_CLASSES[j]];
   return null;
 }
 
-/** The profile patch that saves `screens` as this class's own arrangement. */
-export const tilesPatch = (p, cls, screens) => ({tiles: {...cleanTiles(p.tiles), sets: {...cleanTiles(p.tiles).sets, [cls]: screens}}});
+/** The profile patch that saves `screens` as this class's own arrangement; with one layout for every size, as the only one. */
+export const tilesPatch = (p, cls, screens) => { const t = cleanTiles(p.tiles); return {tiles: {...t, sets: t.layouts === 'one' ? {[cls]: screens} : {...t.sets, [cls]: screens}}}; };
+
+/** The window sizes, by class, as Settings names them (GitHub #46). */
+export const TILE_CLASS_NAMES = {s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large'};
 
 /**
  * The screen with every tile at the place it's drawn in now (GitHub #35), so removing, adding or resizing one doesn't move the others.
@@ -113,6 +124,12 @@ export const TILE_EDITS = {
     : s.items.map((x, j) => (j === swap ? {card, size, ...(keep ? {keep: true} : {}), ...(x.at ? {at: x.at} : {})} : x)).filter((x, j, a) => a.findIndex(y => y.card === x.card) === j)})),
   /** Tile `i` shows another card of its kind (Change camera, Change speaker or TV): same place, size and Always show. */
   change: (sc, {screen, i, card}) => sc.map((s, k) => (k !== screen || !s.items[i] || s.items.some(x => x.card === card) ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, card} : x))})),
+  /** Tile `i`'s own photo (GitHub #50): undefined leaves it, null goes back to Default; `focus` [x, y] in percent, null centers it. */
+  photo: (sc, {screen, i, photo, focus}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => {
+    if (j !== i) return x;
+    const {photo: p0, focus: f0, ...y} = x, ph = photo === undefined ? p0 : cleanPic(photo), fo = focus === undefined ? f0 : cleanFocus(focus);
+    return {...y, ...(ph ? {photo: ph} : {}), ...(fo && ph !== 'off' ? {focus: fo} : {})};
+  })})),
   remove: (sc, {screen, i}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.filter((_, j) => j !== i)})),
   size: (sc, {screen, i, size}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, size} : x))})),
   keep: (sc, {screen, i, keep}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : keep ? {...x, keep: true} : (({keep: _, ...y}) => y)(x)))})),
