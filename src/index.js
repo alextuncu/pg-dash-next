@@ -24,7 +24,7 @@ import {groupable, joinCalls, unjoinCalls} from './core/groups.js';
 import {renderHome, homeCardSheet, addBoxSheet, sourceSheet, homeCardName, colorFor, speedLabel, roomDeviceIds, hasCard, showsCard, homeCamId} from './ui/home.js';
 import {energyParts, energySeries, ENERGY_HOURS, ENERGY_REFRESH} from './core/energy.js';
 import {zoomPress, zoomOpen, zoomClose, zoomsHere, ZOOM_IN_MS, ZOOM_OUT_MS} from './ui/zoom.js';
-import {renderTiles, tilesNow, tileGroup, withTileGroup, tileCardSheet, tileAddSheet, tileAddList, tilePopSheet, classicAddSheet, cardName, paintBlurs, tileSpot} from './ui/tiles.js';
+import {renderTiles, fitRoomChips, tilesNow, tileGroup, withTileGroup, tileCardSheet, tileAddSheet, tileAddList, tilePopSheet, classicAddSheet, cardName, paintBlurs, tileSpot} from './ui/tiles.js';
 import {tilesOn, TILE_EDITS, tilesPatch, cleanTiles, tileLayout, pinScreen} from './core/tileset.js';
 import {cardOf, startScreens, CARD_REG} from './core/cardreg.js';
 import {RR, roomReadings, rrSection} from './core/roomclimate.js';
@@ -301,7 +301,7 @@ class PgDash extends HTMLElement {
         </div>`;
       this._bindEvents();
     }
-    this._onResize = () => this._layout();
+    this._onResize = () => { this._layout(); fitRoomChips(this.shadowRoot.getElementById('view')); };
     this._ro = new ResizeObserver(this._onResize);
     this._ro.observe(this);
     addEventListener('resize', this._onResize);
@@ -2090,6 +2090,7 @@ class PgDash extends HTMLElement {
       : haPageOf(p, this._view) ? cardPageView(ctx, haPageOf(p, this._view)) : this._arrange === `page:${this._view}` ? arrangePage(ctx, this._view) : VIEWS[this._view] ? VIEWS[this._view](ctx) : phone ? renderPhoneHome(ctx) : tilesOn(p, this._layoutInfo) ? renderTiles(ctx) : renderHome(ctx);
     if (html !== this._html) {
       morph(this.shadowRoot.getElementById('view'), html); this._html = html;
+      fitRoomChips(this.shadowRoot.getElementById('view'));   // whole chips only on room tiles (3.8.1)
       // A phone's shortcut pages drawn anew (back on Home, or turned) open at the page the dots say.
       const sp = this._scPage && this.shadowRoot.querySelector('[data-sc-pages]');
       if (sp && sp.clientWidth && Math.round(sp.scrollLeft / sp.clientWidth) !== this._scPage) sp.scrollLeft = Math.min(this._scPage, sp.children.length - 1) * sp.clientWidth;

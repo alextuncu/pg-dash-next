@@ -2,6 +2,7 @@
 
 ## 3.8.1 (unreleased)
 
+- **A room tile shows whole chips only** ([#31](https://github.com/power-geek-tech/pg-dash-next/issues/31), again): on a **Wide** room tile on Tile Home, the row of chips scrolled sideways, so the last chip was cut off at the tile's edge. Now the tile shows only the chips that fit whole, and the last place says how many more there are, such as **+4**. A tap on it opens the room. **All off** always stays. A Large tile does the same if its chips run out of room.
 - **Sync says which way it goes:** *Sync with another* now says plainly that the device you're setting up takes the other display's dashboard, and that display isn't changed. The last button names it, such as **Sync with Wall Panel**, and gets a row of its own on a narrow screen rather than cutting the name short. On a device that's already set up, a warning says its own dashboard is set aside, and that **Stop syncing** brings it back. Settings → This Device says the same.
 
 ## 3.8.0 (2026-12-26)

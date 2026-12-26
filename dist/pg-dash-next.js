@@ -6862,7 +6862,7 @@ ${TT} .tt-rnd svg.i{width:28px;height:28px}${TT} .tt-rnd.on{background:var(--ink
 ${TT} .tt-pill,${TT} .tt-chips .tt-pill{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 22px;border-radius:26px;background:var(--track);color:var(--ink);font-size:19px;font-weight:600;white-space:nowrap}
 ${TT} .tt-pill svg.i{width:24px;height:24px}
 ${TT} .tt-pills,${TT} .tt-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;overflow:hidden;max-height:114px}
-${TT}.tt-room .tt-pill.on{background:color-mix(in srgb,var(--accent) 34%,var(--track))}${TT}.tt-room.tt-l.tt-ctl .tt-chips{max-height:238px}${TT}.tt-room .tt-pill{max-width:100%;min-width:0;flex:none}${TT}.tt-room .tt-pt{overflow:hidden;text-overflow:ellipsis}${TT}.tt-room.tt-w .tt-chips{flex-wrap:nowrap;max-height:none;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;margin-right:-4px}${TT}.tt-room.tt-w .tt-chips::-webkit-scrollbar{display:none}   /* GitHub #19: Large holds four rows of the room's devices */
+${TT}.tt-room .tt-pill.on{background:color-mix(in srgb,var(--accent) 34%,var(--track))}${TT}.tt-room.tt-l.tt-ctl .tt-chips{max-height:238px}${TT}.tt-room .tt-pill{max-width:100%;min-width:0;flex:none}${TT}.tt-room .tt-pt{overflow:hidden;text-overflow:ellipsis}${TT}.tt-room.tt-w .tt-chips{max-height:52px}   /* GitHub #19: Large holds four rows of the room's devices */
 ${TT} .tt-rr .tt-pill{height:40px;padding:0 16px;gap:8px;font-size:17px;max-width:100%;min-width:0;flex:none}${TT} .tt-rr .tt-pt{overflow:hidden;text-overflow:ellipsis}${TT} .tt-rr{max-height:90px}${TT}.tt-w .tt-rr{max-height:40px}${TT} .tt-rrl{display:grid;gap:8px;margin-top:14px;max-height:190px;overflow:hidden}${TT} .tt-rrl>span{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--ink2);padding:8px 0;border-top:1px solid var(--track);min-width:0}${TT} .tt-rrl .tt-pt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}${TT} .tt-rrl b{color:var(--ink);font-weight:700;white-space:nowrap}   /* Room climate (item 109): readings, not buttons, so smaller */
 ${TT} .tt-do{margin-left:auto;flex:none;width:38px;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:3px;background:var(--track);color:var(--ink)}
 ${TT} .tt-do svg.i{width:22px;height:22px}${TT} .tt-do.heat{background:var(--heat);color:#fff}${TT} .tt-do.cool{background:var(--cool);color:#fff}${TT} .tt-do.good{background:var(--good);color:#fff}${TT} .tt-do.sunny{background:#f5b301;color:#3a2600}
@@ -14393,7 +14393,7 @@ const {pic, cls: picCls} = roomPhoto(ctx, rid);
 const chip = e => `<button class="tt-pill${e.on ? ' on' : ''}" data-act="toggle" data-id="${esc(e.id)}" aria-pressed="${!!e.on}" aria-label="${esc(e.name)}: ${e.on ? 'on' : 'off'}">${icon(e.kind === 'fan' ? 'fan' : e.kind === 'switch' ? 'power' : 'bulb')}<span class="tt-pt">${esc(e.name)}</span></button>`;
 return {cls: `tt-room${devs.length ? ' tt-ctl' : ''}${picCls}`, label: `${name}: ${lit ? `${lit} light${lit === 1 ? '' : 's'} on` : 'lights off'}${t != null ? `, ${tlR(t)}\u00b0` : ''}`, body: `${pic || roomGlow(ctx, ids)}${tlHd('sofa', pic && ctx.p.photoNames === false ? '' : name)}
       <div>${t != null ? `<div class="tt-v num">${tlR(t)}\u00b0${hum != null && z !== 's' ? `<small>${tlR(hum)}%</small>` : ''}</div>` : ''}<div class="tt-s">${lit ? `${lit} light${lit === 1 ? '' : 's'} on` : 'Lights off'}</div>
-      ${z !== 's' ? `<div class="tt-chips">${off}${devs.map(chip).join('')}${scenes.map(x => `<button class="tt-pill" data-act="run" data-id="${esc(x)}"><span class="tt-pt">${esc(ctx.m.entities[x].name)}</span></button>`).join('')}</div>` : ''}</div>`};
+      ${z !== 's' ? `<div class="tt-chips">${off}${devs.map(chip).join('')}${scenes.map(x => `<button class="tt-pill" data-act="run" data-id="${esc(x)}"><span class="tt-pt">${esc(ctx.m.entities[x].name)}</span></button>`).join('')}<button class="tt-pill tt-more" data-act="open-room" data-room="${esc(rid)}" style="display:none">+</button></div>` : ''}</div>`};
 },
 people: (ctx, id, z) => {
 const favBtn = (x, face) => `<button class="tt-av" data-act="person" data-id="${esc(x.id)}" aria-label="${esc(x.name)}">${face}</button>`;
@@ -14561,6 +14561,29 @@ const out = [];
 if (t.urgent) for (const i of ctx.issues || []) if (/^open:/.test(i.key)) out.push({card: i.key.slice(5), kind: 'warn', title: i.title});
 if (t.finished) for (const w of watchingNow(ctx)) if (w.state === 'done') out.push({card: w.card, kind: 'done', title: `${w.name} done`});
 return out;
+}
+function fitRoomChips(root) {
+for (const row of root.querySelectorAll('.tt-room .tt-chips')) {
+const more = row.querySelector('.tt-more');
+if (!more) continue;
+const kids = [...row.children].filter(c => c !== more);
+for (const c of kids) c.style.display = '';
+more.style.display = 'none';
+if (!row.clientWidth || !kids.length) continue;
+const top = row.getBoundingClientRect().top, right = row.getBoundingClientRect().right, h = row.clientHeight;
+const out = c => { const r = c.getBoundingClientRect(); return r.bottom - top > h + 1 || r.right > right + 1; };
+const shown = kids.filter(c => !out(c));
+if (shown.length === kids.length) continue;
+for (const c of kids) if (!shown.includes(c)) c.style.display = 'none';
+more.style.display = '';
+for (;;) {
+const n = kids.length - shown.length;
+more.textContent = `+${n}`;
+more.setAttribute('aria-label', `${n} more, open the room`);
+if (!out(more) || shown.length <= 1) break;
+shown.pop().style.display = 'none';
+}
+}
 }
 function renderTiles(ctx) {
 const {p} = ctx, now = tilesNow(ctx), {grid, screens, t} = now;
@@ -18284,7 +18307,7 @@ this.attachShadow({mode: 'open'}).innerHTML = `<style>${CSS}</style>
         </div>`;
 this._bindEvents();
 }
-this._onResize = () => this._layout();
+this._onResize = () => { this._layout(); fitRoomChips(this.shadowRoot.getElementById('view')); };
 this._ro = new ResizeObserver(this._onResize);
 this._ro.observe(this);
 addEventListener('resize', this._onResize);
@@ -19704,6 +19727,7 @@ const html = this._setup ? renderSetup(this._setup, {m: ctx.m, p, detected: this
 : haPageOf(p, this._view) ? cardPageView(ctx, haPageOf(p, this._view)) : this._arrange === `page:${this._view}` ? arrangePage(ctx, this._view) : VIEWS[this._view] ? VIEWS[this._view](ctx) : phone ? renderPhoneHome(ctx) : tilesOn(p, this._layoutInfo) ? renderTiles(ctx) : renderHome(ctx);
 if (html !== this._html) {
 morph(this.shadowRoot.getElementById('view'), html); this._html = html;
+fitRoomChips(this.shadowRoot.getElementById('view'));
 const sp = this._scPage && this.shadowRoot.querySelector('[data-sc-pages]');
 if (sp && sp.clientWidth && Math.round(sp.scrollLeft / sp.clientWidth) !== this._scPage) sp.scrollLeft = Math.min(this._scPage, sp.children.length - 1) * sp.clientWidth;
 }

@@ -21,3 +21,19 @@ test('the last button names the display it syncs with', () => {
   assert.equal(syncLabel({others, syncWith: 'x'}), 'Sync');
   assert.equal(syncLabel({others: [{id: 'w', name: 'A very long display name for the hallway'}], syncWith: 'w'}), 'Sync with A very long display nam…');
 });
+
+test('a room tile\'s chips end in a +N that opens the room, and a Wide tile\'s row no longer scrolls sideways (GitHub #31, again)', async () => {
+  const {demoHouse} = await import('../demo/house.js');
+  const {mockHomeAssistant} = await import('../demo/mock-ha.js');
+  const {buildModel} = await import('../src/core/model.js');
+  const {loadRegistries} = await import('../src/core/hass.js');
+  const {normalizeProfile} = await import('../src/core/profiles.js');
+  const {tileHtml} = await import('../src/ui/tiles.js');
+  const T0 = new Date(2026, 11, 21, 18, 0), ha = mockHomeAssistant(demoHouse(T0), {clock: () => +T0, later: () => {}});
+  const reg = await loadRegistries(ha.hass.connection), mm = buildModel({states: ha.hass.states, ...reg});
+  const c = {m: mm, p: normalizeProfile(defaultProfile('d')), states: ha.hass.states, now: T0, use24: false, arrange: null, events: [], issues: [], timers: [], alerts: {count: 0}, mic: {status: 'none'}, hassUrl: u => u, layout: {name: 'wide', width: 1280, height: 800}, weather: null, watchCleared: {}};
+  const h = tileHtml(c, {card: 'area.living_room', size: 'w'}, '0:0');
+  assert.match(h, /<button class="tt-pill tt-more" data-act="open-room" data-room="living_room" style="display:none">\+<\/button><\/div>/);
+  const css = (await import('node:fs')).readFileSync(new URL('../src/ui/tile-styles.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /tt-room\.tt-w \.tt-chips\{[^}]*overflow-x:auto/);
+});
