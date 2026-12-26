@@ -222,7 +222,7 @@ function normalizeProfileFields(p, id = p?.id) {
     // Devices added by hand in Settings → Find a Device, each with the room it goes in on this display ('' for none).
     placed: cleanMap(p.placed, (id, room) => ITEM_ID.test(id) && /^[\w-]*$/.test(room)),
     // The sensor chosen for a room's temperature or humidity, and what a door or window sensor was set to. Anything not in here is automatic.
-    roomSensors: cleanMap(p.roomSensors, (key, id) => /^[\w-]+\|(temperature|humidity)$/.test(key) && /^sensor\.\w+$/.test(id)),
+    roomSensors: cleanMap(p.roomSensors, (key, id) => /^[\w-]+\|(temperature|humidity)$/.test(key) && /^(sensor\.\w+|weather\.\w+|none)$/.test(id)),
     contactKinds: cleanMap(p.contactKinds, (id, kind) => /^binary_sensor\.\w+$/.test(id) && CONTACT_KINDS.includes(kind)),
     // Devices set by hand to be a vehicle or part of the house (vehicles.js), and players whose volume is another's: a TV that plays through a sound bar.
     vehicleKinds: cleanMap(p.vehicleKinds, (id, kind) => /^[\w-]+$/.test(id) && VEHICLE_KINDS.includes(kind)),

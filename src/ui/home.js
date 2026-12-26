@@ -28,7 +28,7 @@ import {homeSpace, roomOf, spaceKey, isSpaceId} from '../core/spaces.js';
 import {energyParts, energyNow, powerText, sparkPath, ENERGY_HOURS} from '../core/energy.js';
 import {laundryRoomText} from '../core/laundry.js';
 import {updateNotice} from './update.js';
-import {shortcutItem, isFxId} from '../core/lightfx.js';
+import {shortcutItem, isFxId, plainEffect} from '../core/lightfx.js';
 import {haCardsHome} from './hacards.js';
 import {homeHaCards} from '../core/hacards.js';
 import {alarmsComing} from '../core/alarms.js';
@@ -70,7 +70,7 @@ export function lightTile(e, b = NO_BITS, ph = null) {
   return `<button class="tile lt ${e.on ? 'on' : ''} ${e.dimmable ? (e.on ? 'lvl' : '') : 'onoff'}${pic.cls}${b.cls}" ${tileAttrs(e, b)} style="--v:${v};--tglow:${glowOf(e)};--bulb:${glowOf(e)}">
     ${b.badge}${pic.bg}<span class="fill"></span>
     <span class="top"><span class="ic">${entityIcon(e, false)}${pic.ic}</span><span class="pct num">${e.on && e.dimmable ? `${e.brightness || 100}%` : ''}</span></span>
-    <span><b>${esc(e.name)}</b><small>${e.on ? (e.members ? `Group · ${e.members.length} lights` : e.effect && !/^(none|solid)$/i.test(e.effect) ? esc(e.effect) : 'On') : 'Off'}</small></span></button>`;
+    <span><b>${esc(e.name)}</b><small>${e.on ? (e.members ? `Group · ${e.members.length} lights` : !plainEffect(e.effect) ? esc(e.effect) : 'On') : 'Off'}</small></span></button>`;
 }
 
 const SPEED_WORDS = {2: ['Low', 'High'], 3: ['Low', 'Medium', 'High'], 4: ['Low', 'Medium', 'High', 'Max']};

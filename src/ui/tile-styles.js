@@ -17,6 +17,8 @@ ${TH} .tt-none{grid-column:1/-1;grid-row:1/-1;display:grid;place-items:center;co
 ${TH} .tt-tabs{flex:none;display:flex;justify-content:center;align-items:center;gap:6px;height:58px;padding-top:6px}
 ${TH} .tt-tabs button{height:46px;padding:0 20px;border-radius:23px;background:color-mix(in srgb,var(--glass-solid) 88%,transparent);color:var(--ink);font-size:18px;font-weight:500}
 ${TH} .tt-tabs [aria-current]{background:var(--ink);color:var(--glass-solid)}
+/* Arranging (GitHub #49): the screens' names sit above the arranging bar, so a tile can be dropped on one */
+.pg[data-arranging] ${TH}{padding-bottom:62px}${TH} .tt-tabs .tt-tab-new{width:46px;padding:0;display:grid;place-items:center;border:2px dashed var(--line,rgba(127,127,127,.4));background:none}${TH} .tt-tabs .tt-tab-new svg{width:20px;height:20px}${TH} .tt-tabs.dots .tt-tab-new{height:22px;width:30px;border-width:1.5px}${TH} .tt-tabs.dots .tt-tab-new svg{width:12px;height:12px}${TH} .tt-tabs .drop{outline:3px solid var(--accent);outline-offset:2px;background:color-mix(in srgb,var(--accent) 30%,var(--glass-solid))}
 ${TH} .tt-tabs.dots{height:22px;padding-top:2px;gap:0}${TH} .tt-tabs.dots.tall{height:58px;padding-top:6px}${TH} .tt-tabs.dots [role=tab]{height:22px;width:30px;padding:0;background:none;display:grid;place-items:center}
 ${TH} .tt-tabs.dots [role=tab] i{width:9px;height:9px;border-radius:50%;background:var(--ink2);opacity:.45}${TH} .tt-tabs.dots [aria-current] i{background:var(--ink);opacity:1}
 ${TH} .tt-tabs:not(.dots) button i{display:none}
@@ -225,7 +227,7 @@ ${TT} .tt-charge b{position:absolute;inset:0;width:var(--p);background:linear-gr
 ${TT} .tt-wave b{position:absolute;left:0;right:0;bottom:0;height:var(--p);background:color-mix(in srgb,var(--accent) 22%,transparent)}
 ${TT}.tt-ann{display:flex;flex-direction:column}${TT} .tt-ann-g{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px;overflow:hidden;align-content:flex-start;flex:1;min-height:0}${TT} .tt-ann-g .chip{font-size:14.5px;min-height:40px;padding:0 14px;gap:7px}${TT} .btn.tt-ann-go{margin-top:auto;align-self:stretch;justify-content:center;font-size:16px;min-height:48px;gap:8px}${TT}.tt-ann-s .tt-s{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${TT} .tt-scg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}${TT}.tt-l .tt-scg{grid-template-columns:repeat(2,minmax(0,1fr))}${TT} .tt-scg .sc{min-height:0;height:62px}
-${TT} .tt-chart{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.5}${TT} .tt-chart .a{fill:color-mix(in srgb,var(--accent) 22%,transparent)}${TT} .tt-chart .l{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+${TT} .tt-chart{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.5}${TT}.tt-en.ax{padding-bottom:44px}${TT}.tt-en.ax .tt-chart{bottom:36px;height:calc(58% - 36px)}${TT} .tt-enax{position:absolute!important;left:22px;right:22px;bottom:10px;display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden}${TT} .tt-chart .a{fill:color-mix(in srgb,var(--accent) 22%,transparent)}${TT} .tt-chart .l{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
 ${TT}.tt-gone{display:grid;place-items:center;border:2px dashed var(--stroke);background:none!important}
 ${TT}.wiggle{cursor:grab;animation:wig-s .32s ease-in-out infinite alternate}${TT}.wiggle:nth-child(2n){animation-delay:-.16s}${TT} .rm{position:absolute!important;z-index:2;top:8px;left:8px;width:30px;height:30px;border-radius:15px;background:var(--bad);color:#fff;display:grid;place-items:center}
 ${TT}.born{animation:ttborn 1.3s ease-out}@keyframes ttborn{0%{box-shadow:0 0 0 0 var(--accent)}35%{box-shadow:0 0 0 7px var(--accent)}100%{box-shadow:0 0 0 22px transparent}}
@@ -276,4 +278,10 @@ ${MOVE} ${TH}[data-tfx=full] .tt.tt-run .tt-wave b{animation:ttrise 4s ease-in-o
 .tt-scr-h{display:flex;gap:8px;align-items:center}.tt-scr-h .field{flex:1}
 .tt-scr-list{display:grid;gap:6px;margin:8px 0}.tt-scr-li{display:flex;gap:8px;align-items:center}.tt-scr-li b{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tt-scr-li small{color:var(--warn);font-weight:500}
 .tt-scr-li .seg button{height:34px;padding:0 10px;font-size:14px}
+/* A tile's framing (GitHub #50): its picture with nine spots to tap; the chosen one is a ring */
+#sheet-root .tt-frame-row{flex-wrap:wrap}#sheet-root .tt-frame-row .gsw-t small{display:block;font-size:12px;font-weight:500;color:var(--ink3)}
+#sheet-root .tt-frame{position:relative;flex:none;width:200px;height:112px;margin-left:auto;border-radius:12px;overflow:hidden;background:#2a2d33}
+#sheet-root .tt-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#sheet-root .tt-frame button{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+#sheet-root .tt-frame button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:inset 0 0 0 3px #fff}
 `;

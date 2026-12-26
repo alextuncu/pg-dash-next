@@ -785,6 +785,38 @@ class PgDash extends HTMLElement {
   }
 
   /**
+  /** A picture from this device, at most 768 pixels across, uploaded to Home Assistant (admins only): its 512 × 512 address. */
+  async _uploadTilePic(file) {
+    let blob = file;
+    try {
+      const bmp = await createImageBitmap(file), k = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
+      const c = Object.assign(document.createElement('canvas'), {width: Math.round(bmp.width * k), height: Math.round(bmp.height * k)});
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close?.();
+      blob = await new Promise(ok => c.toBlob(b => ok(b || file), 'image/jpeg', 0.85));
+    } catch { /* an older browser: the picture as it is */ }
+    const body = new FormData(); body.append('file', blob, 'pg-dash-tile.jpg');
+    const r = await this._hass.fetchWithAuth('/api/image/upload', {method: 'POST', body});
+    if (!r.ok) throw new Error(String(r.status));
+    const {id: img} = await r.json();
+    return `/api/image/serve/${img}/512x512`;
+  }
+
+  /** A photo for one Tile Home tile alone (GitHub #50), `at` "<screen>:<place>": uploaded, then kept on that tile. */
+  async _tileOwnPhoto(at, file) {
+    if (!file) return;
+    if (this._profile.locked) return this._toast('Interface lock is on · turn it off in Settings to change this', 'lock', null, 4000);
+    const [screen, i] = at.split(':').map(Number);
+    try {
+      const url = await this._uploadTilePic(file);
+      await this._tileEdit('photo', {screen, i, photo: url, focus: null});
+      this._toast('Photo saved on this tile', 'check');
+    } catch (err) {
+      this._toast(String(err?.message) === '401' || String(err?.message) === '403' ? 'Only an administrator can upload photos to Home Assistant' : 'The photo didn’t upload · Home Assistant didn’t take it', 'alert');
+    }
+  }
+
+  /**
    * A shortcut tile's photo (item 110), from this device: at most 768 pixels across, then uploaded to Home Assistant (admins only).
    * It goes where the tile's photo already is (this display, or every display), and on this display when it's new.
    */
@@ -792,18 +824,7 @@ class PgDash extends HTMLElement {
     if (!file) return;
     if (this._profile.locked) return this._toast('Interface lock is on · turn it off in Settings to change this', 'lock', null, 4000);
     try {
-      let blob = file;
-      try {
-        const bmp = await createImageBitmap(file), k = Math.min(1, 768 / Math.max(bmp.width, bmp.height));
-        const c = Object.assign(document.createElement('canvas'), {width: Math.round(bmp.width * k), height: Math.round(bmp.height * k)});
-        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-        bmp.close?.();
-        blob = await new Promise(ok => c.toBlob(b => ok(b || file), 'image/jpeg', 0.85));
-      } catch { /* an older browser: the picture as it is */ }
-      const body = new FormData(); body.append('file', blob, 'pg-dash-tile.jpg');
-      const r = await this._hass.fetchWithAuth('/api/image/upload', {method: 'POST', body});
-      if (!r.ok) throw new Error(String(r.status));
-      const {id: img} = await r.json(), url = `/api/image/serve/${img}/512x512`;
+      const url = await this._uploadTilePic(file);
       // 3.7.1: a photo belongs to the entity, so a new one is for every display; one already kept to this display stays there.
       const had = tilePhotoOf(this._profile.tilePhotos, this._store.household().tilePhotos, id), every = had ? had.every : true;
       const next = withTilePhoto(every ? this._store.household().tilePhotos : this._profile.tilePhotos, id, url);
@@ -3393,7 +3414,7 @@ class PgDash extends HTMLElement {
   _fileSupport() {
     let share = false;
     try { share = !!navigator.canShare?.({files: [new File(['{}'], 'a.json', {type: 'application/json'})]}); } catch { /* no */ }
-    return {save: !window.kioskSatellite, share};
+    return {save: !window.kioskSatellite, share, secure: window.isSecureContext !== false};
   }
 
   async _export(how) {
@@ -3407,7 +3428,13 @@ class PgDash extends HTMLElement {
       const ok = await copyText(text);
       return this._toast(ok ? 'Settings copied · paste them somewhere safe' : 'Couldn’t copy here', ok ? 'check' : 'alert');
     }
-    const url = URL.createObjectURL(new Blob([text], {type})), a = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([text], {type}));
+    if (how === 'tab') {   // the http:// fallback (GitHub #48): the file in a tab of its own, saved from the browser's menu
+      if (!window.open(url, '_blank')) this._toast('The new tab was blocked · copy the settings as text instead', 'alert', null, 5000);
+      setTimeout(() => URL.revokeObjectURL(url), 600e3);
+      return;
+    }
+    const a = document.createElement('a');
     Object.assign(a, {href: url, download: name});
     a.style.display = 'none';
     document.body.append(a);
@@ -3415,6 +3442,7 @@ class PgDash extends HTMLElement {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60e3);   // the Companion app reads it after the tap
     this._toast(`Saving ${name}`, 'download', null, 4000);
+    if (window.isSecureContext === false && this._sheet?.type === 'export' && !this._sheet.tried) { this._sheet = {...this._sheet, tried: true}; this._render(); }
   }
 
   /** Opens the device's file picker, for text files (IMPORT_ACCEPT says why these types). */
@@ -3605,7 +3633,7 @@ class PgDash extends HTMLElement {
         const room = el.dataset.room, kind = el.dataset.k, name = m.rooms[room]?.name;
         if (this._sheet?.type === 'room-pick') this._sheet = this._sheet.back || null;
         const sec = `sensors:${room}`, hidden = this._profile.hidden[sec]?.includes(id);   // a hidden one that's chosen is shown again, so it counts
-        return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id ? `${name}’s ${kind} comes from ${this._haName(id)}` : `${name}’s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
+        return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id === 'none' ? `${name} shows no ${kind} here` : id ? `${name}’s ${kind} comes from ${this._haName(id)}` : `${name}’s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
       }
       case 'contact-open': this._sheet = {type: 'contact', id, back: ['found', 'item'].includes(this._sheet?.type) ? this._sheet.type === 'found' ? this._sheet : this._sheet.back : null}; return this._render();
       case 'contact-set': {
@@ -4486,6 +4514,12 @@ class PgDash extends HTMLElement {
         return this._tileEdit('move', args, to != null ? `Moved to ${now.screens[to]?.name}` : null); }
       case 'tile-photo-every': { const id = el.dataset.id; return this._tilePhotoMove(id, !tilePhotoOf(this._profile.tilePhotos, this._store.household().tilePhotos, id)?.every); }
       case 'tile-photo-off': return this._tilePhotoMove(el.dataset.id, null);
+      case 'tile-pic': {   // a tile's own photo (GitHub #50): Default, Off, or Custom (opens the file picker; the upload saves it)
+        const [screen, i] = el.dataset.v.split(':').map(Number), z = el.dataset.z;
+        if (z === 'custom') { this.shadowRoot.querySelector(`[data-tile-own="${el.dataset.v.replace(/[^\d:]/g, "")}"]`)?.click(); return; }
+        return this._tileEdit('photo', {screen, i, photo: z === 'off' ? 'off' : null, focus: z === 'off' ? null : undefined});
+      }
+      case 'tile-pic-focus': { const [screen, i] = el.dataset.v.split(':').map(Number), f = el.dataset.f.split(',').map(Number); return this._tileEdit('photo', {screen, i, focus: f}); }
       case 'tile-keep': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('keep', {screen, i, keep: !it?.keep}); }
       case 'tile-remove': { const [screen, i] = el.dataset.v.split(':').map(Number), now = tilesNow(this._ctx()), it = now.screens[screen]?.items[i]; this._sheet = null;
         return it ? this._tileEdit('remove', {screen, i}, `Removed ${cardName(this._ctx(), it.card)}`) : undefined; }
@@ -4517,6 +4551,12 @@ class PgDash extends HTMLElement {
       case 'tiles-set': { const k = el.dataset.k, t = cleanTiles(this._profile.tiles), v = el.dataset.v;
         if (k === 'roomPhoto') return this._save(photoLinkPatch(this._profile, v === 'photo'));   // 3.7.1: linked with Rooms' Photos
         return this._save({tiles: {...t, [k]: ['urgent', 'finished', 'clockSec'].includes(k) ? v === 'true' : v}}); }
+      case 'tiles-layouts': {   // GitHub #46: Same at every size keeps what this window shows now as the one layout; Each size its own starts from it
+        const now = tilesNow(this._ctx()), t = cleanTiles(this._profile.tiles), one = el.dataset.v === 'one';
+        if (one === (t.layouts === 'one')) return;
+        this._toast(one ? 'Every size now shows this layout' : 'Each window size can now have its own layout', 'check', () => this._save({tiles: t}));
+        return this._save({tiles: {...t, layouts: one ? 'one' : 'each', sets: one ? {[now.cls]: now.screens} : t.sets}});
+      }
       case 'tiles-start': { const ctx = this._ctx(), now = tilesNow(ctx), was = now.screens, next = startScreens(ctx, el.dataset.v, now.cls, now.grid);
         this._toast(el.dataset.v === 'one' ? 'Started from one screen' : 'Started from three screens', 'check', () => this._save(tilesPatch(this._profile, now.cls, was)));
         this._tilePage = 0; const patch = tilesPatch(this._profile, now.cls, next); return this._save({tiles: {...patch.tiles, start: el.dataset.v}}); }
@@ -4923,6 +4963,7 @@ class PgDash extends HTMLElement {
         this._render();
         return this._store.load().then(() => this._render());   // the other displays, as they are now
       case 'export-save': return this._export('save');
+      case 'export-tab': return this._export('tab');
       case 'export-share': return this._export('share');
       case 'export-copy': return this._export('copy');
       case 'import-open': this._sheet = {type: 'import'}; return this._render();
@@ -5019,7 +5060,7 @@ class PgDash extends HTMLElement {
       if (!el || (el.closest('.tile,.tt[data-tile]') && !el.classList.contains('rm'))) return;   // tiles handle their own taps
       if (ev.target.closest('.vrow') && !el.closest('.vrow')) return;   // a volume slider inside a card that's a button itself
       // A menu row that acts on the item closes the menu (Rename/Move/Hide manage the sheet themselves).
-      if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
+      if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
       this._act(el);
     });
     root.addEventListener('keydown', ev => {
@@ -5200,6 +5241,7 @@ class PgDash extends HTMLElement {
       else if (t.matches('[data-saver-video]')) { this._saverVideoUp(t.files?.[0]); t.value = ''; }
       else if (t.matches('[data-clock-photo]')) { this._flatPhoto(t.files?.[0], t.dataset.clockPhoto === 'custom' ? 'custom' : true); t.value = ''; }
       else if (t.matches('[data-tile-photo]')) { this._tilePhoto(t.dataset.tilePhoto, t.files?.[0]); t.value = ''; }
+      else if (t.matches('[data-tile-own]')) { this._tileOwnPhoto(t.dataset.tileOwn, t.files?.[0]); t.value = ''; }
       else if (t.matches('[data-car-photo]')) { this._carPhoto(t.dataset.carPhoto, t.files?.[0]); t.value = ''; }
       else if (t.matches('[data-set=bdayCalendar]')) { this._save({birthdays: {...normalizeBirthdays(this._profile.birthdays), calendar: t.value || null}}); this._loadBdayEvents(); }
     });
@@ -5713,7 +5755,23 @@ class PgDash extends HTMLElement {
       page.append(ghost);
       g.tt = {els, tiles, grid, cell, i, spots, now: spots, ghost, off: spots[i] ? [c0[0] - spots[i][0], c0[1] - spots[i][1]] : [0, 0], key: ''};
     }
-    const t = g.tt, c = t.cell(x, y), at = [c[0] - t.off[0], c[1] - t.off[1]], key = at.join(',');
+    const t = g.tt;
+    // Over a screen's name or dot, or the + (GitHub #49): the drop moves the tile there, and the tiles here go back to their places.
+    const tab = this.shadowRoot.elementsFromPoint(x, y).map(o => o.closest?.('.tt-tabs [data-act=tiles-screen], .tt-tabs .tt-tab-new')).find(Boolean) || null;
+    const to = tab && (tab.dataset.v === 'new' ? 'new' : +tab.dataset.v !== +page.dataset.screen ? +tab.dataset.v : null);
+    if (to !== (t.to ?? null)) {
+      this.shadowRoot.querySelectorAll('.tt-tabs .drop').forEach(o => o.classList.remove('drop'));
+      if (to != null) { tab.classList.add('drop'); this._haptic(); }
+      t.to = to;
+      t.ghost.hidden = to != null;
+    }
+    if (to != null) {
+      el.style.translate = 'none';
+      const r = el.getBoundingClientRect();
+      el.style.translate = `${(x - g.ox - r.left) / z}px ${(y - g.oy - r.top) / z}px`;
+      return;
+    }
+    const c = t.cell(x, y), at = [c[0] - t.off[0], c[1] - t.off[1]], key = at.join(',');
     if (key !== t.key) {
       t.key = key;
       const res = dropTile(t.tiles, t.i, at, t.grid), next = res || t.spots;
@@ -5768,6 +5826,16 @@ class PgDash extends HTMLElement {
     if (section?.startsWith('tiles:')) {   // Tiles, arranging one screen: every tile keeps the place the drop left it in (GitHub #35)
       const t = g.tt;
       t?.ghost.remove();
+      if (t && t.to != null) {   // dropped on another screen's name or the + (GitHub #49): its first free place there, same size and settings
+        const si = +section.slice(6), now = tilesNow(this._ctx()), i = +t.tiles[t.i][0].split(':')[1], card = now.screens[si]?.items[i]?.card;
+        let screens = now.screens, to = t.to;
+        if (to === 'new') { screens = TILE_EDITS.addScreen(screens, {}); to = screens.length - 1; }
+        if (!card || to === si || !screens[to]) return this._render();
+        screens = TILE_EDITS.move(screens, {screen: si, i, to});
+        this._tilePage = to;
+        this._toast(`Moved ${cardName(this._ctx(), card)} to ${screens[to].name}`, 'check', () => this._save(tilesPatch(this._profile, now.cls, now.screens)));
+        return this._save(tilesPatch(this._profile, now.cls, screens)).then(() => requestAnimationFrame(() => this._tileScreen(to, false)));
+      }
       if (!t?.res) return this._render();   // no room there: everything goes back
       const si = +section.slice(6), now = tilesNow(this._ctx()), spots = [];
       t.tiles.forEach((x, k) => { spots[+x[0].split(':')[1]] = t.res[k]; });

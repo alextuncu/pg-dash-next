@@ -32,13 +32,14 @@ export function resetSheet(s) {
     <div class="sheet-actions" data-key="reset-1"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="reset-next">Continue</button></div>`;
 }
 
-/** `can`: {save, share} says what this browser can do with a file. */
+/** `can`: {save, share, secure} says what this browser can do with a file (secure: false on a plain http:// address, GitHub #48). */
 export function exportSheet(s, {displays, own, can}) {
   const list = Object.values(displays).sort((a, b) => (b.id === own) - (a.id === own) || a.name.localeCompare(b.name));
   return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, shortcuts and pages')}
     ${list.length > 1 ? `<div class="set-row"><div><b>Display</b><span>Any display that uses this Home Assistant account</span></div><select class="field" data-export-id aria-label="Display to export">${list.map(p => `<option value="${esc(p.id)}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.id === own ? ' (this one)' : ''}</option>`).join('')}</select></div>` : ''}
     <p class="fix">The file lists names of your rooms, devices and people. It has no passwords, PINs or sign-in details.</p>
     ${can.save ? '' : `<p class="fix"><b>This display’s kiosk app can’t save files from a page.</b> Open PG Dash on a phone or computer with the same Home Assistant account, and export this display from there. Or copy the settings as text here.</p>`}
+    ${s.tried && !can.secure ? `<p class="fix" data-key="export-http"><b>Nothing downloaded?</b> On an http:// address, Chrome can block files a page makes. Open the file in a new tab and save it from there, copy the settings as text, or open Home Assistant over https.</p><div class="sheet-actions"><button class="btn" data-act="export-tab">Open in a new tab</button></div>` : ''}
     <div class="sheet-actions"><button class="btn" data-act="export-copy">Copy as text</button>${can.share ? '<button class="btn" data-act="export-share">Share</button>' : ''}${can.save ? `<button class="btn primary" data-act="export-save">${icon('download')}Save file</button>` : ''}</div>`;
 }
 

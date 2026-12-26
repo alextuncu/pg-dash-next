@@ -94,6 +94,15 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.9.0
+
+- 🧩 **One Tiles layout for every window size**: choose it in Settings → Home Page → Layouts, or keep one for each size.
+- ↔️ **Drag a tile to another screen**: drop it on the screen's name, or on **+** for a new screen.
+- 🖼️ **A tile's own photo**: Default, Off or Custom, and tap the part of the picture to keep in view.
+- 🌤️ **A room's reading from the weather**, for a patio, or **None** for a room whose sensor misleads.
+- ⚡ **The Energy tile** shows the graph's span and peak, and on Large the average and the low.
+- 💡 **Lights that are on say On**, not *off*, and **Save file** works around Chrome on http:// addresses.
+
 ## What's new in 3.8.1
 
 - 🔄 **Sync says which way it goes**: the device you're setting up takes the other display's dashboard, and the last button names it, such as *Sync with Wall Panel*.

@@ -175,11 +175,14 @@ export function roomSensorSheet({m, p, units}, {room, kind = 'temperature'}) {
   const sub = s => [s.available ? reading(s.value, kind) : 'Offline', aside.has(s.id) ? 'left out: hidden on this display' : s.left && s.room === room ? `left out: ${leftWords(s.left, s, s.from || lim)}` : s.room !== room ? m.rooms[s.room]?.name || 'No room' : ''].filter(Boolean).join(' · ');
   const row = s => pickRow(`data-act="reading-set" data-id="${esc(s.id)}" data-room="${esc(room)}" data-k="${kind}" data-key="rse-${esc(s.id)}"`, s.id === chosen, kind === 'humidity' ? 'droplet' : 'thermo', s.room === room ? s.name : s.fullName || s.name, sub(s), (!!s.left || aside.has(s.id)) && s.room === room, p.showIds ? s.id : '');
   const byName = (a, b) => (a.fullName || a.name).localeCompare(b.fullName || b.name);
+  const wx = (m.weather || []).filter(w => w[kind] != null).sort((a, b) => a.name.localeCompare(b.name));   // GitHub #44
   return `${headOf(kind === 'humidity' ? 'droplet' : 'thermo', R.name, `Where its ${kind} comes from on this display`)}
     <div class="seg" role="group" aria-label="Reading">${[['temperature', 'Temperature'], ['humidity', 'Humidity']].map(([k, n]) => `<button data-act="reading-open" data-room="${esc(room)}" data-k="${k}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div>
     <div class="players-pick all">${pickRow(`data-act="reading-set" data-id="" data-room="${esc(room)}" data-k="${kind}"`, !chosen, 'sparkle', 'Automatic', auto.length > 1 ? `The middle one of ${auto.length} sensors` : auto.length ? auto[0].fullName || auto[0].name : 'No suitable sensor in this room')}
-      ${here.length ? `<div class="sect-t">In this room</div>${here.sort(byName).map(row).join('')}` : ''}${rest.length ? `<div class="sect-t">Elsewhere</div>${rest.sort(byName).map(row).join('')}` : ''}</div>
-    ${chosen && !m.sensors[chosen] ? '<p class="set-note">The sensor chosen here isn’t in Home Assistant now, so the room is automatic until it’s back.</p>' : ''}`;
+      ${pickRow(`data-act="reading-set" data-id="none" data-room="${esc(room)}" data-k="${kind}" data-key="rse-none"`, chosen === 'none', 'eyeoff', 'None', `No ${kind} for this room on this display`)}
+      ${here.length ? `<div class="sect-t">In this room</div>${here.sort(byName).map(row).join('')}` : ''}${wx.length ? `<div class="sect-t">Weather</div>${wx.map(w => pickRow(`data-act="reading-set" data-id="${esc(w.id)}" data-room="${esc(room)}" data-k="${kind}" data-key="rse-${esc(w.id)}"`, w.id === chosen, 'cloud', w.name, `${reading(w[kind], kind)} · for a room outdoors`, false, p.showIds ? w.id : '')).join('')}` : ''}${rest.length ? `<div class="sect-t">Elsewhere</div>${rest.sort(byName).map(row).join('')}` : ''}</div>
+    ${chosen && chosen.startsWith('weather.') && R.picked?.[kind] !== chosen ? '<p class="set-note">The weather chosen here has no reading now, so the room is automatic until it’s back.</p>' : ''}
+    ${chosen && chosen !== 'none' && !chosen.startsWith('weather.') && !m.sensors[chosen] ? '<p class="set-note">The sensor chosen here isn’t in Home Assistant now, so the room is automatic until it’s back.</p>' : ''}`;
 }
 
 const guessWords = c => (c.labeled ? `${CONTACT_WORDS[c.labeled][0]}, from its label in Home Assistant` : `${c.guess ? CONTACT_WORDS[c.guess][0] : CONTACT_WORDS.none[0]}, judging by its name`);

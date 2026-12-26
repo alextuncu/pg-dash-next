@@ -150,6 +150,9 @@ export function openingKind(id, name, deviceClass) {
  * @param {{temp: ('F'|'C'|null), ha: ('F'|'C'|null)}} [opts.units] the temperature unit this display shows, and Home Assistant's
  * @param {string[]} [opts.addPlayers] media players added by hand: each is shown as its own, even one that copies another or is hidden in Home Assistant
  */
+/** A room's reading chosen as None (GitHub #44): `roomSensors` value for no temperature or humidity on this display. */
+export const ROOM_NO_READING = 'none';
+
 export function buildModel(ha, opts = {}) {
   const exclude = new Set([...(opts.exclude || []), ...(opts.hidden || [])]);
   const aliases = opts.names || {}, added = new Set(opts.addPlayers || []);
@@ -372,6 +375,20 @@ export function buildModel(ha, opts = {}) {
   // A sensor chosen for a room is its reading, whatever the checks above made of it. The room's others stay in its history.
   for (const [key, id] of Object.entries(chosenSensors)) {
     const [roomId, kind] = key.split('|'), R = rooms[roomId], x = sensors[id];
+    if (R && id === ROOM_NO_READING) {   // None (GitHub #44): no reading for this room on this display; its sensors stay in its history
+      R.picked[kind] = id;
+      R[kind] = null;
+      R.offline[kind] = [];
+      continue;
+    }
+    if (R && id.startsWith('weather.')) {   // the weather's own reading (GitHub #44), for a patio or porch; automatic again while it has none
+      const w = ha.states?.[id]?.attributes || {};
+      const v = kind === 'temperature' ? convertTemp(num(w.temperature), tempUnit(w.temperature_unit) || units.ha, units.temp) : num(w.humidity);
+      if (v == null) continue;
+      R.picked[kind] = id;
+      R[kind] = v;
+      continue;
+    }
     if (!R || x?.kind !== kind || unseen.has(`${roomId}|${id}`)) continue;   // gone from Home Assistant, or hidden here: automatic again until it's back
     R.picked[kind] = id;
     R[kind] = x.value;
