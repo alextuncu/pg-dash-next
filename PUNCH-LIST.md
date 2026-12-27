@@ -277,6 +277,15 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [x] 135. A friend's two thermostats both showed *NativeZone* on Climate · *Opus* (3.9.0. `GENERIC_CLIMATE` in src/core/model.js (thermostat, climate, hvac, native zone, zone N) sends such a name to `climateFallbackName()` (room → "<room> Thermostat"); `nameClimatesApart()`, after rooms take their display names, renames climates sharing a name to their room's, skipping aliased ones, ones with no room, and two that would still match. Confirmed 2026-12-26: the friend's system is Trane (Trane Local names each zone NativeZone); not yet checked on it.)
 - [x] 3.9.0 (asked 2026-12-26 on branch `3.9.0`: GitHub #44 to #50, items 128 to 135): **published 2026-12-26 as v3.9.0** (you said publish; @cinedrone and the Trane friend thanked in the changelog; #44 to #50 commented and closed). test/release390.test.js; tests updated: updates.test.js (tiles.layouts), tiles-cards.test.js (per-size test now sets `layouts: 'each'`). Screenshots ~/.cache/playwright-mcp/390-*.png. Not checked on real displays.
 
+**136 to 141** (added 2026-12-26, from your notes after 3.9.1; details under *136 to 141* below)
+
+- [ ] 136. Home's press-and-hold menu: show each device's entity ID, as elsewhere, or a switch to show it · *Sonnet*
+- [ ] 137. Media player: picking an app or source (Browse → Apps) closes the room popup and drops back to the room page; it should stay put, wherever the player was opened from · *Opus*
+- [ ] 138. Media player: a centered *Now playing* look (art, title, transport, volume), like Apple Music and Spotify, wherever a full player shows · *Opus*
+- [ ] 139. Rooms page: with names hidden on photo tiles, the room line (lights on, fan…) rises up the photo; keep it at the bottom · *Sonnet*
+- [ ] 140. Popups keep one size: a room popup grows when a light turns on and *All off* appears; size for the largest state, in every room and popup · *Opus*
+- [x] 141. Settings → About: a link to the GitHub repository, and under it *Found a bug? Let us know* to a new GitHub issue · *Sonnet* (3.9.2, built in an Opus session; `githubCard()` and `REPO_URL` in src/ui/settings.js, after `haCard()`, so locked Settings has it too; *Open on GitHub* and *Report a bug* (`ISSUES_URL` + /new) in a new tab. test/release392.test.js. Checked in the demo at 390×844 and 1920×1080; not yet on a real display)
+
 ## How to work through this list. Read this first.
 
 **Do one item at a time.** Do not start the next item until I've reviewed the current one and said to go on. Do not batch items together, even small ones. If you notice something worth fixing outside the current item, add it to *Found along the way* at the bottom instead of fixing it now. For each item:
@@ -1659,6 +1668,24 @@ From item 117. A short line under a room's readings in its popup, and on its Roo
 
 #### 124. A room's camera, from the room popup
 From item 117. In a room with a camera (by its area), a small camera button in the room popup's heading, beside the existing buttons; a tap opens the same live-view popup Security uses (`cameraSheet()`), and closing it goes back to the room. Several cameras: the button opens a short pick list, or the first then the others in its popup, decide in the plan. Rooms without a camera show nothing. Nothing streams until it's tapped, and nothing else on the dashboard moves. Hidden cameras (Security's hide list) don't show. Plan first.
+
+### 136 to 141: added 2026-12-26
+
+From the user's own notes, mostly on a phone.
+
+**136.** On Home, press and hold → the menu's device rows: show the entity ID on each, the same way other menus and popups already do (item 10's `rowId()`), or add a hold option to show it.
+
+**137.** On a phone, in a room (a bedroom with a Roku TV): select the TV, tap Browse → Apps, pick an app: the room popup closes and the page goes back to the room page. Picking an app or a source should stay where it is (at most go back one step), never close everything. Same behaviour whichever way the player was opened (Home, Rooms, Media, a tile). Check every layout.
+
+**138.** On a phone, a media player's buttons, transport and artwork should be centered in the card, like the *Now playing* screens of Apple Music and Spotify, and that look used wherever a media player is on screen.
+
+**139.** On a phone, Rooms page, Room tiles *Photos*: with *Show names on photos* off, the rest of the tile (lights on, fan…) moves up the photo and looks bad. It should stay at the bottom of the photo.
+
+**140.** On a phone, in a room popup (a powder room): with no lights on the popup is one height; turn a light on and it gets taller as the *All off* button appears. Popups shouldn't change size while being used: give each the size of its largest state, for every room and popup.
+
+**Decided 2026-12-26:** 137: after an app or source, back one step to the player. 136: you don't know which menu the note meant, so look for a Home hold menu whose device rows lack IDs while *Show entity IDs in menus* is on, and drop the item if there's none. 138: Home's small player rows stay compact; the centered look is for the full player popup and the Media page. 140: no faded placeholders: the space is kept, and icons such as *All off* appear in it only when they apply.
+
+**141.** At the bottom of Settings → About: a link to the PG Dash repository on GitHub, and under it a line like *Found a bug? Let us know* that opens GitHub's new-issue page.
 
 ## Roadmap research notes
 

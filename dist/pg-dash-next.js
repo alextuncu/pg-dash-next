@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.9.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.9.2 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.9.1';
+const PG_DASH_VERSION = '3.9.2';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -16243,7 +16243,7 @@ return `${updateCard(ctx)}<section class="card about" data-key="about">
 ...(d ? [['Orientation', d.width > d.height ? 'Landscape' : 'Portrait']] : []), ['Browser', browser ? `${browser.name}${browser.version ? ` ${browser.version}` : ''}` : 'Unknown']])}
         <div class="sect-t">This dashboard</div>
         ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms \u00b7 ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights \u00b7 ${m.players.length} players \u00b7 ${m.shortcuts.length} shortcuts`], ['Made by', '\u00a9 2026 Power Geek Technologies \u00b7 MIT license']])}
-      </section>${haCard(ctx)}`;
+      </section>${haCard(ctx)}${githubCard()}`;
 }
 function haCard({haInfo, admin}) {
 const rows = haInfo?.length ? haInfo : [['Core', 'Unknown']], kv = `<div class="kv">${rows.map(([k, v]) => `<span>${k}</span><b>${esc(v)}</b>`).join('')}</div>`;
@@ -16254,6 +16254,12 @@ return `<section class="card about" data-key="ha-card">
         ${kv}${open}
       </section>`;
 }
+const REPO_URL = ISSUES_URL.replace(/\/issues$/, '');
+const githubCard = () => `<section class="card" data-key="github-card">
+        <div class="card-h"><h3>PG Dash on GitHub</h3></div>
+        <div class="set-row inline"><div><b>The PG Dash repository</b><span>The code, the changelog and the guides</span></div><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a></div>
+        <div class="set-row inline"><div><b>Found a bug? Let us know</b><span>Tell us what happened on GitHub, with a screenshot of Support information above if you can</span></div><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a></div>
+      </section>`;
 const setCard = (title, body, {sub = '', key = '', end = ''} = {}) => `<section class="card"${key ? ` data-key="${key}"` : ''}>
         ${title ? `<div class="card-h"><h3>${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ''}${end ? `<span class="end">${end}</span>` : ''}</div>` : ''}
         ${body}
