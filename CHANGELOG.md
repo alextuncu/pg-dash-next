@@ -19,6 +19,7 @@ Dehumidifiers and robot vacuums join their rooms, Room activity gets a search, a
 - **The Month tile fills a Large tile** ([#59](https://github.com/power-geek-tech/pg-dash-next/issues/59)): it drew a shrunken calendar at the bottom of the tile. Now the days grow to fill it.
 - **A Media tile's cover isn't stretched** ([#53](https://github.com/power-geek-tech/pg-dash-next/issues/53)): only a Small tile has the soft cover behind it, cropped rather than stretched. Wide and Large tiles, which already show the cover, get a faint music note (or a TV) behind them instead.
 - **A phone's Home** could break when Today's chores or a to-do list was shown on it again.
+- **Locks, doors and windows in a Custom Home room respond to a tap again**: a lock asks before it unlocks (or locks), and a door or window opens its history. A washer or dryer with no Power switch, in its room's popup, opens its status in Home Assistant. Each of these did nothing when tapped.
 
 ## 3.11.1 (2026-12-27)
 

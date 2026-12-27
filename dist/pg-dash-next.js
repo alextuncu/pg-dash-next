@@ -9368,7 +9368,7 @@ function laundryRoomTile(a, use24 = false, now = new Date()) {
 const busy = a.phase === 'running' || a.phase === 'paused', off = !a.phase;
 const fmt = t => { const d = new Date(t), today = zDayKey(d) === zDayKey(now); return `${today ? '' : `${usDate(d, {weekday: 'short'})} `}${timeText(d, use24)}`; };
 const text = laundryRoomText(a, fmt);
-return `<button class="tile sw onoff laundry ${off ? 'unavail' : busy ? 'on' : ''}${a.phase === 'finished' ? ' done' : ''}" data-act="state-history" data-id="${esc(a.status)}" data-key="lr-${esc(a.id)}" aria-label="${esc(`${a.name}: ${text}`)}" style="--v:${busy ? 1 : 0}"><span class="fill"></span>
+return `<button class="tile sw onoff laundry ${off ? 'unavail' : busy ? 'on' : ''}${a.phase === 'finished' ? ' done' : ''}" data-act="more" data-id="${esc(a.status)}" data-key="lr-${esc(a.id)}" aria-label="${esc(`${a.name}: ${text}`)}" style="--v:${busy ? 1 : 0}"><span class="fill"></span>
     <span class="top"><span class="ic">${icon(a.kind)}</span><span class="pct"></span></span><span><b>${esc(a.name)}</b><small>${esc(text)}</small></span></button>`;
 }
 function roomLaundry(m, R, shownIds = []) {
@@ -22886,7 +22886,7 @@ if (tapEndsArrange({arrange: this._arrange, sheet: this._sheet, inView: !!ev.tar
 const practice = ev.target.closest('[data-lesson]');
 if (practice) return this._setLesson(lessonTap(this._lesson, practice.dataset.lesson));
 const el = ev.target.closest('[data-act]');
-if (!el || (el.closest('.tile,.tt[data-tile]') && !el.classList.contains('rm'))) return;
+if (!el || (el.closest('.tile[data-tile],.tt[data-tile]') && !el.classList.contains('rm'))) return;
 if (ev.target.closest('.vrow') && !el.closest('.vrow')) return;
 if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'icon-open', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
 this._act(el);
