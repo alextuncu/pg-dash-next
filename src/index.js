@@ -4634,14 +4634,14 @@ class PgDash extends HTMLElement {
       }
       // Pages of Home Assistant cards (item 119): made, renamed and deleted on the display; their cards are in haCards with `page`.
       case 'hacard-move': {
-        const c = haCardOf(this._profile, id);
-        if (!c?.page) return;
-        const all = [...(this._profile.haCards || [])], mine = all.filter(x => x.page === c.page), at = mine.indexOf(c), to = at + Number(el.dataset.v);
+        const c = haCardOf(this._profile, id);   // on its page, or among Home's cards (GitHub #52)
+        if (!c) return;
+        const all = [...(this._profile.haCards || [])], same = x => (x.page || '') === (c.page || ''), mine = all.filter(same), at = mine.indexOf(c), to = at + Number(el.dataset.v);
         if (to < 0 || to >= mine.length) return;
         [mine[at], mine[to]] = [mine[to], mine[at]];
         let i = 0;
         this._sheet = null;
-        return this._save({haCards: all.map(x => (x.page === c.page ? mine[i++] : x))});
+        return this._save({haCards: all.map(x => (same(x) ? mine[i++] : x))});
       }
       case 'cpage-new':
         if ((this._profile.haPages || []).length >= MAX_HA_PAGES) return this._toast(`A display can have ${MAX_HA_PAGES} pages of cards · delete one first`, 'layout', null, 4000);
@@ -5849,6 +5849,10 @@ class PgDash extends HTMLElement {
     if (section === 'ann-groups') {   // the Announce page's saved groups, as dropped: every display
       const sets = this._store.household().announceSets || [], by = new Map(sets.map(g => [g.id, g]));
       return this._store.setAnnounceSets([...ids.map(x => by.get(x)).filter(Boolean), ...sets.filter(g => !ids.includes(g.id))]).then(() => this._render());
+    }
+    if (section === 'home-ha') {   // Home's Home Assistant cards, as dropped (GitHub #52); a page's cards keep their places
+      const all = this._profile.haCards || [], by = new Map(all.map(c => [haKey(c.id), c])), home = ids.map(k => by.get(k)).filter(c => c && !c.page);
+      return this._save({haCards: [...home, ...all.filter(c => !home.includes(c))]});
     }
     if (section === 'climate-sc') return this._save({climateShortcuts: [...ids, ...this._profile.climateShortcuts.filter(id => !ids.includes(id))]});
     if (section === 'home-media') return this._save(homePlayersPatch(this._profile, ids));
