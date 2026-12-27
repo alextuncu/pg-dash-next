@@ -610,13 +610,14 @@ export function shadesCard(ctx) {
 /**
  * Speakers & TVs on Home (2.42.0): this display's players as a card of their own, which moves, folds and hides like the
  * others. The same rows as in the room card, so their order and choices carry over. With two or more playing, Pause all.
+ * A phone (3.9.2) has no + in the title: holding the card offers Add a media player instead.
  */
 export function mediaCard(ctx) {
   const {m, p} = ctx, {ids} = homePlayers(ctx), es = ids.map(id => m.entities[id]).filter(Boolean), open = p.mediaOpen !== false;
   const playing = es.filter(e => e.state === 'playing');
   const sub = playing.length > 1 ? `${playing.length} playing` : playing.length ? `Playing on ${playing[0].name}` : es.length ? 'Nothing playing' : '';
   const btns = ctx.arrange ? '' : (playing.length > 1 ? `<button class="iconbtn sm" data-act="media-pause-all" title="Pause all" aria-label="Pause all">${icon('pause')}</button>` : '')
-    + (open && es.length && es.length < MAX_HOME_PLAYERS ? `<button class="iconbtn sm" data-act="home-add" title="Add a speaker or TV" aria-label="Add a speaker or TV">${icon('plus')}</button>` : '');
+    + (open && es.length && es.length < MAX_HOME_PLAYERS && ctx.layout?.name !== 'phone' ? `<button class="iconbtn sm" data-act="home-add" title="Add a speaker or TV" aria-label="Add a speaker or TV">${icon('plus')}</button>` : '');
   return `<section class="card a-media${open ? '' : ' folded'}" data-key="media"${cardHold(ctx, 'media')}>${foldHead(p, 'mediaOpen', 'Speakers &amp; TVs', {sub, keep: true, extra: btns ? `<span class="end">${btns}</span>` : ''})}${open ? homeMedia(ctx, false) : ''}</section>`;
 }
 
@@ -729,7 +730,7 @@ export function homeCardSheet(ctx, id) {
       ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move shortcuts', 'In the card · or remove them') : ''}
       ${space ? row('data-act="space-add"', 'plus', 'Add devices', 'Lights, locks, doors & more, from any room') : ''}
       ${space ? row('data-act="space-rename"', 'pencil', p.spaces?.[0]?.name.trim() ? 'Rename' : 'Name this card', esc(p.spaces?.[0]?.name.trim() || 'What should this be called?')) : ''}
-      ${id === 'media' ? row('data-act="home-add"', 'plus', 'Choose speakers & TVs', 'Which ones this display’s Home shows') : ''}
+      ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display’s Home') : row('data-act="home-add"', 'plus', 'Choose speakers & TVs', 'Which ones this display’s Home shows')) : ''}
       ${id === 'media' && homePlayers(ctx).ids.length > 1 ? row('data-act="move" data-sec="home-media"', 'grid', 'Move speakers & TVs', 'In the card · or remove them') : ''}
       ${id === 'camera' ? camMenuRows(ctx, row) : ''}
       ${id === 'sports' && hasService(p, 'sports') ? row('data-act="nav" data-v="sports"', 'trophy', 'Open the Sports page', 'Every team, live scores and the schedule') : ''}
