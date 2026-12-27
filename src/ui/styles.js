@@ -247,6 +247,10 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .av-batt{display:flex;align-items:center;gap:12px;margin-top:16px}.av-bar{flex:1;height:10px;border-radius:5px;background:var(--track);overflow:hidden}.av-bar i{display:block;height:100%;background:var(--good)}
 .av-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.av-acts{flex-wrap:wrap}
 .tile.apl-warn small{color:var(--warn)}
+.ic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:16px;max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.ic-pick{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;border:1px solid var(--stroke);background:var(--tile);color:var(--ink);cursor:pointer;padding:0}
+.ic-pick svg,.ic-pick ha-icon{width:24px;height:24px;--mdc-icon-size:24px}.ic-pick.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.ic-mdi{display:flex;gap:8px;align-items:center;margin-top:8px}.ic-mdi .search{min-width:0}.ic-mdi ha-icon{--mdc-icon-size:20px;flex:none}
 .ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */

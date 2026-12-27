@@ -374,6 +374,7 @@ export function buildModel(ha, opts = {}) {
     if (item) entities[id] = item;
   }
 
+  for (const [id, v] of Object.entries(opts.icons || {})) if (entities[id]) entities[id].pgIcon = v;   // item 147: this display's chosen icon
   // A vacuum's battery sensor and a dehumidifier's tank warning are entities of their own on the same device.
   if (airvacs.length) {
     const want = new Set(airvacs.map(x => x.device).filter(Boolean)), byDevice = new Map();

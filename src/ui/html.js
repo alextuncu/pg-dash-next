@@ -9,7 +9,12 @@ export function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&': 
 /** Home Assistant's icon element is there (always inside HA; not on a plain page such as the demo). */
 const haIcons = () => typeof customElements === 'undefined' || !!customElements.get('ha-icon');
 
+/**
+ * An entity's icon: the one chosen on this display (item 147) first, whatever the tile prefers; one of Home Assistant's (mdi:) is
+ * drawn by Home Assistant's own icon element, so no icon font is loaded, and outside Home Assistant falls back to PG Dash's guess.
+ */
 export function entityIcon(e, preferHa = true) {
+  if (e?.pgIcon) return e.pgIcon.startsWith('mdi:') ? (haIcons() ? `<ha-icon icon="${esc(e.pgIcon)}"></ha-icon>` : icon(guessIcon(e))) : icon(e.pgIcon);
   if (preferHa && e?.icon && /^mdi:[\w-]+$/.test(e.icon) && haIcons()) return `<ha-icon icon="${esc(e.icon)}"></ha-icon>`;
   return icon(guessIcon(e || {}));
 }

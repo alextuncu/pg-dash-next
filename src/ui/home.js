@@ -88,12 +88,12 @@ export function fanStatus(e) {
 export function presetLabel(p) { return cap(p); }
 
 export function fanTile(e, b = NO_BITS, ph = null) {
-  if (!e.available) return `<button class="tile unavail${b.cls}" ${tileAttrs(e, b)}>${b.badge}<span class="top"><span class="ic">${icon('fan')}</span></span><span><b>${esc(e.name)}</b><small>Offline</small></span></button>`;
+  if (!e.available) return `<button class="tile unavail${b.cls}" ${tileAttrs(e, b)}>${b.badge}<span class="top"><span class="ic">${e.pgIcon ? entityIcon(e) : icon('fan')}</span></span><span><b>${esc(e.name)}</b><small>Offline</small></span></button>`;
   // Speed: a sideways drag sets it (in steps, or by percent when the fan has many), like dimming a light.
   const step = fanStep(e), n = e.speeds, frac = e.on ? (n ? step / n : 1) : 0, pic = devPic(ph, e.on);
   return `<button class="tile fan ${e.on ? 'on' : ''} ${n ? '' : 'onoff'}${pic.cls}${b.cls}" ${tileAttrs(e, b)} style="--v:${frac};--spd:${e.on ? Math.max(1, Math.round(frac * 4)) : 1};--tglow:120,200,255">
     ${b.badge}${pic.bg}<span class="fill"></span>
-    <span class="top"><span class="ic">${icon('fan')}${pic.ic}</span><span class="pct">${e.on && n ? speedLabel(e, step) : ''}</span></span>
+    <span class="top"><span class="ic">${e.pgIcon ? entityIcon(e) : icon('fan')}${pic.ic}</span><span class="pct">${e.on && n ? speedLabel(e, step) : ''}</span></span>
     <span><b>${esc(e.name)}</b><small>${fanStatus(e)}</small></span></button>`;
 }
 
