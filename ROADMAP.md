@@ -18,10 +18,8 @@ Ideas without a date.
 
 - **Each Home Assistant card placed on its own on Classic Home** ([issue 52](https://github.com/power-geek-tech/pg-dash-next/issues/52)), so different cards can go in different columns in Arrange Home. Since 3.9.1 they can be put in order, but they still move as one card.
 - **Sensor tiles for any reading.** Tiles Home has *Room reading* tiles for temperature, humidity and air quality; this would let any sensor (power, a battery, a counter) be a tile, on Tiles and on Classic Home.
-- **More than one Custom Home room.** Classic Home has one section you name and fill yourself (since 2.15.0); more of them, each with its own name.
 - **Pages you make yourself, with PG Dash's own tiles.** Pages of Home Assistant cards are already possible; this would let a page hold PG Dash's own tiles for the devices, readings and actions you choose, such as a Network page with Pi-hole's filtering and a switch for the Wi-Fi.
 - **An Energy page.** A page of its own for the house's energy, built on Home Assistant's Energy dashboard: today's use and solar against other days, the grid, solar and battery flow, cost where Home Assistant has prices, and the devices using the most. Home's Energy card stays as the quick look.
-- **Resize cards freely.** Cards and tiles can already be moved; this would add free resizing, with a reset to put things back. [Panalume](https://github.com/leacho73/panalume) is one example of the idea.
 - **A rethink of the dock.** As pages are added, the dock may need to change how it works, perhaps by grouping some pages under one button. This needs a design first.
 
 **Devices and rooms**
@@ -29,7 +27,6 @@ Ideas without a date.
 - **Controls for more kinds of device,** starting with vacuums (start, pause, send home, and rooms where the integration offers them).
 - **Change an item's icon.** Press and hold a light, switch, fan or other item and choose *Change icon*, on this display only by default, from PG Dash's line icons or Home Assistant's. Admins could also save it in Home Assistant itself.
 - **Add a room from PG Dash.** Settings → *Add a room*, with a checkbox for admins to create it in Home Assistant too.
-- **The PG button's press and hold.** A tap can already open the screen saver, a page or a device; a hold could do a second action of your choice.
 
 **People and family**
 
