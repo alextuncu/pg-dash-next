@@ -4,31 +4,6 @@ What's planned for PG Dash (Next). Plans can change; ideas and votes are welcome
 
 Version 2.0 is out: see the [changelog](CHANGELOG.md) for everything in it.
 
-## January 2027
-
-### Doorbell popup (priority)
-
-When someone rings, the doorbell's camera appears over whatever is on the display, live, with a picture straight away while the video starts. It closes by itself after a while, and a pin keeps it open.
-
-- **Buttons you choose.** Add the actions that go with answering the door, such as unlocking the front door, opening the gate or turning on the porch light. Unlocking asks first, as it does everywhere else in PG Dash.
-- **Every display or only some.** Choose which displays pop it up, for example the kitchen tablet but not the bedroom clock.
-- **Talk back, where the doorbell allows it.** Two-way audio, using the display's microphone, for doorbells whose Home Assistant integration supports it. Displays and doorbells that can't will still show the picture and the buttons.
-- On Kiosk Satellite displays, its own UniFi Protect support covers UniFi doorbells in the meantime.
-
-### Shared Family Info
-
-One place for the household, the same on every phone and display:
-
-- a chore chart for the kids that you can set up yourself
-- a family to-do list
-- a grocery list
-
-Add or check off an item on your phone, and everyone sees it. A summary sits on Home, so what needs doing is clear at a glance.
-
-### Better family location
-
-We're looking at a richer family map built into PG Dash, using your existing Home Assistant connection and nothing extra to install. The idea is a list of people beside a large map: pick someone to see them on the map, and each person's home or away status and battery are clear at a glance. What's included depends on what we find. A **mini map on the large Family tile**, with each person as a pin, is part of it ([issue 30](https://github.com/power-geek-tech/pg-dash-next/issues/30)).
-
 ## Next up
 
 - **Localization: PG Dash in your language.** PG Dash's own text is in American English today. This project makes it ready for any language, then adds languages one at a time:
