@@ -5,7 +5,6 @@ import {readFileSync} from 'node:fs';
 import {buildModel} from '../src/core/model.js';
 import {defaultProfile, normalizeProfile} from '../src/core/profiles.js';
 import {updateStatus} from '../src/core/selfupdate.js';
-import {dockGlide, easeOutCubic, DOCK_GLIDE_CAP} from '../src/core/phone.js';
 import {updateCard, githubCard, supportCard, renderSettings} from '../src/ui/settings.js';
 import {PHONE_CSS} from '../src/ui/phone-styles.js';
 import {CSS} from '../src/ui/styles.js';
@@ -52,20 +51,6 @@ test('the Dock: its settings call it the Dock', () => {
   assert.match(html, /Dock position, upright/); assert.match(html, /Dock position, landscape/); assert.match(html, /Scrolling dock/);
   assert.doesNotMatch(html, /Navigation position|Scrolling navigation/);
   for (const f of ['SETTINGS.md', 'PHONES.md']) assert.doesNotMatch(readFileSync(new URL(`../docs/${f}`, import.meta.url), 'utf8'), /Navigation position|Scrolling navigation/, f);
-});
-
-test('155: the Dock glides a little on and settles on a button, never thrown to the far end', () => {
-  const dock = {step: 78, size: 390, max: 78 * 9 - 390};
-  assert.deepEqual(dockGlide({...dock, pos: 100, v: 0}).to, 78, 'a slow drag settles on the nearest button');
-  const soft = dockGlide({...dock, pos: 0, v: 0.6});
-  assert.equal(soft.to, 78, 'a gentle flick carries on about one button');
-  const hard = dockGlide({...dock, pos: 0, v: 8});
-  assert.ok(hard.to <= 390 * DOCK_GLIDE_CAP + 78 / 2 && hard.to < dock.max, `a hard swipe is capped (${hard.to})`);
-  assert.equal(dockGlide({...dock, pos: 300, v: 8}).to, dock.max, 'and stops at the end');
-  assert.equal(dockGlide({...dock, pos: 20, v: -8}).to, 0, 'or the start');
-  assert.ok(hard.ms >= 200 && hard.ms <= 420);
-  assert.equal(easeOutCubic(0), 0); assert.equal(easeOutCubic(1), 1); assert.ok(easeOutCubic(0.5) > 0.5, 'eases out');
-  assert.match(PHONE_CSS, /\.navscroll\[data-glide\]\{scroll-snap-type:none;touch-action:none\}/);
 });
 
 test('157: explanations are shorthand, and the safety points stay', () => {

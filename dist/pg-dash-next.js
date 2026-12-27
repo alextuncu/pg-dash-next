@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.11.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.11.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.11.0';
+const PG_DASH_VERSION = '3.11.1';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -1932,98 +1932,6 @@ detail: names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2
 }
 const rank = {bad: 0, warn: 1, info: 2};
 return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
-}
-// \u2500\u2500 src/core/phone.js
-const PHONE_BAR_SLOTS = 5;
-function phoneNav(items, slots = PHONE_BAR_SLOTS) {
-if (items.length <= slots) return {bar: items, more: []};
-return {bar: items.slice(0, slots - 1), more: items.slice(slots - 1)};
-}
-function backDepth({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
-let n = (view !== base ? 1 : 0) + (clock ? 1 : 0) + (view === 'settings' && section ? 1 : 0);
-if (arrange) n++;
-for (let s = sheet; s; s = s.back) n += 1 + (s.type === 'browse' ? s.stack?.length || 0 : 0);
-return n;
-}
-function backLevel(state) {
-if (!state || typeof state !== 'object') return 0;
-if (typeof state.pgDashBack === 'number') return state.pgDashBack;
-if (state.pgDashBack === true) return 1;
-if ('dialog' in state) return state.oldState ? backLevel(state.oldState) || null : null;
-return 0;
-}
-function backStep({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
-if (clock) return 'close-clock';
-if (sheet) return sheet.type === 'browse' && sheet.stack?.length ? 'browse-up' : 'close-sheet';
-if (arrange) return 'end-arrange';
-if (view === 'settings' && section) return 'settings';
-if (view !== base) return 'base';
-return null;
-}
-function navIndicator({pos = 0, size = 0, all = 0, flagged = []} = {}) {
-if (!(all > size) || size <= 0) return {start: 0, width: 1, flag: null};
-const width = Math.max(1 / 6, size / all), start = Math.min(1 - width, Math.max(0, pos / (all - size)) * (1 - width));
-const before = flagged.some(([a, n]) => a + n <= pos + 1), after = flagged.some(([a]) => a >= pos + size - 1);
-return {start, width, flag: before && after ? 'both' : before ? 'start' : after ? 'end' : null};
-}
-const DOCK_GLIDE_CAP = 0.6, DOCK_GLIDE_CARRY = 160, DOCK_GLIDE_MS = [200, 420];
-function dockGlide({pos = 0, v = 0, step = 1, max = 0, size = 0} = {}) {
-const carry = Math.sign(v) * Math.min(Math.abs(v) * DOCK_GLIDE_CARRY, size * DOCK_GLIDE_CAP);
-const to = Math.max(0, Math.min(max, step > 0 ? Math.round((pos + carry) / step) * step : pos + carry));
-const [lo, hi] = DOCK_GLIDE_MS;
-return {to, ms: Math.round(Math.min(hi, lo + Math.abs(to - pos) * 0.9))};
-}
-const easeOutCubic = t => 1 - (1 - t) ** 3;
-// \u2500\u2500 src/ui/dockglide.js
-const DOCK_DRAG_PX = 6;
-function attachDockGlide(row, still = () => false) {
-if (row._pgGlide) return;
-row._pgGlide = true;
-row.setAttribute('data-glide', '');
-let g = null, anim = 0, swiped = -1e9;
-const across = () => row.scrollWidth > row.clientWidth + 1;
-const stop = () => { if (anim) cancelAnimationFrame(anim); anim = 0; };
-const pos = x => (x ? row.scrollLeft : row.scrollTop);
-const put = (x, v) => { if (x) row.scrollLeft = v; else row.scrollTop = v; };
-row.addEventListener('pointerdown', ev => {
-if (ev.button > 0) return;
-stop();
-const x = across();
-g = {x, id: ev.pointerId, at: x ? ev.clientX : ev.clientY, from: pos(x), moved: false, trail: [[performance.now(), pos(x)]]};
-}, {passive: true});
-row.addEventListener('pointermove', ev => {
-if (!g || ev.pointerId !== g.id) return;
-const d = (g.x ? ev.clientX : ev.clientY) - g.at;
-if (!g.moved && Math.abs(d) < DOCK_DRAG_PX) return;
-if (!g.moved) { g.moved = true; try { row.setPointerCapture(ev.pointerId); } catch { } }
-put(g.x, g.from - d);
-const now = performance.now();
-g.trail.push([now, pos(g.x)]);
-while (g.trail.length > 2 && now - g.trail[0][0] > 100) g.trail.shift();
-}, {passive: true});
-const end = ev => {
-if (!g || ev.pointerId !== g.id) return;
-const {x, moved, trail} = g;
-g = null;
-if (!moved) return;
-swiped = performance.now();
-const now = performance.now(), [t0, p0] = trail[0], start = pos(x), dt = now - t0;
-const v = ev.type === 'pointercancel' || dt <= 0 || now - trail[trail.length - 1][0] > 80 ? 0 : (start - p0) / dt;
-const btn = row.querySelector('.navbtn'), step = btn ? (x ? btn.offsetWidth : btn.offsetHeight) : 0;
-const size = x ? row.clientWidth : row.clientHeight, max = (x ? row.scrollWidth : row.scrollHeight) - size;
-const {to, ms} = dockGlide({pos: start, v, step, max, size});
-if (still() || Math.abs(to - start) < 1) return put(x, to);
-const t1 = performance.now();
-const tick = () => {
-const t = Math.min(1, (performance.now() - t1) / ms);
-put(x, start + (to - start) * easeOutCubic(t));
-anim = t < 1 ? requestAnimationFrame(tick) : 0;
-};
-anim = requestAnimationFrame(tick);
-};
-row.addEventListener('pointerup', end);
-row.addEventListener('pointercancel', end);
-row.addEventListener('click', e => { if (performance.now() - swiped < 350) { e.preventDefault(); e.stopPropagation(); } swiped = -1e9; }, true);
 }
 // \u2500\u2500 src/core/health.js
 const HEALTH_TYPES = {offline: 'Offline', battery: 'Low battery', temp: 'Too warm', update: 'Update available', repair: 'Repair', backup: 'Backup'};
@@ -5679,8 +5587,6 @@ const PHONE_CSS = `
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn:first-child{margin:auto 0 0}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn:last-child{margin:0 0 auto}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll{flex-direction:column;gap:8px;scroll-snap-type:y mandatory;padding:0}
-/* item 155: the swipe is PG Dash's own (src/ui/dockglide.js), which settles on a button itself */
-.pg[data-layout=phone][data-navscroll] .navscroll[data-glide]{scroll-snap-type:none;touch-action:none}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn{flex:none}
 .pg[data-layout=phone] .navind{display:none;position:absolute;left:0;right:0;bottom:1px;height:3px;pointer-events:none}
 .pg[data-layout=phone] .navind[data-over]{display:block}
@@ -18082,6 +17988,39 @@ const html = kind === 'fruit' || kind === 'custom' ? calmFace(ctx, kind) : kind 
 return kind === 'custom' ? `<div class="cu-ink" style="--cua:${CUSTOM_COLORS[lookOf(ctx, kind).accent]}">${html}</div>` : html;
 }
 const saverLook = (ctx, kind) => { const l = lookOf(ctx, kind); return {pos: l.pos, scale: TIME_SIZES[l.timeSize] || 1, opacity: l.textOpacity / 100}; };
+// \u2500\u2500 src/core/phone.js
+const PHONE_BAR_SLOTS = 5;
+function phoneNav(items, slots = PHONE_BAR_SLOTS) {
+if (items.length <= slots) return {bar: items, more: []};
+return {bar: items.slice(0, slots - 1), more: items.slice(slots - 1)};
+}
+function backDepth({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
+let n = (view !== base ? 1 : 0) + (clock ? 1 : 0) + (view === 'settings' && section ? 1 : 0);
+if (arrange) n++;
+for (let s = sheet; s; s = s.back) n += 1 + (s.type === 'browse' ? s.stack?.length || 0 : 0);
+return n;
+}
+function backLevel(state) {
+if (!state || typeof state !== 'object') return 0;
+if (typeof state.pgDashBack === 'number') return state.pgDashBack;
+if (state.pgDashBack === true) return 1;
+if ('dialog' in state) return state.oldState ? backLevel(state.oldState) || null : null;
+return 0;
+}
+function backStep({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
+if (clock) return 'close-clock';
+if (sheet) return sheet.type === 'browse' && sheet.stack?.length ? 'browse-up' : 'close-sheet';
+if (arrange) return 'end-arrange';
+if (view === 'settings' && section) return 'settings';
+if (view !== base) return 'base';
+return null;
+}
+function navIndicator({pos = 0, size = 0, all = 0, flagged = []} = {}) {
+if (!(all > size) || size <= 0) return {start: 0, width: 1, flag: null};
+const width = Math.max(1 / 6, size / all), start = Math.min(1 - width, Math.max(0, pos / (all - size)) * (1 - width));
+const before = flagged.some(([a, n]) => a + n <= pos + 1), after = flagged.some(([a]) => a >= pos + size - 1);
+return {start, width, flag: before && after ? 'both' : before ? 'start' : after ? 'end' : null};
+}
 // \u2500\u2500 src/ui/statehistory.js
 const SH_ICONS = {lock: 'lock', garage: 'garage', opening: 'door', safety: 'shield'};
 const SH_KEY = {lock: [['ok', 'Locked'], ['bad', 'Unlocked'], ['off', 'Offline']], garage: [['ok', 'Closed'], ['bad', 'Open'], ['off', 'Offline']],
@@ -19728,7 +19667,6 @@ return this._h24.v;
 _navScroll(rail) {
 const row = rail.querySelector('.navscroll') || rail, ind = rail.querySelector('.navind'), own = row === rail;
 if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); }
-if (!own) attachDockGlide(row, () => this._motion().mode !== 'on');
 const cur = row.querySelector('[aria-current=page]');
 if (cur && this._navAt !== this._view) {
 this._navAt = this._view;

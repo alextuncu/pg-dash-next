@@ -62,20 +62,3 @@ export function navIndicator({pos = 0, size = 0, all = 0, flagged = []} = {}) {
   const before = flagged.some(([a, n]) => a + n <= pos + 1), after = flagged.some(([a]) => a >= pos + size - 1);
   return {start, width, flag: before && after ? 'both' : before ? 'start' : after ? 'end' : null};
 }
-
-/**
- * The dock's glide when a swipe lets go (item 155): where it comes to rest and how long it takes. `pos` is the scroll position,
- * `v` the finger's speed in px/ms (positive scrolls on), `step` one button, `max` the furthest scroll and `size` the dock's length.
- * A flick carries on a little, at most DOCK_GLIDE_CAP of the dock, so a hard swipe never throws it to the far end; it settles on
- * a button's edge, like the snap it replaces. Slow drags just settle on the nearest button.
- */
-export const DOCK_GLIDE_CAP = 0.6, DOCK_GLIDE_CARRY = 160, DOCK_GLIDE_MS = [200, 420];
-export function dockGlide({pos = 0, v = 0, step = 1, max = 0, size = 0} = {}) {
-  const carry = Math.sign(v) * Math.min(Math.abs(v) * DOCK_GLIDE_CARRY, size * DOCK_GLIDE_CAP);
-  const to = Math.max(0, Math.min(max, step > 0 ? Math.round((pos + carry) / step) * step : pos + carry));
-  const [lo, hi] = DOCK_GLIDE_MS;
-  return {to, ms: Math.round(Math.min(hi, lo + Math.abs(to - pos) * 0.9))};
-}
-
-/** Ease-out (cubic): quick at first and gentle as it settles. */
-export const easeOutCubic = t => 1 - (1 - t) ** 3;
