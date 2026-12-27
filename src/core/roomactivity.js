@@ -156,3 +156,46 @@ export function activityEvents(items, {res = null, clim = null, log = null, peop
   for (const x of out) if (x.kind === 'motion') { x.word = x.n > 1 ? `Detected ${x.n} times` : 'Detected'; if (x.n === 1) delete x.until; delete x.n; }
   return out.sort((a, b) => b.t - a.t);
 }
+
+// Item 165 (GitHub #57): finding something in a busy week. Every filter works on the rows already loaded for the span, on this
+// display, and lasts while the popup is open: nothing more is asked of Home Assistant and nothing is saved.
+/** Kinds that are something being worked (a tap, a schedule, an automation), as against a sensor reporting. */
+export const RA_CONTROLS = new Set(['light', 'fan', 'switch', 'cover', 'lock', 'media', 'climate']);
+/** The Show choices: [id, label]. */
+export const RA_SHOWS = [['all', 'Everything'], ['controls', 'Controls'], ['sensors', 'Sensors']];
+/** Three or more changes in a row from one sensor, on one day, fold into one line. */
+export const RA_RUN = 3;
+
+/** The rows that match: `q` in the device's name, what happened or who did it; `show` controls or sensors; `by` one person or automation. */
+export function activityFilter(rows, {q = '', show = 'all', by = ''} = {}) {
+  const words = String(q).toLowerCase().trim().split(/\s+/).filter(Boolean);
+  return rows.filter(r => (show === 'all' || (show === 'controls') === RA_CONTROLS.has(r.kind))
+    && (!by || r.by === by)
+    && words.every(w => `${r.name} ${r.word || ''} ${r.by || ''}`.toLowerCase().includes(w)));
+}
+
+/** Who did things in these rows, most first, for the By choices: at most `max` names. */
+export function activityWho(rows, max = 8) {
+  const n = new Map();
+  for (const r of rows) if (r.by) n.set(r.by, (n.get(r.by) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max).map(x => x[0]);
+}
+
+/**
+ * Repeats folded (rows newest first): a run of RA_RUN or more rows from one sensor (never a control) on one day, with nothing else between, becomes
+ * one row from the first time to the last, "12 changes · last Warmed to 70°". `dayOf` gives a row's day key.
+ */
+export function activityGroup(rows, dayOf) {
+  const out = [];
+  for (let i = 0; i < rows.length;) {
+    let j = i + 1;
+    while (j < rows.length && rows[j].id === rows[i].id && dayOf(rows[j].t) === dayOf(rows[i].t)) j++;
+    const run = rows.slice(i, j);
+    if (run.length >= RA_RUN && !RA_CONTROLS.has(run[0].kind)) {   // a sensor's repeats; what someone switched always shows, with who did it
+      const by = run.every(r => r.by === run[0].by) ? run[0].by : '';
+      out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes · last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length});
+    } else out.push(...run);
+    i = j;
+  }
+  return out;
+}

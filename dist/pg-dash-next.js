@@ -13407,6 +13407,8 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .sheet-h.rs-ph :is(.iconbtn,.chip){background:rgba(18,20,24,.55)!important;color:#fff!important;border-color:transparent!important;box-shadow:none;text-shadow:none}
 .pg #sheet-root .sheet-h.rs-ph{margin-bottom:22px}
 /* Room activity (item 122): rows under a heading per day */
+.ra-tools{display:flex;flex-direction:column;gap:8px;margin-top:12px}.ra-search{width:100%;flex:none}.ra-chips{display:flex;gap:6px;flex-wrap:wrap}.ra-chips .chip{flex:none}
+.ra-count{margin:8px 0 0;color:var(--ink2);font-size:13px}.ra-run .ra-w>span{color:var(--ink2)}
 .ra-body{display:flex;flex-direction:column;gap:6px;max-height:min(56vh,460px);overflow-y:auto;overscroll-behavior:contain}
 .ra-day{margin:8px 0 2px}.ra-day:first-child{margin-top:0}
 .ra-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -18370,6 +18372,34 @@ out.push({...base, t: r.t, by: r.by || '', word});
 for (const x of out) if (x.kind === 'motion') { x.word = x.n > 1 ? `Detected ${x.n} times` : 'Detected'; if (x.n === 1) delete x.until; delete x.n; }
 return out.sort((a, b) => b.t - a.t);
 }
+const RA_CONTROLS = new Set(['light', 'fan', 'switch', 'cover', 'lock', 'media', 'climate']);
+const RA_SHOWS = [['all', 'Everything'], ['controls', 'Controls'], ['sensors', 'Sensors']];
+const RA_RUN = 3;
+function activityFilter(rows, {q = '', show = 'all', by = ''} = {}) {
+const words = String(q).toLowerCase().trim().split(/\s+/).filter(Boolean);
+return rows.filter(r => (show === 'all' || (show === 'controls') === RA_CONTROLS.has(r.kind))
+&& (!by || r.by === by)
+&& words.every(w => `${r.name} ${r.word || ''} ${r.by || ''}`.toLowerCase().includes(w)));
+}
+function activityWho(rows, max = 8) {
+const n = new Map();
+for (const r of rows) if (r.by) n.set(r.by, (n.get(r.by) || 0) + 1);
+return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max).map(x => x[0]);
+}
+function activityGroup(rows, dayOf) {
+const out = [];
+for (let i = 0; i < rows.length;) {
+let j = i + 1;
+while (j < rows.length && rows[j].id === rows[i].id && dayOf(rows[j].t) === dayOf(rows[i].t)) j++;
+const run = rows.slice(i, j);
+if (run.length >= RA_RUN && !RA_CONTROLS.has(run[0].kind)) {
+const by = run.every(r => r.by === run[0].by) ? run[0].by : '';
+out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes \u00b7 last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length});
+} else out.push(...run);
+i = j;
+}
+return out;
+}
 // \u2500\u2500 src/ui/roomactivity.js
 const RA_ICONS = {light: 'bulb', fan: 'fan', switch: 'plug', cover: 'shade', lock: 'lock', opening: 'door', media: 'speaker', climate: 'thermo', motion: 'people', temperature: 'thermo', humidity: 'droplet'};
 const RA_EMPTY = {today: 'Nothing happened in this room today', yesterday: 'Nothing happened in this room yesterday', '7d': 'Nothing happened in this room in the last 7 days'};
@@ -18380,30 +18410,43 @@ if (zDayKey(d) === zDayKey(new Date(today - 12 * 36e5))) return 'Yesterday';
 return usDate(d, {weekday: 'long', month: 'short', day: 'numeric'});
 }
 function roomActivitySheet(ctx, s, data) {
-const {m, now, use24} = ctx, R = m.rooms[s.room];
+const {m} = ctx, R = m.rooms[s.room];
 if (!R) return '';
 const head = `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon('clock')}</span>
     <div><h2>${esc(R.name)}</h2><span>Room activity</span></div><span class="end">${closeX}</span></div>`;
 const span = s.span || 'today';
 const spans = `<div class="seg hist-range" role="group" aria-label="Time span">${ACTIVITY_SPANS.map(([id, label]) => `<button data-act="ra-span" data-v="${id}" aria-pressed="${id === span}">${label}</button>`).join('')}</div>`;
-let body;
-if (!data || data.status === 'loading') body = '<div class="hist-msg"><span class="spin"></span>Loading activity\u2026</div>';
-else if (data.status === 'error') body = '<div class="hist-msg"><b>Activity isn\u2019t available</b><span>Home Assistant didn\u2019t return this room\u2019s history. The recorder may be off or busy.</span><button class="btn" data-act="ra-retry">Try again</button></div>';
-else if (!data.rows.length) body = `<div class="hist-msg"><b>${esc(RA_EMPTY[span] || RA_EMPTY.today)}</b><span>Nothing in ${esc(R.name)} turned on, opened, moved or changed in this time.</span></div>`;
-else {
-const limit = ACTIVITY_PAGE * (1 + (s.more || 0)), rows = data.rows.slice(0, limit);
+const rows = data?.status === 'ok' ? data.rows : [];
+const chip = (k, v, label, on) => `<button class="chip${on ? ' accent' : ''}" data-act="ra-filter" data-k="${k}" data-v="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+const who = activityWho(rows), by = who.includes(s.by) ? s.by : '';
+const tools = rows.length ? `<div class="ra-tools">
+      <label class="search ra-search">${icon('search')}<input data-ra-search type="search" placeholder="Device, what happened or who" aria-label="Search activity" autocomplete="off" value="${esc(s.q || '')}"></label>
+      <div class="chips ra-chips" role="group" aria-label="Show">${RA_SHOWS.map(([id, label]) => chip('show', id, label, (s.show || 'all') === id)).join('')}${chip('group', s.group === false ? '1' : '0', 'Group repeats', s.group !== false)}</div>
+      ${who.length ? `<div class="chips ra-chips" role="group" aria-label="By">${chip('by', '', 'Anyone', !by)}${who.map(w => chip('by', w, w, by === w)).join('')}</div>` : ''}
+    </div>` : '';
+return `${head}<div class="hist-bar">${spans}</div>${tools}<div class="hist-body" data-ra-list>${roomActivityList(ctx, s, data)}</div>`;
+}
+function roomActivityList(ctx, s, data) {
+const {m, now, use24} = ctx, R = m.rooms[s.room], span = s.span || 'today';
+if (!R) return '';
+if (!data || data.status === 'loading') return '<div class="hist-msg"><span class="spin"></span>Loading activity\u2026</div>';
+if (data.status === 'error') return '<div class="hist-msg"><b>Activity isn\u2019t available</b><span>Home Assistant didn\u2019t return this room\u2019s history. The recorder may be off or busy.</span><button class="btn" data-act="ra-retry">Try again</button></div>';
+if (!data.rows.length) return `<div class="hist-msg"><b>${esc(RA_EMPTY[span] || RA_EMPTY.today)}</b><span>Nothing in ${esc(R.name)} turned on, opened, moved or changed in this time.</span></div>`;
+const who = activityWho(data.rows), dayOf = t => zDayKey(new Date(t));
+const picked = activityFilter(data.rows, {q: s.q, show: s.show, by: who.includes(s.by) ? s.by : ''});
+const all = s.group === false ? picked : activityGroup(picked, dayOf);
+if (!all.length) return `<div class="hist-msg"><b>Nothing matches</b><span>${data.rows.length} thing${data.rows.length === 1 ? '' : 's'} happened in this time; none of them match.</span><button class="btn" data-act="ra-filter" data-k="clear">Show everything</button></div>`;
+const limit = ACTIVITY_PAGE * (1 + (s.more || 0)), rows = all.slice(0, limit);
 let day = '', html = '';
 for (const r of rows) {
-const key = zDayKey(new Date(r.t));
+const key = dayOf(r.t);
 if (key !== day) { html += `${day ? '</ul>' : ''}<div class="sect-t ra-day">${esc(raDayTitle(r.t, now))}</div><ul class="ra-list">`; day = key; }
 const when = r.until ? `${timeText(new Date(r.t), use24)}\u2013${timeText(new Date(r.until), use24)}` : timeText(new Date(r.t), use24);
-html += `<li class="ra-row"><span class="ra-ic">${icon(RA_ICONS[r.kind] || 'info')}</span><span class="ra-t num">${esc(when)}</span><span class="ra-w"><b>${esc(r.name)}</b> <span>${esc([r.word, r.by ? `by ${r.by}` : ''].filter(Boolean).join(' \u00b7 '))}</span></span></li>`;
+html += `<li class="ra-row${r.n ? ' ra-run' : ''}"><span class="ra-ic">${icon(RA_ICONS[r.kind] || 'info')}</span><span class="ra-t num">${esc(when)}</span><span class="ra-w"><b>${esc(r.name)}</b> <span>${esc([r.word, r.by ? `by ${r.by}` : ''].filter(Boolean).join(' \u00b7 '))}</span></span></li>`;
 }
 html += '</ul>';
-const left = data.rows.length - rows.length;
-body = `<div class="ra-body">${html}</div>${left > 0 ? `<button class="chip ghost more-off" data-act="ra-more">${icon('plus')}Show more (${left})</button>` : ''}`;
-}
-return `${head}<div class="hist-bar">${spans}</div><div class="hist-body">${body}</div>`;
+const left = all.length - rows.length, count = picked.length < data.rows.length ? `<p class="ra-count">${picked.length} of ${data.rows.length}</p>` : '';
+return `${count}<div class="ra-body">${html}</div>${left > 0 ? `<button class="chip ghost more-off" data-act="ra-more">${icon('plus')}Show more (${left})</button>` : ''}`;
 }
 // \u2500\u2500 src/ui/synthwave-scene.js
 const HORIZON = 0.6, SQUARE_MS = 2080, FRAME_MS = 40, NEAR = 3;
@@ -22126,6 +22169,12 @@ return this._render();
 }
 case 'room-cam-pick': if (m.entities[id]?.kind !== 'camera') return; this._haptic(); this._sheet = {type: 'camera', id, back: this._sheet}; return this._render();
 case 'ra-span': if (this._sheet?.type === 'room-activity') { this._sheet = {...this._sheet, span: el.dataset.v, more: 0}; this._loadRoomActivity(); } return this._render();
+case 'ra-filter': {
+if (this._sheet?.type !== 'room-activity') return this._render();
+const k = el.dataset.k, v = el.dataset.v;
+this._sheet = k === 'clear' ? {...this._sheet, q: '', show: 'all', by: '', more: 0} : {...this._sheet, [k]: k === 'group' ? v === '1' : v, more: 0};
+return this._render();
+}
 case 'ra-more': if (this._sheet?.type === 'room-activity') this._sheet = {...this._sheet, more: (this._sheet.more || 0) + 1}; return this._render();
 case 'ra-retry': if (this._sheet?.type === 'room-activity') this._loadRoomActivity(true); return this._render();
 case 'sh-retry': if (this._sheet?.type === 'state-history') this._loadStateHistory(true); return this._render();
@@ -22887,6 +22936,10 @@ if (tg === 'camera') { root.querySelector('[data-picker-list]').innerHTML = pick
 if (tg === 'lightmon') { root.querySelector('[data-picker-list]').innerHTML = pickerList(this._model, this._profile.lightsIgnored, this._sheet.group, t.value, this._profile.showIds, 'lightmon'); return; }
 if (tg === 'pgbutton') { const pk = pgPicker(this._ctx(), this._tabs()); root.querySelector('[data-picker-list]').innerHTML = (t.value || this._sheet.group !== pk.leadGroup ? '' : pk.lead) + pickerList(this._model, pk.chosen, this._sheet.group, t.value, this._profile.showIds, 'pgbutton'); return; }
 root.querySelector('[data-picker-list]').innerHTML = (tg === 'clock' && !t.value ? clockPicker(this._model, this._profile).lead : '') + pickerList(this._model, tg === 'clock' ? clockActions(this._profile.clock) : tg === 'climate' ? this._profile.climateShortcuts : this._profile.shortcuts, this._sheet.group, t.value, this._profile.showIds, tg === 'climate' ? 'climate' : null);
+} else if (t.matches('[data-ra-search]') && this._sheet?.type === 'room-activity') {
+this._sheet = {...this._sheet, q: t.value, more: 0};
+const list = root.querySelector('[data-ra-list]');
+if (list) list.innerHTML = roomActivityList(this._ctx(), this._sheet, this._hist.get(this._activityKey(this._sheet)));
 } else if (t.matches('[data-player-search]')) {
 this._sheet = {...this._sheet, q: t.value};
 root.querySelector('[data-player-list]').innerHTML = addPlayersList(this._ctx(), t.value);

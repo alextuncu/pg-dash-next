@@ -798,6 +798,8 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .sheet-h.rs-ph :is(.iconbtn,.chip){background:rgba(18,20,24,.55)!important;color:#fff!important;border-color:transparent!important;box-shadow:none;text-shadow:none}
 .pg #sheet-root .sheet-h.rs-ph{margin-bottom:22px}
 /* Room activity (item 122): rows under a heading per day */
+.ra-tools{display:flex;flex-direction:column;gap:8px;margin-top:12px}.ra-search{width:100%;flex:none}.ra-chips{display:flex;gap:6px;flex-wrap:wrap}.ra-chips .chip{flex:none}
+.ra-count{margin:8px 0 0;color:var(--ink2);font-size:13px}.ra-run .ra-w>span{color:var(--ink2)}
 .ra-body{display:flex;flex-direction:column;gap:6px;max-height:min(56vh,460px);overflow-y:auto;overscroll-behavior:contain}
 .ra-day{margin:8px 0 2px}.ra-day:first-child{margin-top:0}
 .ra-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
