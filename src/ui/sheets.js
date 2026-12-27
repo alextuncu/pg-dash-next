@@ -56,12 +56,19 @@ function currentHs(e) {
   return [30, 0];
 }
 
+/**
+ * The light panel's tab: the one asked for, else what the light is doing (an effect, a color), else the first. Item 140: the panel
+ * keeps the tab it opened on (index.js stores it), so a light turning off doesn't switch it from Color to White and resize the popup.
+ */
+export function lightPaneTab(e, tab) {
+  const tabs = lightTabs(e), usingColor = e.on && HUE_MODE_RE.test(e.colorMode || '');
+  return tabs.includes(tab) ? tab : (!plainEffect(e.effect) && tabs.includes('effects')) ? 'effects' : usingColor && tabs.includes('color') ? 'color' : tabs[0];
+}
+
 export function lightSheet(e, m, section, {tab, inShortcuts = null, locked = false, ids = false, skip = null, pics = ''} = {}) {
   const pct = e.on ? (e.dimmable ? e.brightness || 100 : 100) : 0;
   const room = m.rooms[e.room]?.name || '';
-  const tabs = lightTabs(e);
-  const usingColor = e.on && HUE_MODE_RE.test(e.colorMode || '');
-  const cur = tabs.includes(tab) ? tab : (!plainEffect(e.effect) && tabs.includes('effects')) ? 'effects' : usingColor && tabs.includes('color') ? 'color' : tabs[0];
+  const tabs = lightTabs(e), cur = lightPaneTab(e, tab);
   const label = {white: 'White', color: 'Color', effects: 'Effects'};
   const tabBar = tabs.length > 1 ? `<div class="seg ltabs" role="tablist">${tabs.map(t => `<button data-act="ltab" data-v="${t}" role="tab" aria-pressed="${t === cur}">${icon(t === 'white' ? 'sun' : t === 'color' ? 'brush' : 'sparkles')}${label[t]}</button>`).join('')}</div>`
     : tabs.length ? `<div class="sect-t">${label[tabs[0]]}</div>` : '';
@@ -332,6 +339,9 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
   const players = R.space ? [] : roomPlayersOn(ctx.p, m, roomId), few = players.length > ROOM_PLAYERS + 1 && !showPlayers ? players.slice(0, ROOM_PLAYERS) : players;
   const scenes = arranged(ctx.p, `scenes:${roomId}`, (R.scenes || []).filter(id => m.entities[id])).length || ctx.arrange === `scenes:${roomId}` ? sceneChips(ctx, roomId) : '';
   // All off (3.7.1: switches too, but not appliances or anything held out)
+  // Item 140: a room that has something All off could turn off keeps the button's space while nothing is on, so the heading
+  // (and a long name that wraps beside it) doesn't change height when a light comes on. The space is empty, not a faded button.
+  const hasOff = real.length + fans.length > 0 || switches.some(id => !isHeldOut(ctx.p, m.entities[id]));
   const anyOn = lightsOn + fansOn > 0 || switches.some(id => m.entities[id].on && !m.entities[id].laundry && !isHeldOut(ctx.p, m.entities[id]));
   const cols = n => (n > 2 ? 3 : 2);
     // Device tiles (item 111): Small and Small with photos make the panel's tiles short; the players follow, as with Short before.
@@ -370,7 +380,7 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
   // Airing tips (item 123): one quiet line under the status, only when the display turned them on and there's something to say.
   const tip = ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null;
   const tipLine = tip ? `<span class="rs-tip" data-tip="${tip.kind}">${icon(tip.icon)}${esc(tip.text)}</span>` : '';
-  return `<div class="sheet-h${pic ? ' rs-ph' : ''}">${pic}${pic ? '' : `<span class="iconbtn" style="background:var(--track)">${icon(roomIcon(R.name))}</span>`}<div class="rs-title"><h2>${esc(R.name)}</h2><span>${esc(status)}</span>${tipLine}</div>${reads}<span class="end" style="display:flex;gap:8px">${camBtn}${actBtn}${anyOn ? `<button class="chip rs-off" data-act="room-off" data-room="${esc(roomId)}" aria-label="Turn off the lights and fans" title="Lights and fans">${icon('power')}<span class="lbl">All off</span></button>` : ''}${closeX}</span></div>
+  return `<div class="sheet-h${pic ? ' rs-ph' : ''}">${pic}${pic ? '' : `<span class="iconbtn" style="background:var(--track)">${icon(roomIcon(R.name))}</span>`}<div class="rs-title"><h2>${esc(R.name)}</h2><span>${esc(status)}</span>${tipLine}</div>${reads}<span class="end" style="display:flex;gap:8px">${camBtn}${actBtn}${anyOn ? `<button class="chip rs-off" data-act="room-off" data-room="${esc(roomId)}" aria-label="Turn off the lights and fans" title="Lights and fans">${icon('power')}<span class="lbl">All off</span></button>` : hasOff ? `<span class="chip rs-off rs-keep" aria-hidden="true">${icon('power')}<span class="lbl">All off</span></span>` : ''}${closeX}</span></div>
     <div class="room-panel" data-tiles="${short ? 'short' : 'large'}">
       ${lights.length ? group('Lights', real.length ? `${lightsOn} of ${real.length} on` : '', lights) : ''}
       ${fans.length ? group('Fans', fansOn ? `${fansOn} on` : 'Off', fans) : ''}
