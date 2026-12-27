@@ -7003,7 +7003,7 @@ ${TT} .tt-hd ha-icon{--mdc-icon-size:26px;flex:none}${TT} .tt-steps{display:flex
 .tt-hval{font-size:30px;font-weight:600;margin:8px 0 22px;overflow-wrap:anywhere}
 /* a scene or script: its own icon, large and faint, behind its name */
 ${TT} .tt-bgic{position:absolute!important;pointer-events:none;right:-6%;bottom:-10%;width:72%;height:auto;aspect-ratio:1;opacity:.16;color:var(--ink);display:grid;place-items:center}
-${TT}.tt-w .tt-bgic{width:42%}${TT} .tt-bgic :is(svg,ha-icon){width:100%;height:100%;--mdc-icon-size:100%}
+${TT}.tt-w .tt-bgic{width:42%}${TT}.arted .tt-plic{color:#fff;opacity:.1}${TT}.tt-l .tt-plic{width:58%;bottom:-6%}${TT} .tt-bgic :is(svg,ha-icon){width:100%;height:100%;--mdc-icon-size:100%}
 ${TT}.tt-act .tt-ic{background:var(--track)}${TT}.tt-act.on .tt-ic{background:var(--accent);color:#fff}${TT}.tt-act.on .tt-bgic{color:var(--accent);opacity:.24}
 ${TT} .tt-bulbs{position:absolute!important;right:22px;bottom:26px;display:grid;grid-template-columns:repeat(4,12px);gap:9px}
 ${TT} .tt-bulbs i{width:12px;height:12px;border-radius:6px;background:var(--track)}${TT} .tt-bulbs .on{background:rgb(var(--c));box-shadow:0 0 12px 1px rgba(var(--c),.8)}
@@ -7021,7 +7021,7 @@ ${TT} .tt-breath{background:radial-gradient(80% 70% at 50% 108%,color-mix(in srg
 /* players: a dim copy of what's playing behind the small tile */
 ${TT}.arted{background:#0a0c10!important;color:#fff;border-color:rgba(255,255,255,.12)}
 /* A playing speaker's tile: its cover enlarged and soft behind everything (paintBlurs draws it, tiny, with the shade for the words). */
-${TT}>canvas.tt-blur{position:absolute;inset:-8%;width:116%;height:116%;pointer-events:none}
+${TT}>canvas.tt-blur{position:absolute;inset:-8%;width:116%;height:116%;pointer-events:none;object-fit:cover}
 ${TT}.arted.paused>canvas.tt-blur{opacity:.5}
 ${TT}.arted :is(.tt-hd,.tt-n,.tt-two){color:#fff}${TT}.arted .tt-do{background:rgba(255,255,255,.2);color:#fff}${TT}.arted .tt-rnd.on{background:#fff;color:#141417}
 ${TT} .tt-art{width:104px;height:104px;border-radius:16px;background:var(--track) center/cover;flex:none}
@@ -14414,7 +14414,8 @@ const small = z === 's', vp = volumePlayer(ctx.m, e), vol = vp.available && !['o
 const shown = ctx.volShow?.id === id, step = ctx.volShow?.step;
 const bar = vol ? `<span class="tt-vol${shown ? ' on' : ''}" style="--vol:${vol === 'level' ? vp.volume ?? 0 : 0}" aria-hidden="true"><i></i><b>${vol === 'level' ? `${Math.round((vp.volume ?? 0) * 100)}%` : step > 0 ? 'Volume up' : step < 0 ? 'Volume down' : 'Volume'}</b></span>` : '';
 return {cls: `tt-pl${art ? ' arted' : ''}${paused ? ' paused' : ''}${vol ? ' canvol' : ''}`, style: '', label: `${name}: ${title}${play ? ', playing' : paused ? ', paused' : ''}${vol === 'level' ? `, volume ${Math.round((vp.volume ?? 0) * 100)} percent` : ''}`,
-body: `${art ? `<canvas class="tt-blur" width="${BLUR_PX}" height="${BLUR_PX}" data-blur="${esc(art)}" aria-hidden="true"></canvas>` : ''}${bar}${tlHd(e.app && /tv/i.test(e.name) ? 'tv' : /tv/i.test(e.name) ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
+body: `${art ? small ? `<canvas class="tt-blur" width="${BLUR_PX}" height="${BLUR_PX}" data-blur="${esc(art)}" aria-hidden="true"></canvas>`
+: `<span class="tt-bgic tt-plic" aria-hidden="true">${icon(/tv/i.test(e.name) ? 'tv' : 'music')}</span>` : ''}${bar}${tlHd(e.app && /tv/i.test(e.name) ? 'tv' : /tv/i.test(e.name) ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
       ${small ? `<div class="tt-row tt-bot"><div class="tt-two">${esc(title)}</div>${btn}</div>`
 : `<div class="tt-row tt-bot">${art ? `<span class="tt-art" style="background-image:url('${esc(art)}')"></span>` : ''}<div class="tt-grow"><div class="tt-n tt-clip">${esc(title)}</div><div class="tt-s tt-clip">${esc(play || paused ? e.artist || '' : '')}</div></div>${btn}</div>`}`};
 },

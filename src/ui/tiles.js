@@ -295,10 +295,13 @@ export const TILE_VIEWS = {
     const btn = play || paused ? `<button class="tt-rnd on" data-act="media" data-cmd="toggle" data-id="${esc(id)}" aria-label="${play ? 'Pause' : 'Play'} ${esc(name)}">${icon(play ? 'pause' : 'play')}</button>` : '';
     const small = z === 's', vp = volumePlayer(ctx.m, e), vol = vp.available && !['off', 'standby'].includes(vp.state) ? volumeControl(vp).kind : null;
     // A slide turns the volume (_volSlide): the bar fills like a light's while it moves, then fades. Behind it, the cover, large and soft.
+    // GitHub #53: only Small has the cover behind it (it shows no thumbnail); Wide and Large show the cover as a thumbnail, so behind them a
+    // faint music note (a TV's screen for a TV) instead of the same picture stretched across the tile.
     const shown = ctx.volShow?.id === id, step = ctx.volShow?.step;
     const bar = vol ? `<span class="tt-vol${shown ? ' on' : ''}" style="--vol:${vol === 'level' ? vp.volume ?? 0 : 0}" aria-hidden="true"><i></i><b>${vol === 'level' ? `${Math.round((vp.volume ?? 0) * 100)}%` : step > 0 ? 'Volume up' : step < 0 ? 'Volume down' : 'Volume'}</b></span>` : '';
     return {cls: `tt-pl${art ? ' arted' : ''}${paused ? ' paused' : ''}${vol ? ' canvol' : ''}`, style: '', label: `${name}: ${title}${play ? ', playing' : paused ? ', paused' : ''}${vol === 'level' ? `, volume ${Math.round((vp.volume ?? 0) * 100)} percent` : ''}`,
-      body: `${art ? `<canvas class="tt-blur" width="${BLUR_PX}" height="${BLUR_PX}" data-blur="${esc(art)}" aria-hidden="true"></canvas>` : ''}${bar}${tlHd(e.app && /tv/i.test(e.name) ? 'tv' : /tv/i.test(e.name) ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
+      body: `${art ? small ? `<canvas class="tt-blur" width="${BLUR_PX}" height="${BLUR_PX}" data-blur="${esc(art)}" aria-hidden="true"></canvas>`
+        : `<span class="tt-bgic tt-plic" aria-hidden="true">${icon(/tv/i.test(e.name) ? 'tv' : 'music')}</span>` : ''}${bar}${tlHd(e.app && /tv/i.test(e.name) ? 'tv' : /tv/i.test(e.name) ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
       ${small ? `<div class="tt-row tt-bot"><div class="tt-two">${esc(title)}</div>${btn}</div>`
         : `<div class="tt-row tt-bot">${art ? `<span class="tt-art" style="background-image:url('${esc(art)}')"></span>` : ''}<div class="tt-grow"><div class="tt-n tt-clip">${esc(title)}</div><div class="tt-s tt-clip">${esc(play || paused ? e.artist || '' : '')}</div></div>${btn}</div>`}`};
   },
