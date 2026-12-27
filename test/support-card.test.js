@@ -7,5 +7,8 @@ test('About ends with a Support card linking Ko-fi and Patreon in a new tab', ()
   assert.equal(KOFI_URL, 'https://ko-fi.com/powergeektech');
   assert.equal(PATREON_URL, 'https://www.patreon.com/c/powergeektech');
   for (const url of [KOFI_URL, PATREON_URL]) assert.match(h, new RegExp(`href="${url}" target="_blank" rel="noopener"`));
-  assert.match(githubCard(), /github-card/);
+  const gh = githubCard();
+  assert.match(gh, /Power Geek Tech on GitHub[\s\S]*PG Dash on GitHub/);
+  assert.ok(gh.indexOf('Open on GitHub') < gh.indexOf('Report a bug') && gh.indexOf('Report a bug') < gh.indexOf('Other Apps'), 'three buttons, in order');
+  assert.match(gh, /href="https:\/\/github\.com\/power-geek-tech" target="_blank" rel="noopener"[^>]*>.*Other Apps/);
 });

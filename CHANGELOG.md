@@ -3,6 +3,7 @@
 ## Next (unreleased)
 
 - **Support PG Dash** at the very bottom of Settings → About: a short thank-you, with links to Ko-fi and Patreon for anyone who'd like to help keep PG Dash going.
+- **Power Geek Tech on GitHub** in About is one tidy row of buttons: *Open on GitHub*, *Report a bug* and *Other Apps*.
 
 ## 3.10.0 (2026-12-27)
 

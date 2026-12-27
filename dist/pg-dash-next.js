@@ -16278,17 +16278,17 @@ return `<section class="card about" data-key="ha-card">
       </section>`;
 }
 const REPO_URL = ISSUES_URL.replace(/\/issues$/, '');
+const ORG_URL = REPO_URL.replace(/\/[^/]+$/, '');
 const githubCard = () => `<section class="card" data-key="github-card">
-        <div class="card-h"><h3>PG Dash on GitHub</h3></div>
-        <div class="set-row inline"><div><b>The PG Dash repository</b><span>The code, the changelog and the guides</span></div><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a></div>
-        <div class="set-row inline"><div><b>Found a bug? Let us know</b><span>Tell us what happened on GitHub, with a screenshot of Support information above if you can</span></div><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a></div>
+        <div class="card-h"><h3>Power Geek Tech on GitHub</h3></div>
+        <div class="set-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div></div>
+        <div class="set-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}Other Apps</a></div>
       </section>`;
 const KOFI_URL = 'https://ko-fi.com/powergeektech', PATREON_URL = 'https://www.patreon.com/c/powergeektech';
 const supportCard = () => `<section class="card" data-key="support-card">
         <div class="card-h"><h3>Support PG Dash</h3></div>
         <p class="set-note">PG Dash is free, and it\u2019ll stay that way. If it has earned a spot on your wall and you\u2019d like to help keep new features coming, a coffee on Ko-fi or a Patreon membership goes a long way. Either way, thanks for using it.</p>
-        <div class="set-row inline"><div><b>Ko-fi</b><span>A one-off thank-you, any amount</span></div><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a></div>
-        <div class="set-row inline"><div><b>Patreon</b><span>A monthly membership, for ongoing support</span></div><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
+        <div class="set-links"><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
       </section>`;
 const setCard = (title, body, {sub = '', key = '', end = ''} = {}) => `<section class="card"${key ? ` data-key="${key}"` : ''}>
         ${title ? `<div class="card-h"><h3>${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ''}${end ? `<span class="end">${end}</span>` : ''}</div>` : ''}
