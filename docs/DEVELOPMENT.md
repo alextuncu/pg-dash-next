@@ -142,5 +142,10 @@ The demo's `connection.liveSubscriptions()` counts open subscriptions, and `conn
 1. Update `version` in `package.json` and add the release to `CHANGELOG.md`.
 2. `npm test && npm run build`, then commit, including `dist/pg-dash-next.js`.
 3. Tag `vX.Y.Z` and publish a GitHub release with `dist/pg-dash-next.js` attached. The Home Assistant Marketplace offers it as an update; for people who added PG Dash from a link, that can take up to 48 hours.
+4. **End every GitHub release with a thank-you** (a standing rule, set 2026-12-27):
+   - Thank everyone who has tried PG Dash, and ask those who are enjoying it to consider supporting it on [Ko-fi](https://ko-fi.com/powergeektech) or [Patreon](https://www.patreon.com/c/powergeektech). An invitation, never a plea: no guilt, no urgency.
+   - Give a shout-out by GitHub username to everyone whose bug reports went into the release, and say what each one helped fix (for example: *thanks @name for #38, which is why times now follow Home Assistant's time zone*). Find them from the issues the CHANGELOG entry links.
+   - Write it fresh each time, in a genuine, human voice. Read the last few releases' thank-yous first (`gh release list`, `gh release view vX.Y.Z`) and don't reuse their openings, phrasing or structure; no stock template. It should never read as if a bot wrote it.
+   - Show the message for approval with the rest of the release notes before publishing.
 
 `hacs.json` and the `hacs/action` check in CI keep their names: the Marketplace [requires that file](https://contributors.home-assistant.io/marketplace/reference/hacs-json/) and Home Assistant [documents that check](https://contributors.home-assistant.io/marketplace/reference/validation/). In the README, the parts between the `ha-marketplace:exclude` comments are left out on the Marketplace's own page.

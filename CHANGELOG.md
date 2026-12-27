@@ -1,5 +1,9 @@
 # Changelog
 
+## Next (unreleased)
+
+- **Support PG Dash** at the very bottom of Settings → About: a short thank-you, with links to Ko-fi and Patreon for anyone who'd like to help keep PG Dash going.
+
 ## 3.10.0 (2026-12-27)
 
 A round of polish from living with PG Dash on real screens: a new Now playing look for the large player, a choice of icons for the Rooms page, plainer names on Home, and popups that sit still. Thank you to everyone who has tried PG Dash and said what felt off; nobody reported these on GitHub this time, but issues and ideas are always welcome there, and Settings → About now links straight to a new one.
