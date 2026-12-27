@@ -1,6 +1,6 @@
 // 3.9.2: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
 // playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138);
-// popups keep their size while Home Assistant changes things (140).
+// popups keep their size while Home Assistant changes things (140); a phone adds speakers from the Speakers & TVs hold menu (142).
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -95,4 +95,15 @@ test('140: an open popup never gets shorter from Home Assistant changes; changin
   assert.match(src, /const keep = `\$\{ctx\.layout\?\.name\}\|\$\{ctx\.arrange \|\| ''\}\|\$\{keepKey\(s\)\}`;/);
   assert.match(src, /if \(fresh \|\| keep !== this\._keepKey\) \{ this\._keepKey = keep; this\._keepH = 0; sheet\.style\.minHeight = ''; \}/);
   assert.match(src, /sheet\.style\.minHeight = mx && mx !== 'none' \? `min\(\$\{h\}px, \$\{mx\}\)`/, 'never past the popup\'s own max-height');
+});
+
+test('142: a phone\'s Speakers & TVs has no + in its title; holding it offers Add a media player', async () => {
+  const {mediaCard, homeCardSheet} = await import('../src/ui/home.js');
+  const src = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  const card = src.match(/export function mediaCard[\s\S]*?\n\}/)[0];
+  assert.match(card, /es\.length < MAX_HOME_PLAYERS && ctx\.layout\?\.name !== 'phone' \? `<button class="iconbtn sm" data-act="home-add"/, 'the + is left out on a phone only');
+  const menu = src.match(/export function homeCardSheet[\s\S]*?\n\}/)[0];
+  assert.match(menu, /ctx\.layout\?\.name === 'phone' && homePlayers\(ctx\)\.ids\.length < MAX_HOME_PLAYERS \? row\('data-act="home-add"', 'plus', 'Add a media player'/);
+  assert.match(menu, /'Choose speakers & TVs'/, 'other layouts, and a full phone, keep Choose speakers & TVs');
+  assert.equal(typeof mediaCard, 'function'); assert.equal(typeof homeCardSheet, 'function');
 });
