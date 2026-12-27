@@ -4,6 +4,76 @@
 (() => {
 'use strict';
 const PG_DASH_VERSION = '3.11.1';
+// \u2500\u2500 src/core/airvac.js
+const VAC = {pause: 4, stop: 8, home: 16, fanSpeed: 32, locate: 512, spot: 1024, start: 8192};
+const HUM_MODES = 1;
+const avNum = v => (v == null || v === '' || isNaN(Number(v)) ? null : Number(v));
+const avNames = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string' && x).slice(0, 40) : []);
+function humidifierFrom(s, a) {
+const f = a.supported_features || 0;
+return {kind: 'humidifier', on: s.state === 'on', dry: a.device_class === 'dehumidifier', action: a.action || null,
+target: avNum(a.humidity), current: avNum(a.current_humidity), min: avNum(a.min_humidity) ?? 0, max: avNum(a.max_humidity) ?? 100,
+step: avNum(a.target_humidity_step) || 1, modes: f & HUM_MODES ? avNames(a.available_modes) : [], mode: a.mode || null, tankFull: false};
+}
+function vacuumFrom(s, a) {
+return {kind: 'vacuum', activity: s.state, features: a.supported_features || 0, battery: avNum(a.battery_level),
+fanSpeed: a.fan_speed || null, fanSpeeds: avNames(a.fan_speed_list), error: a.status && s.state === 'error' ? String(a.status) : null};
+}
+function airvacExtras(item, byDevice, states) {
+const mine = byDevice.get(item.device) || [];
+if (item.kind === 'vacuum' && item.battery == null) {
+const b = mine.find(([id, s]) => id.startsWith('sensor.') && s.attributes?.device_class === 'battery' && avNum(s.state) != null);
+if (b) item.battery = avNum(b[1].state);
+}
+if (item.kind === 'humidifier') {
+const t = mine.find(([id, s]) => id.startsWith('binary_sensor.') && /tank|bucket|water.?full|full/i.test(`${id} ${s.attributes?.friendly_name || ''}`));
+item.tankFull = t?.[1].state === 'on';
+}
+return item;
+}
+const airvacBusy = e => (e.kind === 'humidifier' ? !!e.on : ['cleaning', 'returning'].includes(e.activity));
+const VAC_WORDS = {cleaning: 'Cleaning', docked: 'Docked', idle: 'Idle', paused: 'Paused', returning: 'Returning', error: 'Needs attention'};
+const avCap = t => String(t || '').replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+function airvacStatus(e) {
+if (!e.available) return 'Offline';
+if (e.kind === 'humidifier') {
+if (e.tankFull) return 'Tank full';
+if (!e.on) return 'Off';
+const doing = e.action === 'drying' ? 'Drying' : e.action === 'humidifying' ? 'Humidifying' : e.action === 'idle' ? 'Idle' : e.dry ? 'Drying' : 'On';
+return [doing, e.current != null ? `${Math.round(e.current)}% now` : e.target != null ? `to ${Math.round(e.target)}%` : ''].filter(Boolean).join(' \u00b7 ');
+}
+return [VAC_WORDS[e.activity] || avCap(e.activity), e.battery != null ? `${Math.round(e.battery)}%` : ''].filter(Boolean).join(' \u00b7 ');
+}
+function airvacRoomText(list) {
+const out = list.filter(e => e.kind === 'vacuum' && e.available && airvacBusy(e));
+return out.length === 1 ? `${out[0].activity === 'returning' ? 'Vacuum returning' : 'Vacuum cleaning'}` : out.length ? `${out.length} vacuums cleaning` : '';
+}
+const avCall = (domain, service, data) => ({domain, service, data});
+function humidifierCalls(e, what, v) {
+const id = {entity_id: e.id};
+if (what === 'on' || what === 'off') return [avCall('humidifier', `turn_${what}`, id)];
+if (what === 'target') {
+const n = Math.min(e.max, Math.max(e.min, Math.round(Number(v) / e.step) * e.step));
+return isNaN(n) ? [] : [avCall('humidifier', 'set_humidity', {...id, humidity: n})];
+}
+if (what === 'mode' && e.modes.includes(v)) return [avCall('humidifier', 'set_mode', {...id, mode: v})];
+return [];
+}
+function vacuumButtons(e) {
+const has = bit => (e.features & bit) === bit, out = [];
+const busy = e.activity === 'cleaning';
+if (!busy && has(VAC.start)) out.push(['start', e.activity === 'paused' ? 'Resume' : 'Start', 'play']);
+if (busy && has(VAC.pause)) out.push(['pause', 'Pause', 'pause']);
+else if (busy && has(VAC.stop)) out.push(['stop', 'Stop', 'stop']);
+if (e.activity !== 'docked' && e.activity !== 'returning' && has(VAC.home)) out.push(['return_to_base', 'Dock', 'home']);
+if (has(VAC.locate)) out.push(['locate', 'Locate', 'bell']);
+return out;
+}
+function vacuumCalls(e, what, v) {
+const id = {entity_id: e.id};
+if (what === 'fan' && e.fanSpeeds.includes(v)) return [avCall('vacuum', 'set_fan_speed', {...id, fan_speed: v})];
+return vacuumButtons(e).some(([w]) => w === what) ? [avCall('vacuum', what, id)] : [];
+}
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -1296,12 +1366,12 @@ for (const a of ha.areas || []) rooms[a.area_id] = {
 id: a.area_id, name: a.name, floor: a.floor_id || null, icon: a.icon || null,
 picture: typeof a.picture === 'string' && a.picture ? a.picture : null,
 names: [...new Set([a.name, idToName(a.area_id), ...(a.aliases || [])])],
-lights: [], fans: [], media: [], climate: [], covers: [], switches: [], readings: [], motion: [], locks: [], cameras: [], scenes: [], alarms: [], temperature: null, humidity: null, sources: {temperature: [], humidity: []}, offline: {temperature: [], humidity: []}, aside: {temperature: [], humidity: []}, picked: {}, air: [],
+lights: [], fans: [], media: [], climate: [], covers: [], switches: [], appliances: [], readings: [], motion: [], locks: [], cameras: [], scenes: [], alarms: [], temperature: null, humidity: null, sources: {temperature: [], humidity: []}, offline: {temperature: [], humidity: []}, aside: {temperature: [], humidity: []}, picked: {}, air: [],
 };
 const entities = {}, shortcuts = [], deviceButtons = [], media = [], groups = [], mediaAll = [];
 const people = [], weather = [], calendars = [], readings = {}, sensors = {};
 const climates = [], cameras = [], openings = [], safety = [], alarmPanels = [], todos = [];
-const fans = [], presetSelects = [], switches = [], contacts = [], extra = {}, motion = {};
+const airvacs = [], fans = [], presetSelects = [], switches = [], contacts = [], extra = {}, motion = {};
 const kiosks = kioskDevices(ha.states || {}, registry), mains = mainDevices(ha.states || {}, registry);
 for (const [id, s] of Object.entries(ha.states || {})) {
 const reg = registry.get(id) || {};
@@ -1386,6 +1456,10 @@ const own = !kiosk && !mains.has(reg.device_id) && !SETUP_SWITCH.test(`${a.frien
 item = {...base, kind: 'switch', on: s.state === 'on', deviceClass: a.device_class || null, icon: a.icon || null, own, group: 'Switches'};
 switches.push(id);
 if (room && (own || byHand)) room.switches.push(id);
+} else if (domain === 'humidifier' || domain === 'vacuum') {
+item = {...base, ...(domain === 'vacuum' ? vacuumFrom(s, a) : humidifierFrom(s, a)), icon: a.icon || null};
+airvacs.push(item);
+room?.appliances.push(id);
 } else if (domain === 'camera') {
 if (/_screenshot$|_screen$|_map$/.test(id)) continue;
 item = {...base, kind: 'camera', picture: a.entity_picture || null, lowRes: /low_res|_low$|_low_/.test(id), aliased: !!aliases[id]};
@@ -1466,6 +1540,11 @@ item = {...base, kind: 'action', group: deviceButton ? 'Device buttons' : SHORTC
 (deviceButton ? deviceButtons : shortcuts).push(id);
 }
 if (item) entities[id] = item;
+}
+if (airvacs.length) {
+const want = new Set(airvacs.map(x => x.device).filter(Boolean)), byDevice = new Map();
+for (const [id, s] of Object.entries(ha.states || {})) { const d = registry.get(id)?.device_id; if (want.has(d)) (byDevice.get(d) || byDevice.set(d, []).get(d)).push([id, s]); }
+for (const x of airvacs) airvacExtras(x, byDevice, ha.states);
 }
 for (const [key, vals] of Object.entries(readings)) {
 const [roomId, kind] = key.split('|'), sorted = vals.sort((x, y) => x[0] - y[0]);
@@ -6202,6 +6281,7 @@ chev:'<path d="m9 6 6 6-6 6"/>', up:'<path d="m6 15 6-6 6 6"/>', down:'<path d="
 cloud:'<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18H7Z"/>',
 cloudsun:'<path d="M12 2.5v1.5M5.6 5.1l1 1M3 11.5h1.5M18.4 5.1l-1 1"/><path d="M8.3 10a4 4 0 0 1 7.4-1.6"/><path d="M8.5 21a3.5 3.5 0 0 1-.4-7 4.7 4.7 0 0 1 9 1.2A3 3 0 0 1 16.8 21H8.5Z"/>',
 rain:'<path d="M7 15a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 15H7Z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+vacuum:'<circle cx="12" cy="12" r="8.5"/><path d="M7.5 9.2h9"/><circle cx="12" cy="14.2" r="2.2"/>',
 droplet:'<path d="M12 3s6 6.3 6 11a6 6 0 0 1-12 0c0-4.7 6-11 6-11Z"/>',
 alert:'<path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4M12 17.2v.1"/>',
 check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -6289,6 +6369,8 @@ const GUESSES = [
 function guessIcon(e) {
 if (e.kind === 'cover') return e.access ? 'garage' : 'blinds';
 if (e.kind === 'switch' && e.deviceClass === 'outlet') return 'plug';
+if (e.kind === 'vacuum') return 'vacuum';
+if (e.kind === 'humidifier') return 'droplet';
 if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people'}[e.deviceClass] || 'gauge';
 const text = `${e.name || ''} ${e.id || ''}`;
 for (const [re, ic] of GUESSES) if (re.test(text)) return ic;
@@ -9267,6 +9349,11 @@ const pic = devPic(ph, e.on);
 return `<button class="tile sw onoff ${!e.available ? 'unavail' : e.on ? 'on' : ''}${pic.cls}${b.cls}" ${tileAttrs(e, b)} style="--v:${e.on ? 1 : 0}">${b.badge}${pic.bg}<span class="fill"></span>
     <span class="top"><span class="ic">${entityIcon(e)}${pic.ic}</span><span class="pct"></span></span><span><b>${esc(e.name)}</b><small>${!e.available ? 'Offline' : e.on ? 'On' : 'Off'}</small></span></button>`;
 }
+function airvacTile(e, b = NO_BITS, ph = null) {
+const busy = e.available && airvacBusy(e), pic = devPic(ph, busy), text = airvacStatus(e), warn = e.tankFull || e.activity === 'error';
+return `<button class="tile sw onoff apl ${!e.available ? 'unavail' : busy ? 'on' : ''}${warn ? ' apl-warn' : ''}${pic.cls}${b.cls}" ${tileAttrs(e, b)} aria-label="${esc(`${e.name}: ${text}`)}" style="--v:${busy ? 1 : 0}">${b.badge}${pic.bg}<span class="fill"></span>
+    <span class="top"><span class="ic">${entityIcon(e)}${pic.ic}</span><span class="pct num">${e.kind === 'humidifier' && e.on && e.target != null ? `${Math.round(e.target)}%` : ''}</span></span><span><b>${esc(e.name)}</b><small>${esc(text)}</small></span></button>`;
+}
 function laundryTile(e, a, b = NO_BITS, use24 = false, now = new Date()) {
 const busy = a.phase === 'running' || a.phase === 'paused', off = !a.phase;
 const text = laundryRoomText(a, t => { const d = new Date(t); return `${zDayKey(d) === zDayKey(now) ? '' : `${usDate(d, {weekday: 'short'})} `}${timeText(d, use24)}`; });
@@ -9319,7 +9406,8 @@ const fans = R.fans.map(id => m.entities[id]).filter(Boolean);
 const byHand = id => Object.hasOwn(p.placed || {}, id), byName = (a, b) => m.entities[a].name.localeCompare(m.entities[b].name);
 const covers = (R.covers || []).filter(id => byHand(id) || !m.entities[id].access).sort(byName);
 const switches = (R.switches || []).filter(id => all || byHand(id) || m.entities[id].laundry).sort(byName);
-return arranged(p, `room:${roomId}`, [...lights, ...fans].map(e => e.id).concat(covers, switches));
+const appl = (R.appliances || []).filter(id => m.entities[id] && (all || byHand(id))).sort(byName);
+return arranged(p, `room:${roomId}`, [...lights, ...fans].map(e => e.id).concat(covers, switches, appl));
 }
 function deviceTiles(ctx) {
 const size = deviceTileSize(ctx.p, ctx.layout?.name), round = size === 'smallphoto', withPic = round || size === 'photo';
@@ -9332,7 +9420,7 @@ return (only || roomDeviceIds(ctx, roomId)).map(id => {
 const e0 = ctx.m.entities[id], e = anyRoom ? {...e0, name: e0.fullName || e0.name} : e0, b = itemBits(ctx, sec, id);
 const wash = e.laundry && ctx.m.laundry?.find(a => a.id === e.laundry);
 if (wash) return laundryTile(e, wash, b, ctx.use24, ctx.now || new Date());
-return (({fan: fanTile, switch: switchTile, cover: coverTile, lock: lockTile, opening: openingTile})[e.kind] || lightTile)(e, b, photo(id));
+return (({fan: fanTile, switch: switchTile, cover: coverTile, lock: lockTile, opening: openingTile, humidifier: airvacTile, vacuum: airvacTile})[e.kind] || lightTile)(e, b, photo(id));
 });
 }
 function sceneChips(ctx, roomId) {
@@ -9820,6 +9908,7 @@ fansOn: shown.filter(e => e.kind === 'fan' && e.on).length, switchesOn: switches
 things: lights.length + shown.filter(e => e.kind === 'fan').length + switches.length,
 doorsOpen: doors.length, doorOut: doors.some(e => e.where === 'outside'), windowsOpen: opened.filter(e => e.where === 'window').length, garageOpen: garages.length,
 playing: roomPlayersOn(ctx.p, m, R.id).some(e => e.state === 'playing'),
+vacuum: airvacRoomText(shown),
 washing: roomLaundry(m, R).filter(a => a.phase === 'running'),
 tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null,
 color: (p.roomsColor || []).includes(R.id)};
@@ -9835,7 +9924,7 @@ c.garageOpen ? ['bad', 'garage', c.garageOpen, c.garageOpen === 1 ? 'Garage open
 const first = [...open, ...(c.tip ? [{tone: 'tip', ic: c.tip.icon, text: c.tip.short}] : [])];
 const lights = c.on ? {ic: 'bulb', n: c.on, text: `${several(c.on, 'light')} on`} : null;
 const rest = [c.fansOn ? {ic: 'fan', n: c.fansOn, text: `${several(c.fansOn, 'fan')} on`} : null, c.switchesOn ? {ic: 'plug', n: c.switchesOn, text: `${several(c.switchesOn, 'switch', 'switches')} on`} : null,
-c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.washing?.length ? {ic: c.washing[0].kind, n: c.washing.length > 1 ? c.washing.length : 0, text: washingText(c.washing)} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
+c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.washing?.length ? {ic: c.washing[0].kind, n: c.washing.length > 1 ? c.washing.length : 0, text: washingText(c.washing)} : null, c.vacuum ? {ic: 'vacuum', text: c.vacuum} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
 let parts = [...first, ...[lights, ...rest].filter(Boolean)];
 if (icons) return parts;
 if (parts.length > 3) {
@@ -9902,7 +9991,7 @@ vacuum: ['Vacuum', 2], lawn_mower: ['Lawn mower', 2], humidifier: ['Humidifier',
 text: ['Text', 6], input_text: ['Text', 6], input_datetime: ['Date or time', 6], automation: ['Automation', 6], update: ['Update', 7], device_tracker: ['Tracker', 7], event: ['Event', 7], timer: ['Timer', 6], counter: ['Counter', 6]};
 const kindName = domain => KIND_INFO[domain]?.[0] || String(domain).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
 const READING_KINDS = new Set(['sensor', 'binary_sensor', 'number', 'input_number']);
-const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'scene', ...READING_KINDS]);
+const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'scene', 'humidifier', 'vacuum', ...READING_KINDS]);
 const SHORTCUTTABLE = new Set(['light', 'fan', 'switch', 'scene', 'script', 'input_boolean', 'button', 'input_button']);
 const SUPPORTED = new Set([...PLACEABLE, ...SHORTCUTTABLE, 'lock', 'climate', 'media_player', 'camera', 'alarm_control_panel', 'weather', 'person', 'calendar', 'todo']);
 function fallbackFor(domain) {
@@ -9975,7 +10064,7 @@ if (domain === 'alarm_control_panel') return p.alarmPanel === id ? page('securit
 if (domain === 'todo') return listed('todos', 'tasks', 'Family');
 if (PLACEABLE.has(domain)) {
 const sec = domain === 'scene' ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
-const inRoom = R && (R.lights.includes(id) || R.fans.includes(id) || R.switches.includes(id) || R.scenes.includes(id) || (R.covers.includes(id) && (byHand || !e.access)));
+const inRoom = R && (R.lights.includes(id) || R.fans.includes(id) || R.switches.includes(id) || (R.appliances || []).includes(id) || R.scenes.includes(id) || (R.covers.includes(id) && (byHand || !e.access)));
 if (short && !inRoom) return on('Shortcut on Home');
 if (!R) return add('No room', 'It isn\u2019t in a room in Home Assistant, so no page shows it. Choose a room for it on this display.', 'place');
 if (!inRoom) return add('Left out', `${e.device && !e.own ? 'It looks like an option of another device rather than something to switch on and off.' : 'PG Dash left it out.'} You can add it to a room.`, 'place');
@@ -10341,6 +10430,7 @@ if (!R) return '';
 const sec = `room:${roomId}`, ids = roomDeviceIds(ctx, roomId, true);
 const lights = ids.filter(id => m.entities[id].kind === 'light'), fans = ids.filter(id => m.entities[id].kind === 'fan');
 const allSwitches = ids.filter(id => m.entities[id].kind === 'switch'), washSw = allSwitches.filter(id => m.entities[id].laundry), switches = allSwitches.filter(id => !m.entities[id].laundry), covers = ids.filter(id => m.entities[id].kind === 'cover');
+const appl = ids.filter(id => ['humidifier', 'vacuum'].includes(m.entities[id].kind)), applOn = appl.filter(id => m.entities[id].available && airvacBusy(m.entities[id])).length;
 const locks = ids.filter(id => m.entities[id].kind === 'lock'), doors = ids.filter(id => m.entities[id].kind === 'opening');
 const switchesOn = switches.filter(id => m.entities[id].on).length, coversOpen = covers.filter(id => ['open', 'opening'].includes(m.entities[id].state)).length;
 const wash = R.space ? [] : roomLaundry(m, {...R, id: roomId}, ids), washSensors = new Set(wash.flatMap(a => a.sensors || []));
@@ -10362,9 +10452,9 @@ return `<div class="rs-group" data-key="rs-${title}"><div class="sect-t">${title
     ${shown.length ? `<div class="tiles${dts}" ${sectionAttr(sec)} style="grid-template-columns:repeat(${cols(list.length)},1fr)">${roomTiles(ctx, roomId, shown).join('')}</div>` : ''}
     ${fold ? `<button class="chip ghost more-off" data-act="room-offline" aria-expanded="${showOffline}">${icon(showOffline ? 'minus' : 'plus')}${showOffline ? 'Hide' : 'Show'} ${off.length} offline</button>` : ''}</div>`;
 };
-const own = R.space ? R.items.length : R.lights.length + R.fans.length + (R.switches || []).length + (R.covers || []).filter(id => !m.entities[id].access).length;
+const own = R.space ? R.items.length : R.lights.length + R.fans.length + (R.switches || []).length + (R.appliances || []).length + (R.covers || []).filter(id => !m.entities[id].access).length;
 const nothing = !ids.length && !lines.length && !wash.length ? `<div class="empty">${own ? 'Everything here is hidden on this display.' : R.space ? 'Nothing added yet. Hold the card on Home and choose Add devices.' : 'No lights, fans, switches or shades in this room.'}</div>` : '';
-const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : '', washing.length ? washingText(washing) : ''].filter(Boolean).join(' \u00b7 ') || 'Everything is off';
+const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : '', washing.length ? washingText(washing) : '', airvacRoomText(appl.map(id => m.entities[id]))].filter(Boolean).join(' \u00b7 ') || 'Everything is off';
 const rd = (kind, v, text, cls) => `<button class="${cls}" data-act="sensor-history" data-room="${esc(roomId)}" data-kind="${kind}" aria-label="${kind === 'humidity' ? 'Humidity' : 'Temperature'} ${esc(v)}: show history">${esc(text)}</button>`;
 const tv = `${Math.round(R.temperature)}\u00b0`, hv = `${Math.round(R.humidity)}%`;
 const reads = R.temperature != null || R.humidity != null ? `<div class="rs-read">${R.temperature != null ? rd('temperature', tv, tv, 'rs-t num') : ''}${R.humidity != null ? rd('humidity', hv, `${hv} humidity`, 'rs-h') : ''}</div>` : '';
@@ -10384,6 +10474,7 @@ return `<div class="sheet-h${pic ? ' rs-ph' : ''}">${pic}${pic ? '' : `<span cla
       ${fans.length ? group('Fans', fansOn ? `${fansOn} on` : 'Off', fans) : ''}
       ${wash.length || washSw.length ? `<div class="rs-group" data-key="rs-laundry"><div class="sect-t">Laundry<span class="n">${esc((n => (n ? `${n} running` : 'Not running'))(wash.filter(a => a.phase === 'running').length + washSw.filter(id => m.laundry?.find(a => a.id === m.entities[id].laundry)?.phase === 'running').length))}</span></div><div class="tiles${dts}" ${washSw.length ? sectionAttr(sec) : ''} style="grid-template-columns:repeat(${cols(wash.length + washSw.length)},1fr)">${roomTiles(ctx, roomId, washSw).join('')}${wash.map(a => laundryRoomTile(a, ctx.use24, ctx.now)).join('')}</div></div>` : ''}
       ${switches.length ? group('Switches', switchesOn ? `${switchesOn} on` : 'Off', switches) : ''}
+      ${appl.length ? group('Appliances', applOn ? `${applOn} running` : 'Not running', appl) : ''}
       ${covers.length ? group('Shades & covers', coversOpen ? `${coversOpen} open` : 'Closed', covers) : ''}
       ${locks.length ? group('Locks', (n => (n ? `${n} unlocked` : 'Locked'))(locks.filter(id => m.entities[id].locked !== true).length), locks) : ''}
       ${doors.length ? group('Doors & windows', (n => (n ? `${n} open` : 'Closed'))(doors.filter(id => m.entities[id].open || !m.entities[id].available).length), doors) : ''}
@@ -10394,6 +10485,29 @@ return `<div class="sheet-h${pic ? ' rs-ph' : ''}">${pic}${pic ? '' : `<span cla
         ${players.length > ROOM_PLAYERS + 1 ? `<button class="chip ghost more-off" data-act="room-players" aria-expanded="${showPlayers}">${icon(showPlayers ? 'minus' : 'plus')}${showPlayers ? 'Show fewer' : `Show ${players.length - few.length} more`}</button>` : ''}</div>` : ''}
       ${actRow}
     </div>`;
+}
+function airvacSheet(ctx, id) {
+const e = ctx.m.entities[id];
+if (!e) return '';
+const R = ctx.m.rooms[e.room], text = airvacStatus(e), busy = e.available && airvacBusy(e);
+const head = `<div class="sheet-h"><span class="iconbtn" style="background:${busy ? 'color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)' : 'var(--track)'}">${entityIcon(e)}</span><div><h2>${esc(e.name)}</h2><span>${esc([text, R?.name].filter(Boolean).join(' \u00b7 '))}</span></div><span class="end">${closeX}</span></div>`;
+if (!e.available) return `${head}<div class="empty">Home Assistant can\u2019t reach it right now.</div>`;
+const chips = (what, list, now) => `<div class="chips av-chips">${list.map(v => `<button class="chip${v === now ? ' accent' : ''}" data-act="airvac-set" data-id="${esc(id)}" data-what="${what}" data-v="${esc(v)}" aria-pressed="${v === now}">${esc(String(v).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()))}</button>`).join('')}</div>`;
+if (e.kind === 'humidifier') {
+const t = e.target, step = (dir, ic, label) => `<button class="iconbtn" data-act="airvac-set" data-id="${esc(id)}" data-what="target" data-v="${t == null ? '' : t + dir * e.step}" aria-label="${label}"${t == null || (dir < 0 ? t <= e.min : t >= e.max) ? ' disabled' : ''}>${icon(ic)}</button>`;
+return `${head}
+    ${e.tankFull ? `<p class="av-note">${icon('alert')}The water tank is full: empty it to keep ${e.dry ? 'drying' : 'running'}.</p>` : ''}
+    <div class="av-read"><div><small>Now</small><b class="num">${e.current != null ? `${Math.round(e.current)}%` : '\u2013'}</b></div>
+      <div class="av-target"><small>${e.dry ? 'Dry to' : 'Target'}</small><span class="av-step">${step(-1, 'minus', 'Lower the target')}<b class="num">${t != null ? `${Math.round(t)}%` : '\u2013'}</b>${step(1, 'plus', 'Raise the target')}</span></div></div>
+    ${e.modes.length ? `<div class="sect-t">Mode</div>${chips('mode', e.modes, e.mode)}` : ''}
+    <div class="sheet-actions"><button class="btn${e.on ? '' : ' primary'}" data-act="airvac-set" data-id="${esc(id)}" data-what="${e.on ? 'off' : 'on'}">${icon('power')}${e.on ? 'Turn off' : 'Turn on'}</button></div>`;
+}
+const btns = vacuumButtons(e);
+return `${head}
+    ${e.error ? `<p class="av-note">${icon('alert')}${esc(e.error)}</p>` : ''}
+    ${e.battery != null ? `<div class="av-batt"><span class="av-bar"><i style="width:${Math.max(0, Math.min(100, e.battery))}%"></i></span><b class="num">${Math.round(e.battery)}%</b></div>` : ''}
+    ${e.fanSpeeds.length && (e.features & VAC.fanSpeed) ? `<div class="sect-t">Suction</div>${chips('fan', e.fanSpeeds, e.fanSpeed)}` : ''}
+    ${btns.length ? `<div class="sheet-actions av-acts">${btns.map(([w, label, ic], i) => `<button class="btn${i === 0 ? ' primary' : ''}" data-act="airvac-set" data-id="${esc(id)}" data-what="${w}">${icon(ic)}${label}</button>`).join('')}</div>` : '<div class="empty">This vacuum takes no commands from Home Assistant.</div>'}`;
 }
 function confirmSheet({title, detail, ok, ic = 'alert'}) {
 return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon(ic)}</span><div><h2>${esc(title)}</h2><span>${esc(detail || '')}</span></div><span class="end">${closeX}</span></div>
@@ -12735,6 +12849,13 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 /* rows size to their content: never squeeze a 2-line shortcut or a tile's status line */
 .sc-card .shortcuts{grid-auto-rows:max-content}
 .ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:8px 2px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;text-align:left;cursor:pointer;flex:none}
+.av-read{display:flex;gap:16px;align-items:stretch;margin-top:16px}.av-read>div{flex:1;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--r-lg,18px);background:var(--track)}
+.av-read small{color:var(--ink2);font-size:13px}.av-read b{font-size:34px;font-weight:700;line-height:1.1}
+.av-step{display:flex;align-items:center;justify-content:space-between;gap:10px}.av-step .iconbtn[disabled]{opacity:.35}
+.av-note{display:flex;gap:8px;align-items:center;margin:14px 0 0;color:var(--warn)}.av-note svg{width:18px;height:18px;flex:none}
+.av-batt{display:flex;align-items:center;gap:12px;margin-top:16px}.av-bar{flex:1;height:10px;border-radius:5px;background:var(--track);overflow:hidden}.av-bar i{display:block;height:100%;background:var(--good)}
+.av-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.av-acts{flex-wrap:wrap}
+.tile.apl-warn small{color:var(--warn)}
 .ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */
@@ -14059,6 +14180,7 @@ items: ({m}) => ents(m, ofKind('helper')).map(e => runItem(m, `${HELPER_WORDS[e.
 {id: 'alarm', name: 'Alarm', icon: 'shield', sizes: 'sw', kind: 'Doors & security', open: 'tiles-open', menu: 'item', match: id => id.startsWith('alarm_control_panel.'), items: ({m}) => ents(m, ofKind('alarm')).map(thing(m))},
 {id: 'car', name: 'Car', icon: 'car', sizes: 'swl', kind: 'Vehicles', open: 'tiles-open', menu: 'car-menu', match: id => id.startsWith('car.'), available: ({p}) => hasService(p, 'vehicles'), items: ({m}) => (m.cars || []).map(c => ({id: `car.${c.id}`, name: c.name, sub: [c.make, c.model].filter(Boolean).join(' ')}))},
 {id: 'appliance', name: 'Washer, dryer or dishwasher', icon: 'washer', sizes: 'sw', kind: 'Appliances & plugs', open: 'tiles-open', menu: 'tile-card', match: id => id.startsWith('wash.'), items: ({m}) => (m.laundry || []).map(a => ({id: `wash.${a.id}`, name: a.name, sub: a.label}))},
+{id: 'airvac', name: 'Humidifier or vacuum', icon: 'droplet', sizes: 's', kind: 'Appliances & plugs', open: 'airvac', menu: 'item', match: (id, m) => ['humidifier', 'vacuum'].includes(m?.entities[id]?.kind), items: ({m}) => ents(m, e => e.kind === 'humidifier' || e.kind === 'vacuum').map(thing(m))},
 {id: 'switch', name: 'Switch or plug', icon: 'plug', sizes: 's', kind: 'Appliances & plugs', open: 'toggle', menu: 'item', match: (id, m) => m?.entities[id]?.kind === 'switch', items: ({m}) => ents(m, ofKind('switch')).map(thing(m))},
 {id: 'room', name: 'Room', icon: 'sofa', sizes: (id, ctx) => (id === homeRoomCard(ctx) ? 'wl' : 'sw'), kind: 'Rooms', open: 'open-room', menu: 'item', match: id => id.startsWith('area.') || id.startsWith('pg~'),
 items: ctx => { const s = homeSpace(ctx); return [...(s ? [{id: spaceKey(s), name: roomOf(ctx, spaceKey(s)).name, sub: 'Custom Home room'}] : []), ...Object.values(ctx.m.rooms).sort((a, b) => a.name.localeCompare(b.name)).map(r => ({id: `area.${r.id}`, name: r.name, sub: r.id === ctx.p.room ? 'Home room' : ''}))]; }},
@@ -14519,6 +14641,12 @@ body: `${ev && charging ? tlBg(ctx, 'tt-charge', `--p:${lvl || 0}%`, '<b></b>') 
       <div>${z === 'l' ? `<div class="tt-bar"><i style="--p:${lvl || 0}%;${ev ? 'background:var(--good)' : low ? 'background:var(--bad)' : ''}"></i></div>` : ''}
         <div class="tt-n num">${lvl != null ? `${lvl}%` : '\u2013'}${rng ? ` <small>${esc(rng.text)} ${esc(rng.unit)}</small>` : ''}</div>
         <div class="tt-s">${esc([lockWord, z !== 's' ? where : ''].filter(Boolean).join(' \u00b7 ') || (charging ? 'Charging' : ev ? 'Battery' : 'Fuel'))}</div>${btns}</div>`};
+},
+airvac: (ctx, id) => {
+const e = ctx.m.entities[id];
+if (!e) return null;
+const name = tlDev(ctx, e), st = airvacStatus(e), busy = e.available && airvacBusy(e), warn = e.tankFull || e.activity === 'error';
+return {cls: `tt-plain onoff${busy ? ' on' : ''}${warn ? ' tt-warn' : ''}${e.available ? '' : ' unavail'}`, style: '--v:0;--c:56,189,248', label: `${name}: ${st}`, body: `<div class="tt-row"><span class="tt-ic">${entityIcon(e)}</span><span class="pct"></span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(st)}</div></div>`};
 },
 switch: (ctx, id) => TILE_VIEWS.plain(ctx, id, 's'),
 scene: (ctx, id, z) => TILE_VIEWS.action(ctx, id, z),
@@ -20142,6 +20270,7 @@ else if (s.type === 'picker' && s.target === 'camera') html = pickerSheet(ctx.m,
 else if (s.type === 'picker' && s.target === 'lightmon') html = pickerSheet(ctx.m, ctx.p.lightsIgnored, s.group, s.q, lightMonPicker(ctx.p), ctx.p.showIds);
 else if (s.type === 'picker' && s.target === 'pgbutton') { const pk = pgPicker(ctx, this._tabs()); html = pickerSheet(ctx.m, pk.chosen, s.group, s.q, pk, ctx.p.showIds); }
 else if (s.type === 'picker') html = s.target === 'clock' ? pickerSheet(ctx.m, clockActions(ctx.p.clock), s.group, s.q, clockPicker(ctx.m, ctx.p), ctx.p.showIds) : pickerSheet(ctx.m, ctx.p.shortcuts, s.group, s.q, null, ctx.p.showIds);
+else if (s.type === 'airvac') html = airvacSheet(ctx, s.id);
 else if (s.type === 'homecard') html = homeCardSheet(ctx, s.id);
 else if (s.type === 'tile-card') html = tileCardSheet(ctx, s);
 else if (s.type === 'tile-add') html = tileAddSheet(ctx, s);
@@ -20874,6 +21003,7 @@ this._optimistic(e.id, {on: true, hs: [h, s], rgb: hsToRgb(h, s), kelvin: null, 
 }
 _toggle(e) {
 if (e.laundry) { const a = this._model.laundry?.find(x => x.id === e.laundry); if (a) return this._moreInfo(a.status); }
+if (e.kind === 'humidifier' || e.kind === 'vacuum') return this._act({dataset: {act: 'airvac', id: e.id}});
 if (e.kind === 'cover' && !tapCalls(e).length) return this._openCover(e);
 const calls = tapCalls(e);
 if (!calls.length) return;
@@ -21769,6 +21899,16 @@ const host = this.shadowRoot.querySelector('#sheet-root [data-camera-stream]');
 if (host) { host.replaceChildren(); host._failed = false; host._loading = false; }
 if (this._camWatch) { clearInterval(this._camWatch.timer); this._camWatch = null; }
 return this._render();
+}
+case 'airvac': if (!e) return; this._sheet = {type: 'airvac', id, back: this._sheet && this._sheet.type !== 'menu' ? this._sheet : null}; return this._render();
+case 'airvac-set': {
+if (!e?.available) return;
+const what = el.dataset.what, v = el.dataset.v, calls = e.kind === 'vacuum' ? vacuumCalls(e, what, v) : humidifierCalls(e, what, v);
+if (!calls.length) return;
+this._call(calls); this._haptic();
+const patch = e.kind === 'vacuum' ? (what === 'fan' ? {fanSpeed: v} : {start: {activity: 'cleaning'}, pause: {activity: 'paused'}, stop: {activity: 'idle'}, return_to_base: {activity: 'returning'}}[what])
+: what === 'on' || what === 'off' ? {on: what === 'on'} : what === 'mode' ? {mode: v} : {target: calls[0].data.humidity};
+return patch ? this._optimistic(id, patch) : this._render();
 }
 case 'toggle': return e && this._toggle(e);
 case 'helper-step': case 'helper-pick': case 'helper-reset': {

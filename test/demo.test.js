@@ -77,7 +77,7 @@ test('locks, garage, shortcuts and to-do lists', async () => {
   const n = items.length; await send(A.todoAddCalls('todo.groceries', 'Honey')); assert.equal(items.length, n + 1);
   await send(A.todoToggleCalls('todo.groceries', items[0])); assert.equal(items[0].status, 'completed');
   await send(A.todoClearCalls('todo.groceries')); assert.ok(items.every(x => x.status !== 'completed'));
-  await assert.rejects(home.hass.callService('vacuum', 'start', {}));
+  await assert.rejects(home.hass.callService('lawn_mower', 'start_mowing', {}));
 });
 
 test('sensor history ends at the reading shown now', async () => {

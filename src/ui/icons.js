@@ -62,6 +62,7 @@ export const ICON_PATHS = {
   cloud:'<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18H7Z"/>',
   cloudsun:'<path d="M12 2.5v1.5M5.6 5.1l1 1M3 11.5h1.5M18.4 5.1l-1 1"/><path d="M8.3 10a4 4 0 0 1 7.4-1.6"/><path d="M8.5 21a3.5 3.5 0 0 1-.4-7 4.7 4.7 0 0 1 9 1.2A3 3 0 0 1 16.8 21H8.5Z"/>',
   rain:'<path d="M7 15a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 15H7Z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+  vacuum:'<circle cx="12" cy="12" r="8.5"/><path d="M7.5 9.2h9"/><circle cx="12" cy="14.2" r="2.2"/>',
   droplet:'<path d="M12 3s6 6.3 6 11a6 6 0 0 1-12 0c0-4.7 6-11 6-11Z"/>',
   alert:'<path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4M12 17.2v.1"/>',
   check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
@@ -152,6 +153,8 @@ const GUESSES = [
 export function guessIcon(e) {
   if (e.kind === 'cover') return e.access ? 'garage' : 'blinds';
   if (e.kind === 'switch' && e.deviceClass === 'outlet') return 'plug';
+  if (e.kind === 'vacuum') return 'vacuum';
+  if (e.kind === 'humidifier') return 'droplet';
   if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people'}[e.deviceClass] || 'gauge';
   const text = `${e.name || ''} ${e.id || ''}`;
   for (const [re, ic] of GUESSES) if (re.test(text)) return ic;

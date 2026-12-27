@@ -31,7 +31,8 @@ import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
 import {watchingNow, watchClearPatch} from './core/watching.js';
 import {tileFits, suggestSwap, placeTiles, dropTile, tileDims} from './core/tiles.js';
-import {PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {airvacSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {humidifierCalls, vacuumCalls} from './core/airvac.js';
 import {ptzPresetCalls, ptzPatrolCalls, ptzTrackCalls, presetProblem} from './core/ptz.js';
 import {camStatus, probeStream} from './core/camstatus.js';
 import {arrangeBar, hiddenSheet, itemName, sectionLabel} from './ui/arrange.js';
@@ -2329,6 +2330,7 @@ class PgDash extends HTMLElement {
     else if (s.type === 'picker' && s.target === 'lightmon') html = pickerSheet(ctx.m, ctx.p.lightsIgnored, s.group, s.q, lightMonPicker(ctx.p), ctx.p.showIds);
     else if (s.type === 'picker' && s.target === 'pgbutton') { const pk = pgPicker(ctx, this._tabs()); html = pickerSheet(ctx.m, pk.chosen, s.group, s.q, pk, ctx.p.showIds); }
     else if (s.type === 'picker') html = s.target === 'clock' ? pickerSheet(ctx.m, clockActions(ctx.p.clock), s.group, s.q, clockPicker(ctx.m, ctx.p), ctx.p.showIds) : pickerSheet(ctx.m, ctx.p.shortcuts, s.group, s.q, null, ctx.p.showIds);
+    else if (s.type === 'airvac') html = airvacSheet(ctx, s.id);   // a humidifier or vacuum (item 164)
     else if (s.type === 'homecard') html = homeCardSheet(ctx, s.id);
     else if (s.type === 'tile-card') html = tileCardSheet(ctx, s);
     else if (s.type === 'tile-add') html = tileAddSheet(ctx, s);
@@ -3162,6 +3164,7 @@ class PgDash extends HTMLElement {
 
   _toggle(e) {
     if (e.laundry) { const a = this._model.laundry?.find(x => x.id === e.laundry); if (a) return this._moreInfo(a.status); }   // a washer's tile never switches it off mid-cycle
+    if (e.kind === 'humidifier' || e.kind === 'vacuum') return this._act({dataset: {act: 'airvac', id: e.id}});   // item 164: its popup, never a switch
     if (e.kind === 'cover' && !tapCalls(e).length) return this._openCover(e);   // nothing safe to do at a tap: its panel has the buttons
     const calls = tapCalls(e);
     if (!calls.length) return;
@@ -4152,6 +4155,16 @@ class PgDash extends HTMLElement {
         if (host) { host.replaceChildren(); host._failed = false; host._loading = false; }
         if (this._camWatch) { clearInterval(this._camWatch.timer); this._camWatch = null; }
         return this._render();
+      }
+      case 'airvac': if (!e) return; this._sheet = {type: 'airvac', id, back: this._sheet && this._sheet.type !== 'menu' ? this._sheet : null}; return this._render();   // item 164: its popup, over the room it came from
+      case 'airvac-set': {   // a humidifier's power, target or mode; a vacuum's Start, Pause, Dock, Locate or suction
+        if (!e?.available) return;
+        const what = el.dataset.what, v = el.dataset.v, calls = e.kind === 'vacuum' ? vacuumCalls(e, what, v) : humidifierCalls(e, what, v);
+        if (!calls.length) return;
+        this._call(calls); this._haptic();
+        const patch = e.kind === 'vacuum' ? (what === 'fan' ? {fanSpeed: v} : {start: {activity: 'cleaning'}, pause: {activity: 'paused'}, stop: {activity: 'idle'}, return_to_base: {activity: 'returning'}}[what])
+          : what === 'on' || what === 'off' ? {on: what === 'on'} : what === 'mode' ? {mode: v} : {target: calls[0].data.humidity};
+        return patch ? this._optimistic(id, patch) : this._render();
       }
       case 'toggle': return e && this._toggle(e);
       case 'helper-step': case 'helper-pick': case 'helper-reset': {   // a number, choice list or counter from its Tiles card or popup

@@ -1,4 +1,5 @@
 // Rooms: every floor and room this display may reach, with what's on. Tap a room to control it.
+import {airvacRoomText} from '../core/airvac.js';
 import {roomPlayersOn} from '../core/players.js';
 import {icon} from './icons.js';
 import {esc} from './html.js';
@@ -34,6 +35,7 @@ export function roomCounts(ctx, R) {
     things: lights.length + shown.filter(e => e.kind === 'fan').length + switches.length,
     doorsOpen: doors.length, doorOut: doors.some(e => e.where === 'outside'), windowsOpen: opened.filter(e => e.where === 'window').length, garageOpen: garages.length,
     playing: roomPlayersOn(ctx.p, m, R.id).some(e => e.state === 'playing'),
+    vacuum: airvacRoomText(shown),   // item 164: a vacuum out cleaning
     washing: roomLaundry(m, R).filter(a => a.phase === 'running'),   // GitHub #58: a running washer or dryer, whatever its Power switch says
     tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null,   // item 123
     color: (p.roomsColor || []).includes(R.id)};   // GitHub #42: kept in color on this display
@@ -59,7 +61,7 @@ export function roomLine(c, icons = false) {
   const first = [...open, ...(c.tip ? [{tone: 'tip', ic: c.tip.icon, text: c.tip.short}] : [])];
   const lights = c.on ? {ic: 'bulb', n: c.on, text: `${several(c.on, 'light')} on`} : null;
   const rest = [c.fansOn ? {ic: 'fan', n: c.fansOn, text: `${several(c.fansOn, 'fan')} on`} : null, c.switchesOn ? {ic: 'plug', n: c.switchesOn, text: `${several(c.switchesOn, 'switch', 'switches')} on`} : null,
-    c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.washing?.length ? {ic: c.washing[0].kind, n: c.washing.length > 1 ? c.washing.length : 0, text: washingText(c.washing)} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
+    c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.washing?.length ? {ic: c.washing[0].kind, n: c.washing.length > 1 ? c.washing.length : 0, text: washingText(c.washing)} : null, c.vacuum ? {ic: 'vacuum', text: c.vacuum} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
   let parts = [...first, ...[lights, ...rest].filter(Boolean)];
   if (icons) return parts;
   if (parts.length > 3) {

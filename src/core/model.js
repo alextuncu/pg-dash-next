@@ -1,5 +1,6 @@
 // Builds PG Dash's view of the house from Home Assistant: floors → rooms (areas) → devices.
 // Pure function of HA data, so it is unit-tested without a browser or a live HA.
+import {humidifierFrom, vacuumFrom, airvacExtras} from './airvac.js';
 import {displayName} from './names.js';
 import {calendarColors} from './calcolors.js';
 import {personStatus} from './people.js';
@@ -171,13 +172,13 @@ export function buildModel(ha, opts = {}) {
     picture: typeof a.picture === 'string' && a.picture ? a.picture : null,
     // Renamed areas keep their original id ("office" → "Library"); entity names often still use it.
     names: [...new Set([a.name, idToName(a.area_id), ...(a.aliases || [])])],
-    lights: [], fans: [], media: [], climate: [], covers: [], switches: [], readings: [], motion: [], locks: [], cameras: [], scenes: [], alarms: [], temperature: null, humidity: null, sources: {temperature: [], humidity: []}, offline: {temperature: [], humidity: []}, aside: {temperature: [], humidity: []}, picked: {}, air: [],
+    lights: [], fans: [], media: [], climate: [], covers: [], switches: [], appliances: [], readings: [], motion: [], locks: [], cameras: [], scenes: [], alarms: [], temperature: null, humidity: null, sources: {temperature: [], humidity: []}, offline: {temperature: [], humidity: []}, aside: {temperature: [], humidity: []}, picked: {}, air: [],
   };
 
   const entities = {}, shortcuts = [], deviceButtons = [], media = [], groups = [], mediaAll = [];
   const people = [], weather = [], calendars = [], readings = {}, sensors = {};
   const climates = [], cameras = [], openings = [], safety = [], alarmPanels = [], todos = [];
-  const fans = [], presetSelects = [], switches = [], contacts = [], extra = {}, motion = {};
+  const airvacs = [], fans = [], presetSelects = [], switches = [], contacts = [], extra = {}, motion = {};
   const kiosks = kioskDevices(ha.states || {}, registry), mains = mainDevices(ha.states || {}, registry);
 
   for (const [id, s] of Object.entries(ha.states || {})) {
@@ -278,6 +279,10 @@ export function buildModel(ha, opts = {}) {
       item = {...base, kind: 'switch', on: s.state === 'on', deviceClass: a.device_class || null, icon: a.icon || null, own, group: 'Switches'};
       switches.push(id);
       if (room && (own || byHand)) room.switches.push(id);
+    } else if (domain === 'humidifier' || domain === 'vacuum') {   // item 164 (GitHub #56): an appliance of its room, never touched by All off
+      item = {...base, ...(domain === 'vacuum' ? vacuumFrom(s, a) : humidifierFrom(s, a)), icon: a.icon || null};
+      airvacs.push(item);
+      room?.appliances.push(id);
     } else if (domain === 'camera') {
       if (/_screenshot$|_screen$|_map$/.test(id)) continue;
       item = {...base, kind: 'camera', picture: a.entity_picture || null, lowRes: /low_res|_low$|_low_/.test(id), aliased: !!aliases[id]};
@@ -369,6 +374,12 @@ export function buildModel(ha, opts = {}) {
     if (item) entities[id] = item;
   }
 
+  // A vacuum's battery sensor and a dehumidifier's tank warning are entities of their own on the same device.
+  if (airvacs.length) {
+    const want = new Set(airvacs.map(x => x.device).filter(Boolean)), byDevice = new Map();
+    for (const [id, s] of Object.entries(ha.states || {})) { const d = registry.get(id)?.device_id; if (want.has(d)) (byDevice.get(d) || byDevice.set(d, []).get(d)).push([id, s]); }
+    for (const x of airvacs) airvacExtras(x, byDevice, ha.states);
+  }
   for (const [key, vals] of Object.entries(readings)) {
     // Each reading keeps the sensors it came from, so the Climate page (and a check like Section 6's) can name them.
     const [roomId, kind] = key.split('|'), sorted = vals.sort((x, y) => x[0] - y[0]);
