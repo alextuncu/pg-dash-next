@@ -26,7 +26,6 @@ Ideas without a date.
 
 - **Controls for more kinds of device,** starting with vacuums (start, pause, send home, and rooms where the integration offers them).
 - **Change an item's icon.** Press and hold a light, switch, fan or other item and choose *Change icon*, on this display only by default, from PG Dash's line icons or Home Assistant's. Admins could also save it in Home Assistant itself.
-- **Add a room from PG Dash.** Settings → *Add a room*, with a checkbox for admins to create it in Home Assistant too.
 
 **People and family**
 
