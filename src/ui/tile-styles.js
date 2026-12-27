@@ -140,7 +140,7 @@ ${TT} .tt-hd ha-icon{--mdc-icon-size:26px;flex:none}${TT} .tt-steps{display:flex
 .tt-hval{font-size:30px;font-weight:600;margin:8px 0 22px;overflow-wrap:anywhere}
 /* a scene or script: its own icon, large and faint, behind its name */
 ${TT} .tt-bgic{position:absolute!important;pointer-events:none;right:-6%;bottom:-10%;width:72%;height:auto;aspect-ratio:1;opacity:.16;color:var(--ink);display:grid;place-items:center}
-${TT}.tt-w .tt-bgic{width:42%}${TT} .tt-bgic :is(svg,ha-icon){width:100%;height:100%;--mdc-icon-size:100%}
+${TT}.tt-w .tt-bgic{width:42%}${TT}.arted .tt-plic{color:#fff;opacity:.1}${TT}.tt-l .tt-plic{width:58%;bottom:-6%}${TT} .tt-bgic :is(svg,ha-icon){width:100%;height:100%;--mdc-icon-size:100%}
 ${TT}.tt-act .tt-ic{background:var(--track)}${TT}.tt-act.on .tt-ic{background:var(--accent);color:#fff}${TT}.tt-act.on .tt-bgic{color:var(--accent);opacity:.24}
 ${TT} .tt-bulbs{position:absolute!important;right:22px;bottom:26px;display:grid;grid-template-columns:repeat(4,12px);gap:9px}
 ${TT} .tt-bulbs i{width:12px;height:12px;border-radius:6px;background:var(--track)}${TT} .tt-bulbs .on{background:rgb(var(--c));box-shadow:0 0 12px 1px rgba(var(--c),.8)}
@@ -158,7 +158,7 @@ ${TT} .tt-breath{background:radial-gradient(80% 70% at 50% 108%,color-mix(in srg
 /* players: a dim copy of what's playing behind the small tile */
 ${TT}.arted{background:#0a0c10!important;color:#fff;border-color:rgba(255,255,255,.12)}
 /* A playing speaker's tile: its cover enlarged and soft behind everything (paintBlurs draws it, tiny, with the shade for the words). */
-${TT}>canvas.tt-blur{position:absolute;inset:-8%;width:116%;height:116%;pointer-events:none}
+${TT}>canvas.tt-blur{position:absolute;inset:-8%;width:116%;height:116%;pointer-events:none;object-fit:cover}
 ${TT}.arted.paused>canvas.tt-blur{opacity:.5}
 ${TT}.arted :is(.tt-hd,.tt-n,.tt-two){color:#fff}${TT}.arted .tt-do{background:rgba(255,255,255,.2);color:#fff}${TT}.arted .tt-rnd.on{background:#fff;color:#141417}
 ${TT} .tt-art{width:104px;height:104px;border-radius:16px;background:var(--track) center/cover;flex:none}
