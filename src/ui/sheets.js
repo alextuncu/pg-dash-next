@@ -6,7 +6,7 @@ import {homeKind} from '../core/homelayout.js';
 import {playerRow, volumeChoices} from './player.js';
 import {homePlayers, roomPlayersOn} from '../core/players.js';
 import {itemBits, sectionAttr, sectionLabel, itemName} from './arrange.js';
-import {roomIcon} from './rooms.js';
+import {roomIcon, washingText} from './rooms.js';
 import {arranged, HOME_CARDS} from '../core/arrange.js';
 import {MP, fanStep, browseSources, isHeldOut, isAppliance} from '../core/actions.js';
 import {COVER} from '../core/model.js';
@@ -334,6 +334,7 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
   // Washers and dryers (GitHub #16): one tile each, and the sensors put here by hand for them fold into it
   const wash = R.space ? [] : roomLaundry(m, {...R, id: roomId}, ids), washSensors = new Set(wash.flatMap(a => a.sensors || []));
   const lines = arranged(ctx.p, sec, (R.readings || []).filter(id => m.readings[id] && !washSensors.has(id)));
+  const washing = R.space ? [] : roomLaundry(m, {...R, id: roomId}).filter(a => a.phase === 'running');   // GitHub #58
   const real = lights.map(id => m.entities[id]).filter(e => !e.members);
   const lightsOn = real.filter(e => e.on).length, fansOn = fans.filter(id => m.entities[id].on).length;
   const players = R.space ? [] : roomPlayersOn(ctx.p, m, roomId), few = players.length > ROOM_PLAYERS + 1 && !showPlayers ? players.slice(0, ROOM_PLAYERS) : players;
@@ -357,7 +358,7 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
   };
   const own = R.space ? R.items.length : R.lights.length + R.fans.length + (R.switches || []).length + (R.covers || []).filter(id => !m.entities[id].access).length;
   const nothing = !ids.length && !lines.length && !wash.length ? `<div class="empty">${own ? 'Everything here is hidden on this display.' : R.space ? 'Nothing added yet. Hold the card on Home and choose Add devices.' : 'No lights, fans, switches or shades in this room.'}</div>` : '';
-  const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : ''].filter(Boolean).join(' · ') || 'Everything is off';
+  const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : '', washing.length ? washingText(washing) : ''].filter(Boolean).join(' · ') || 'Everything is off';
   // The room's readings sit at the right of the title line: temperature at the title's size, humidity under it.
   // Each opens that reading's history graph.
   const rd = (kind, v, text, cls) => `<button class="${cls}" data-act="sensor-history" data-room="${esc(roomId)}" data-kind="${kind}" aria-label="${kind === 'humidity' ? 'Humidity' : 'Temperature'} ${esc(v)}: show history">${esc(text)}</button>`;

@@ -24,5 +24,6 @@ export function fromDisplayRegistry(display) {
   return display.entities.map(e => ({
     entity_id: e.ei, device_id: e.di || null, area_id: e.ai || null, name: e.en || '',
     has_entity_name: !!e.hn, platform: e.pl || null, entity_category: e.ec != null ? (cats[e.ec] || 'other') : null, hidden: !!e.hb, labels: e.lb || [],
+    translation_key: e.tk || null,   // the same in every language (GitHub #58)
   }));
 }

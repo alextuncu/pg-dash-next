@@ -4,7 +4,7 @@ import {icon} from './icons.js';
 import {esc} from './html.js';
 import {shownRooms} from '../core/quick.js';
 import {itemBits, sectionAttr, settingsLink} from './arrange.js';
-import {roomDeviceIds} from './home.js';
+import {roomDeviceIds, roomLaundry} from './home.js';
 import {isHidden} from '../core/arrange.js';
 import {padColumns, isStacked} from '../core/pagelayout.js';
 import {pageGrid} from './pagegrid.js';
@@ -34,6 +34,7 @@ export function roomCounts(ctx, R) {
     things: lights.length + shown.filter(e => e.kind === 'fan').length + switches.length,
     doorsOpen: doors.length, doorOut: doors.some(e => e.where === 'outside'), windowsOpen: opened.filter(e => e.where === 'window').length, garageOpen: garages.length,
     playing: roomPlayersOn(ctx.p, m, R.id).some(e => e.state === 'playing'),
+    washing: roomLaundry(m, R).filter(a => a.phase === 'running'),   // GitHub #58: a running washer or dryer, whatever its Power switch says
     tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null,   // item 123
     color: (p.roomsColor || []).includes(R.id)};   // GitHub #42: kept in color on this display
 }
@@ -45,6 +46,9 @@ const several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
  * three parts: past that, what's open and the lights stay, and the rest becomes "+2 more". Each part also carries its icon
  * and count (item 145) for Settings → Rooms → Room line → Icons; `icons` keeps every part and leaves All off out.
  */
+/** "Washer running", "Dryer running", "2 running" (GitHub #58). */
+export const washingText = list => (list.length === 1 ? `${list[0].kind === 'dryer' ? 'Dryer' : 'Washer'} running` : `${list.length} running`);
+
 export function roomLine(c, icons = false) {
   const open = [
     c.doorsOpen ? [c.doorOut ? 'bad' : 'warn', 'dooropen', c.doorsOpen, c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`] : null,
@@ -55,7 +59,7 @@ export function roomLine(c, icons = false) {
   const first = [...open, ...(c.tip ? [{tone: 'tip', ic: c.tip.icon, text: c.tip.short}] : [])];
   const lights = c.on ? {ic: 'bulb', n: c.on, text: `${several(c.on, 'light')} on`} : null;
   const rest = [c.fansOn ? {ic: 'fan', n: c.fansOn, text: `${several(c.fansOn, 'fan')} on`} : null, c.switchesOn ? {ic: 'plug', n: c.switchesOn, text: `${several(c.switchesOn, 'switch', 'switches')} on`} : null,
-    c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
+    c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.washing?.length ? {ic: c.washing[0].kind, n: c.washing.length > 1 ? c.washing.length : 0, text: washingText(c.washing)} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
   let parts = [...first, ...[lights, ...rest].filter(Boolean)];
   if (icons) return parts;
   if (parts.length > 3) {
