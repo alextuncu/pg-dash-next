@@ -71,6 +71,16 @@ export function withComment(desc, who, text) {
 
 /** The person this Home Assistant login belongs to, if any. */
 export function loginPerson(people, userId) { return userId ? people.find(x => x.user === userId) || null : null; }
+/** The person a display is for (item 146): its Primary user, or on a phone with none, the person its login is. Null for nobody. */
+export function displayPerson({p, states, user, layout}) {
+  const people = familyPeople(states);
+  if (p?.person) return people.find(x => x.id === p.person) || null;
+  return layout?.name === 'phone' ? loginPerson(people, user?.id) : null;
+}
+/** Whose chores Home shows: that person's (and Anyone's), unless the display shows everyone's (`choresMine` off). Null means everyone's. */
+export const homeChoresPerson = ctx => (ctx.p?.choresMine === false ? null : displayPerson(ctx));
+/** A chore board cut down to one person's group and Anyone's. */
+export const mineBoard = (board, who) => (who ? board.filter(g => !g.person || g.person.id === who.id) : board);
 /**
  * Who's acting, for a note that names them: the login's person on a personal device; on a shared one, the photo picked in the last minute.
  * `undefined` means ask (Who's this?); null means no one (skipped). `familyWho`: auto (phones use the login, other displays ask), login, ask.

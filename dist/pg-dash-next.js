@@ -4212,7 +4212,7 @@ guest:   {label: 'Guest', services: ['media'], rooms: 'home'},
 };
 function defaultProfile(id, room = null) {
 return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
-hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
+hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, choresMine: true, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
 }
 const DOCKS = ['top', 'bottom', 'left', 'right'];
 const cleanDock = (v, standard) => (DOCKS.includes(v) ? v : standard);
@@ -4414,6 +4414,7 @@ carCard: cleanCarCard(p.carCard),
 mediaAdd: p.mediaAdd !== false,
 allSecure: p.allSecure === 'row' ? 'row' : 'chip',
 choresList: p.choresList === 'off' || /^todo\.\w+$/.test(p.choresList) ? p.choresList : null,
+choresMine: p.choresMine !== false,
 familyWho: ['login', 'ask'].includes(p.familyWho) ? p.familyWho : 'auto',
 sounds: p.sounds !== false,
 ringAnyone: p.ringAnyone === true,
@@ -6293,6 +6294,151 @@ const text = `${e.name || ''} ${e.id || ''}`;
 for (const [re, ic] of GUESSES) if (re.test(text)) return ic;
 return {light: 'bulb', switch: 'plug', fan: 'fan', media: 'speaker', script: 'sparkle', scene: 'sparkles', input_boolean: 'power', button: 'power', input_button: 'power', automation: 'repeat', input_number: 'gauge', input_select: 'apps', counter: 'plus', input_text: 'input', input_datetime: 'clock'}[e.kind === 'action' || e.kind === 'helper' ? e.domain : e.kind] || 'sparkle';
 }
+// \u2500\u2500 src/core/family.js
+const TODO_DUE_DATE = 16, TODO_DUE_TIME = 32, TODO_NOTE = 64;
+const CHORES_AUTO_ID = 'pg_dash_chores';
+const MAX_CHORES = 60;
+const ACTOR_MS = 60000;
+const VERBS = ['Added', 'Changed', 'Done'];
+const META_RE = /^(?:Added|Changed|Done) by [^\u00b7\n]+(?: \u00b7 (?:Added|Changed|Done) by [^\u00b7\n]+)*$/;
+const FOR_RE = /^For (.{1,60})$/;
+const FAM_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const noteLines = d => String(d || '').replace(/\r/g, '').split('\n');
+const famClip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+function familyPeople(states) {
+const all = Object.keys(states || {}).filter(id => id.startsWith('person.')).map(id => ({id, name: String(states[id].attributes?.friendly_name || id.slice(7)), user: states[id].attributes?.user_id || null, picture: states[id].attributes?.entity_picture || null}));
+const first = x => x.name.split(/\s+/)[0];
+return all.map(x => ({...x, short: all.filter(y => first(y).toLowerCase() === first(x).toLowerCase()).length > 1 ? x.name : first(x)}))
+.sort((a, b) => a.name.localeCompare(b.name));
+}
+function personNamed(name, people) {
+const n = String(name || '').trim().toLowerCase();
+return n ? people.find(x => x.short.toLowerCase() === n || x.name.toLowerCase() === n) || null : null;
+}
+function readNote(desc, people = []) {
+const ls = noteLines(desc).map(l => l.trimEnd());
+while (ls.length && !ls[ls.length - 1]) ls.pop();
+const out = {added: null, changed: null, done: null, for: null, comments: [], notes: []};
+if (ls.length && META_RE.test(ls[ls.length - 1])) {
+for (const part of ls.pop().split(' \u00b7 ')) { const [verb, ...rest] = part.split(' by '); out[verb.toLowerCase()] = rest.join(' by ').trim(); }
+}
+for (const l of ls) {
+const f = !out.for && l.match(FOR_RE), c = l.match(/^([^:]{1,40}): (.+)$/);
+if (f) out.for = f[1].trim();
+else if (c && personNamed(c[1], people)) out.comments.push({who: c[1].trim(), text: c[2]});
+else if (l.trim()) out.notes.push(l);
+}
+return out;
+}
+function withMeta(desc, patch) {
+const ls = noteLines(desc);
+while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
+const had = ls.length && META_RE.test(ls[ls.length - 1].trimEnd()) ? readNote(ls.pop()) : {};
+const meta = VERBS.map(v => [v, v.toLowerCase() in patch ? patch[v.toLowerCase()] : had[v.toLowerCase()]]).filter(([, n]) => n).map(([v, n]) => `${v} by ${famClip(n, 40).replace(/\u00b7/g, '-')}`).join(' \u00b7 ');
+return [...ls, ...(meta ? [meta] : [])].join('\n');
+}
+function withComment(desc, who, text) {
+const t = famClip(text, 200);
+if (!t) return String(desc || '');
+const ls = noteLines(desc);
+while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
+const meta = ls.length && META_RE.test(ls[ls.length - 1].trimEnd()) ? [ls.pop()] : [];
+return [...ls.filter((l, i) => l.trim() || i), who ? `${famClip(who, 40).replace(/:/g, '')}: ${t}` : t, ...meta].join('\n');
+}
+function loginPerson(people, userId) { return userId ? people.find(x => x.user === userId) || null : null; }
+function displayPerson({p, states, user, layout}) {
+const people = familyPeople(states);
+if (p?.person) return people.find(x => x.id === p.person) || null;
+return layout?.name === 'phone' ? loginPerson(people, user?.id) : null;
+}
+const homeChoresPerson = ctx => (ctx.p?.choresMine === false ? null : displayPerson(ctx));
+const mineBoard = (board, who) => (who ? board.filter(g => !g.person || g.person.id === who.id) : board);
+function actorNow({mode = 'auto', phone = false, people = [], userId = null, picked = null, now = Date.now()}) {
+const own = loginPerson(people, userId);
+if (own && (mode === 'login' || (mode === 'auto' && phone))) return own;
+if (picked && picked.until > now) return picked.id ? people.find(x => x.id === picked.id) || null : null;
+return undefined;
+}
+function choresListId(m, p) {
+if (p.choresList === 'off') return null;
+if (p.choresList && m.todos.includes(p.choresList)) return p.choresList;
+return m.todos.find(id => /^chores?$/i.test(String(m.entities[id]?.name || '').trim())) || (m.todos.includes('todo.chores') ? 'todo.chores' : null);
+}
+function familyListIds(m, p) {
+const chores = choresListId(m, p);
+return arranged(p || {}, 'todos', m.todos).filter(id => id !== chores && m.entities[id]);
+}
+const CHORE_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+function cleanChore(c) {
+if (!c || typeof c !== 'object') return null;
+const name = famClip(c.name, 60), days = [...new Set((Array.isArray(c.days) ? c.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort();
+if (!name || !days.length) return null;
+return {id: /^[\w-]{1,24}$/.test(c.id) ? c.id : Math.random().toString(36).slice(2, 10), name, who: /^person\.\w+$/.test(c.who) ? c.who : null, days, time: CHORE_TIME_RE.test(c.time) ? c.time : null};
+}
+const cleanChores = list => (Array.isArray(list) ? list : []).map(cleanChore).filter(Boolean).slice(0, MAX_CHORES);
+function choreDays(days) {
+const d = [...days].sort().join();
+return d === '0,1,2,3,4,5,6' ? 'Every day' : d === '1,2,3,4,5' ? 'Weekdays' : d === '0,6' ? 'Weekends' : days.map(i => FAM_WD[i][0].toUpperCase() + FAM_WD[i].slice(1)).join(', ');
+}
+function choresAutomation(chores, {list, people = [], timed = false}) {
+const name = id => people.find(x => x.id === id)?.short || null;
+const byday = Object.fromEntries(FAM_WD.map((_, d) => [String(d), chores.filter(c => c.days.includes(d)).map(c => ({name: c.name, note: c.who && name(c.who) ? `For ${name(c.who)}` : '', at: timed && c.time ? `${c.time}:00` : ''}))]));
+const add = due => ({action: 'todo.add_item', target: {entity_id: '{{ pg_list }}'}, data: {item: '{{ repeat.item.name }}', description: '{{ repeat.item.note }}', ...due}});
+return {
+alias: 'PG Dash chores',
+description: 'Made by PG Dash. Adds each day\u2019s chores to the to-do list. Change the chores in PG Dash (Family page, or Settings \u2192 Family), so every display keeps the same list.',
+mode: 'queued',
+triggers: [{trigger: 'time', at: '00:01:00', id: 'day'}, {trigger: 'homeassistant', event: 'start', id: 'start'}],
+conditions: [],
+variables: {pg_dash: {v: 1, list, chores}, pg_list: list, pg_days: byday},
+actions: [
+{if: [{condition: 'trigger', id: 'day'}], then: [{action: 'todo.remove_completed_items', target: {entity_id: '{{ pg_list }}'}, continue_on_error: true}]},
+{action: 'todo.get_items', target: {entity_id: '{{ pg_list }}'}, data: {status: ['needs_action', 'completed']}, response_variable: 'have'},
+{variables: {today: "{{ now().strftime('%Y-%m-%d') }}"}},
+{repeat: {for_each: '{{ pg_days[(now().isoweekday() % 7) | string] }}', sequence: [{if: [{condition: 'template',
+value_template: "{{ have[pg_list]['items'] | selectattr('summary', 'eq', repeat.item.name) | selectattr('due', 'defined') | map(attribute='due') | select('match', today) | list | count == 0 }}"}],
+then: [{if: [{condition: 'template', value_template: '{{ repeat.item.at != "" }}'}], then: [add({due_datetime: "{{ today ~ ' ' ~ repeat.item.at }}"})], else: [add({due_date: '{{ today }}'})]}]}]}},
+],
+};
+}
+const choresFrom = config => cleanChores(config?.variables?.pg_dash?.chores);
+const famDay = d => `${zYear(d)}-${String(zMonth(d) + 1).padStart(2, '0')}-${String(zDay(d)).padStart(2, '0')}`;
+function choreBoard(items, now, people) {
+const today = famDay(now), groups = new Map();
+for (const i of items || []) {
+const due = typeof i.due === 'string' ? i.due : '', day = due.slice(0, 10), done = i.status === 'completed', note = readNote(i.description, people);
+if (day && day > today) continue;
+const who = personNamed(note.for, people), key = who?.id || '';
+const at = due.length > 10 ? new Date(due) : null;
+const row = {uid: i.uid, summary: i.summary, done, day, at: at && !Number.isNaN(+at) ? at : null, late: !done && !!day && day < today, by: personNamed(note.done, people), byName: note.done, note};
+if (!groups.has(key)) groups.set(key, {person: who, rows: []});
+groups.get(key).rows.push(row);
+}
+const order = g => (g.person ? people.indexOf(g.person) : people.length);
+const sortRows = rows => rows.sort((a, b) => a.done - b.done || b.late - a.late || (a.at || 0) - (b.at || 0) || a.summary.localeCompare(b.summary));
+return [...groups.values()].sort((a, b) => order(a) - order(b)).map(g => ({...g, rows: sortRows(g.rows)}));
+}
+const famCall = (domain, service, data) => ({domain, service, data});
+function familyAddCalls(list, text, {who = null, note = false} = {}) {
+const t = famClip(text, 200);
+return t ? [famCall('todo', 'add_item', {entity_id: list, item: t, ...(note && who ? {description: `Added by ${who.short}`} : {})})] : [];
+}
+function familyTickCalls(list, item, {who = null, note = false} = {}) {
+const done = item.status !== 'completed';
+return [famCall('todo', 'update_item', {entity_id: list, item: item.uid, status: done ? 'completed' : 'needs_action',
+...(note && (who || readNote(item.description).done) ? {description: withMeta(item.description, {done: done && who ? who.short : null})} : {})})];
+}
+function familyCommentCalls(list, item, text, who = null) {
+const d = withComment(item.description, who?.short || null, text);
+return d === String(item.description || '') ? [] : [famCall('todo', 'update_item', {entity_id: list, item: item.uid, description: d})];
+}
+const familyRemoveCalls = (list, item) => [famCall('todo', 'remove_item', {entity_id: list, item: item.uid})];
+function coinSide(rand = null) {
+if (rand) return rand() < 0.5 ? 'heads' : 'tails';
+const c = globalThis.crypto;
+if (c?.getRandomValues) { const a = new Uint8Array(1); c.getRandomValues(a); return a[0] & 1 ? 'tails' : 'heads'; }
+return Math.random() < 0.5 ? 'heads' : 'tails';
+}
 // \u2500\u2500 src/ui/html.js
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 const haIcons = () => typeof customElements === 'undefined' || !!customElements.get('ha-icon');
@@ -6359,6 +6505,10 @@ return show && id ? `<small class="row-id">${esc(id)}</small>` : '';
 }
 function menuSwitch(act, ic, label, note, on, attrs = '') {
 return `<button class="gn gsw" data-act="${act}" ${attrs} role="switch" aria-checked="${on}"><span class="st" style="background:var(--track)">${icon(ic)}</span><span class="gsw-t"><b>${esc(label)}</b><small>${esc(note)}</small></span><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;
+}
+function choresMineSwitch(ctx) {
+const who = displayPerson(ctx), all = ctx.p.choresMine === false;
+return who ? menuSwitch('set', 'people', 'Show everyone\u2019s chores', all ? 'Every person\u2019s' : `Only ${who.short}\u2019s and Anyone\u2019s`, all, `data-k="choresMine" data-v="${all}"`) : '';
 }
 function numberDock(html) {
 let n = 0;
@@ -8113,144 +8263,6 @@ return `${head}<div class="sw-big num" data-key="sw-big"${w.run ? ` data-sw-big=
     ${laps.length ? `<div class="sw-laps">${laps.map(l => `<div class="sw-lap${l.split === best ? ' best' : l.split === worst ? ' worst' : ''}"><span>Lap ${l.n}</span><b class="num">${swText(l.split, true)}</b><small class="num">${swText(l.total, true)}</small></div>`).join('')}</div>` : ''}
     <p class="hint">${icon('info')} The stopwatch is this display\u2019s own; it keeps going through a reload.</p>`;
 }
-// \u2500\u2500 src/core/family.js
-const TODO_DUE_DATE = 16, TODO_DUE_TIME = 32, TODO_NOTE = 64;
-const CHORES_AUTO_ID = 'pg_dash_chores';
-const MAX_CHORES = 60;
-const ACTOR_MS = 60000;
-const VERBS = ['Added', 'Changed', 'Done'];
-const META_RE = /^(?:Added|Changed|Done) by [^\u00b7\n]+(?: \u00b7 (?:Added|Changed|Done) by [^\u00b7\n]+)*$/;
-const FOR_RE = /^For (.{1,60})$/;
-const FAM_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-const noteLines = d => String(d || '').replace(/\r/g, '').split('\n');
-const famClip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
-function familyPeople(states) {
-const all = Object.keys(states || {}).filter(id => id.startsWith('person.')).map(id => ({id, name: String(states[id].attributes?.friendly_name || id.slice(7)), user: states[id].attributes?.user_id || null, picture: states[id].attributes?.entity_picture || null}));
-const first = x => x.name.split(/\s+/)[0];
-return all.map(x => ({...x, short: all.filter(y => first(y).toLowerCase() === first(x).toLowerCase()).length > 1 ? x.name : first(x)}))
-.sort((a, b) => a.name.localeCompare(b.name));
-}
-function personNamed(name, people) {
-const n = String(name || '').trim().toLowerCase();
-return n ? people.find(x => x.short.toLowerCase() === n || x.name.toLowerCase() === n) || null : null;
-}
-function readNote(desc, people = []) {
-const ls = noteLines(desc).map(l => l.trimEnd());
-while (ls.length && !ls[ls.length - 1]) ls.pop();
-const out = {added: null, changed: null, done: null, for: null, comments: [], notes: []};
-if (ls.length && META_RE.test(ls[ls.length - 1])) {
-for (const part of ls.pop().split(' \u00b7 ')) { const [verb, ...rest] = part.split(' by '); out[verb.toLowerCase()] = rest.join(' by ').trim(); }
-}
-for (const l of ls) {
-const f = !out.for && l.match(FOR_RE), c = l.match(/^([^:]{1,40}): (.+)$/);
-if (f) out.for = f[1].trim();
-else if (c && personNamed(c[1], people)) out.comments.push({who: c[1].trim(), text: c[2]});
-else if (l.trim()) out.notes.push(l);
-}
-return out;
-}
-function withMeta(desc, patch) {
-const ls = noteLines(desc);
-while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
-const had = ls.length && META_RE.test(ls[ls.length - 1].trimEnd()) ? readNote(ls.pop()) : {};
-const meta = VERBS.map(v => [v, v.toLowerCase() in patch ? patch[v.toLowerCase()] : had[v.toLowerCase()]]).filter(([, n]) => n).map(([v, n]) => `${v} by ${famClip(n, 40).replace(/\u00b7/g, '-')}`).join(' \u00b7 ');
-return [...ls, ...(meta ? [meta] : [])].join('\n');
-}
-function withComment(desc, who, text) {
-const t = famClip(text, 200);
-if (!t) return String(desc || '');
-const ls = noteLines(desc);
-while (ls.length && !ls[ls.length - 1].trim()) ls.pop();
-const meta = ls.length && META_RE.test(ls[ls.length - 1].trimEnd()) ? [ls.pop()] : [];
-return [...ls.filter((l, i) => l.trim() || i), who ? `${famClip(who, 40).replace(/:/g, '')}: ${t}` : t, ...meta].join('\n');
-}
-function loginPerson(people, userId) { return userId ? people.find(x => x.user === userId) || null : null; }
-function actorNow({mode = 'auto', phone = false, people = [], userId = null, picked = null, now = Date.now()}) {
-const own = loginPerson(people, userId);
-if (own && (mode === 'login' || (mode === 'auto' && phone))) return own;
-if (picked && picked.until > now) return picked.id ? people.find(x => x.id === picked.id) || null : null;
-return undefined;
-}
-function choresListId(m, p) {
-if (p.choresList === 'off') return null;
-if (p.choresList && m.todos.includes(p.choresList)) return p.choresList;
-return m.todos.find(id => /^chores?$/i.test(String(m.entities[id]?.name || '').trim())) || (m.todos.includes('todo.chores') ? 'todo.chores' : null);
-}
-function familyListIds(m, p) {
-const chores = choresListId(m, p);
-return arranged(p || {}, 'todos', m.todos).filter(id => id !== chores && m.entities[id]);
-}
-const CHORE_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-function cleanChore(c) {
-if (!c || typeof c !== 'object') return null;
-const name = famClip(c.name, 60), days = [...new Set((Array.isArray(c.days) ? c.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d < 7))].sort();
-if (!name || !days.length) return null;
-return {id: /^[\w-]{1,24}$/.test(c.id) ? c.id : Math.random().toString(36).slice(2, 10), name, who: /^person\.\w+$/.test(c.who) ? c.who : null, days, time: CHORE_TIME_RE.test(c.time) ? c.time : null};
-}
-const cleanChores = list => (Array.isArray(list) ? list : []).map(cleanChore).filter(Boolean).slice(0, MAX_CHORES);
-function choreDays(days) {
-const d = [...days].sort().join();
-return d === '0,1,2,3,4,5,6' ? 'Every day' : d === '1,2,3,4,5' ? 'Weekdays' : d === '0,6' ? 'Weekends' : days.map(i => FAM_WD[i][0].toUpperCase() + FAM_WD[i].slice(1)).join(', ');
-}
-function choresAutomation(chores, {list, people = [], timed = false}) {
-const name = id => people.find(x => x.id === id)?.short || null;
-const byday = Object.fromEntries(FAM_WD.map((_, d) => [String(d), chores.filter(c => c.days.includes(d)).map(c => ({name: c.name, note: c.who && name(c.who) ? `For ${name(c.who)}` : '', at: timed && c.time ? `${c.time}:00` : ''}))]));
-const add = due => ({action: 'todo.add_item', target: {entity_id: '{{ pg_list }}'}, data: {item: '{{ repeat.item.name }}', description: '{{ repeat.item.note }}', ...due}});
-return {
-alias: 'PG Dash chores',
-description: 'Made by PG Dash. Adds each day\u2019s chores to the to-do list. Change the chores in PG Dash (Family page, or Settings \u2192 Family), so every display keeps the same list.',
-mode: 'queued',
-triggers: [{trigger: 'time', at: '00:01:00', id: 'day'}, {trigger: 'homeassistant', event: 'start', id: 'start'}],
-conditions: [],
-variables: {pg_dash: {v: 1, list, chores}, pg_list: list, pg_days: byday},
-actions: [
-{if: [{condition: 'trigger', id: 'day'}], then: [{action: 'todo.remove_completed_items', target: {entity_id: '{{ pg_list }}'}, continue_on_error: true}]},
-{action: 'todo.get_items', target: {entity_id: '{{ pg_list }}'}, data: {status: ['needs_action', 'completed']}, response_variable: 'have'},
-{variables: {today: "{{ now().strftime('%Y-%m-%d') }}"}},
-{repeat: {for_each: '{{ pg_days[(now().isoweekday() % 7) | string] }}', sequence: [{if: [{condition: 'template',
-value_template: "{{ have[pg_list]['items'] | selectattr('summary', 'eq', repeat.item.name) | selectattr('due', 'defined') | map(attribute='due') | select('match', today) | list | count == 0 }}"}],
-then: [{if: [{condition: 'template', value_template: '{{ repeat.item.at != "" }}'}], then: [add({due_datetime: "{{ today ~ ' ' ~ repeat.item.at }}"})], else: [add({due_date: '{{ today }}'})]}]}]}},
-],
-};
-}
-const choresFrom = config => cleanChores(config?.variables?.pg_dash?.chores);
-const famDay = d => `${zYear(d)}-${String(zMonth(d) + 1).padStart(2, '0')}-${String(zDay(d)).padStart(2, '0')}`;
-function choreBoard(items, now, people) {
-const today = famDay(now), groups = new Map();
-for (const i of items || []) {
-const due = typeof i.due === 'string' ? i.due : '', day = due.slice(0, 10), done = i.status === 'completed', note = readNote(i.description, people);
-if (day && day > today) continue;
-const who = personNamed(note.for, people), key = who?.id || '';
-const at = due.length > 10 ? new Date(due) : null;
-const row = {uid: i.uid, summary: i.summary, done, day, at: at && !Number.isNaN(+at) ? at : null, late: !done && !!day && day < today, by: personNamed(note.done, people), byName: note.done, note};
-if (!groups.has(key)) groups.set(key, {person: who, rows: []});
-groups.get(key).rows.push(row);
-}
-const order = g => (g.person ? people.indexOf(g.person) : people.length);
-const sortRows = rows => rows.sort((a, b) => a.done - b.done || b.late - a.late || (a.at || 0) - (b.at || 0) || a.summary.localeCompare(b.summary));
-return [...groups.values()].sort((a, b) => order(a) - order(b)).map(g => ({...g, rows: sortRows(g.rows)}));
-}
-const famCall = (domain, service, data) => ({domain, service, data});
-function familyAddCalls(list, text, {who = null, note = false} = {}) {
-const t = famClip(text, 200);
-return t ? [famCall('todo', 'add_item', {entity_id: list, item: t, ...(note && who ? {description: `Added by ${who.short}`} : {})})] : [];
-}
-function familyTickCalls(list, item, {who = null, note = false} = {}) {
-const done = item.status !== 'completed';
-return [famCall('todo', 'update_item', {entity_id: list, item: item.uid, status: done ? 'completed' : 'needs_action',
-...(note && (who || readNote(item.description).done) ? {description: withMeta(item.description, {done: done && who ? who.short : null})} : {})})];
-}
-function familyCommentCalls(list, item, text, who = null) {
-const d = withComment(item.description, who?.short || null, text);
-return d === String(item.description || '') ? [] : [famCall('todo', 'update_item', {entity_id: list, item: item.uid, description: d})];
-}
-const familyRemoveCalls = (list, item) => [famCall('todo', 'remove_item', {entity_id: list, item: item.uid})];
-function coinSide(rand = null) {
-if (rand) return rand() < 0.5 ? 'heads' : 'tails';
-const c = globalThis.crypto;
-if (c?.getRandomValues) { const a = new Uint8Array(1); c.getRandomValues(a); return a[0] & 1 ? 'tails' : 'heads'; }
-return Math.random() < 0.5 ? 'heads' : 'tails';
-}
 // \u2500\u2500 src/core/players.js
 const hiddenPlayers = p => (p.hidden || {}).players || [];
 const homeKey = p => p.room || '';
@@ -9699,6 +9711,7 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--
       ${id === 'camera' ? camMenuRows(ctx, row) : ''}
       ${id === 'sports' && hasService(p, 'sports') ? row('data-act="nav" data-v="sports"', 'trophy', 'Open the Sports page', 'Every team, live scores and the schedule') : ''}
       ${id === 'sports' ? row('data-act="set-open" data-v="sports"', 'settings', 'Choose teams', 'Which TeamTracker teams show here') : ''}
+      ${id === 'chores' ? choresMineSwitch(ctx) : ''}
       ${id === 'room' ? row('data-act="home-room-open"', 'home', 'Change Home room', esc(ctx.m.rooms[p.room]?.name || 'Custom now')) : ''}
       ${fixed ? '' : row('data-act="home-arrange"', 'grip', id === 'sc' ? 'Move this card' : 'Move', 'On Home')}
       ${foldable && !fixed ? row(`data-act="set" data-k="${foldable}" data-v="${p[foldable] === false}"`, p[foldable] === false ? 'down' : 'up', p[foldable] === false ? 'Expand' : 'Collapse', 'On this display') : ''}
@@ -12078,19 +12091,19 @@ return `<div class="fam-row${done ? ' done' : ''}${late ? ' late' : ''}" data-ke
     <button class="fam-body" data-act="fam-item" data-id="${esc(list)}" data-uid="${esc(item.uid)}"><span class="t">${esc(item.summary)}</span>${sub ? `<small>${sub}</small>` : ''}</button>
     ${face(who, ctx.hassUrl)}</div>`;
 }
-function choresCard(ctx, fam) {
-const admin = !!ctx.user?.is_admin, list = fam.chores, items = list ? ctx.todo[list] : null;
+function choresCard(ctx, fam, home = false) {
+const who = home ? homeChoresPerson(ctx) : null, admin = !!ctx.user?.is_admin, list = fam.chores, items = list ? ctx.todo[list] : null;
 const edit = admin ? `<span class="end"><button class="chip ghost" data-act="chores-open" style="height:30px;padding:0 12px">${icon('pencil')}Chores</button></span>` : '';
 if (!list) {
 return `<section class="card fam-chores" data-key="fam-chores"><div class="card-h"><h3>Chores</h3></div>
       <div class="empty">${admin ? `Chores on chosen days, for each person, ticked off by whoever does them.<br><button class="btn primary" data-act="chores-open" style="margin-top:10px">${icon('plus')}Set up chores</button>` : 'No chores yet. An administrator can set them up on this page or in Settings \u2192 Family.'}</div></section>`;
 }
-const board = choreBoard(items || [], ctx.now, fam.people), all = board.flatMap(g => g.rows), done = all.filter(r => r.done).length;
+const board = mineBoard(choreBoard(items || [], ctx.now, fam.people), who), all = board.flatMap(g => g.rows), done = all.filter(r => r.done).length;
 const group = g => `<div class="fam-group"><div class="fam-who">${g.person ? face(g.person, ctx.hassUrl, 'lg') : `<span class="fam-face lg any">${icon('people')}</span>`}<b>${esc(g.person?.short || 'Anyone')}</b><small>${g.rows.filter(r => r.done).length} of ${g.rows.length}</small></div>
     ${g.rows.map(r => row(ctx, list, (items || []).find(i => i.uid === r.uid), {who: r.done ? r.by : null, done: r.done, late: r.late,
 sub: esc(r.done ? (r.byName ? `Done by ${r.byName}` : 'Done') : r.late ? `Overdue \u00b7 ${FAM_DAYS[zWeekday(dayOf(r.day))]}` : r.at ? `By ${famTime(r.at, ctx.use24)}` : '')})).join('')}</div>`;
-return `<section class="card fam-chores scroll" data-key="fam-chores"><div class="card-h"><h3>Today\u2019s chores</h3><span class="sub">${items ? (all.length ? `${done} of ${all.length} done` : 'None today') : ''}</span>${edit}</div>
-    ${!items ? '<div class="empty">Loading\u2026</div>' : board.length ? board.map(group).join('') : `<div class="empty">Nothing to do today.${admin ? '' : ''}</div>`}</section>`;
+return `<section class="card fam-chores scroll" data-key="fam-chores"><div class="card-h"><h3>${who ? esc(`${who.short}\u2019s chores`) : 'Today\u2019s chores'}</h3><span class="sub">${items ? (all.length ? `${done} of ${all.length} done` : 'None today') : ''}</span>${edit}</div>
+    ${!items ? '<div class="empty">Loading\u2026</div>' : board.length ? board.map(group).join('') : `<div class="empty">${who ? esc(`Nothing for ${who.short} today.`) : 'Nothing to do today.'}</div>`}</section>`;
 }
 function famListCard(ctx, fam, id) {
 const e = ctx.m.entities[id], items = ctx.todo[id];
@@ -12109,7 +12122,7 @@ return `<section class="card fam-list scroll" data-key="fam-l-${esc(id)}"><div c
   </section>`;
 }
 function homeFamCard(ctx, id) {
-const fam = ctx.fam || famInfo(ctx), html = id === 'chores' ? choresCard(ctx, fam) : fam.lists[0] ? famListCard(ctx, fam, fam.lists[0]) : '';
+const fam = ctx.fam || famInfo(ctx), html = id === 'chores' ? choresCard(ctx, fam, true) : fam.lists[0] ? famListCard(ctx, fam, fam.lists[0]) : '';
 return html.replace(/^<section class="card ([^"]*)" data-key="([^"]*)"/, (_, cls, key) => `<section class="card ${cls} h-fam" data-key="home-${key}"${cardHold(ctx, id)}`);
 }
 function findSheet(ctx) {
@@ -12213,11 +12226,15 @@ const rows = listRows(m.todos.filter(id => id !== fam.chores));
 return pageCard(ctx, 'tasks')
 + setCard('To-do lists', rows.html ? `<div class="page-list cols">${rows.html}</div><p class="set-note">Every display \u00b7 lists with notes show who added, who finished, and comments${fam.chores ? ' \u00b7 chores are in Chores' : ''}</p>` : '<div class="empty">Home Assistant has no to-do lists yet. Add one with the Local To-do integration.</div>', {sub: rows.sub, key: 'fam-lists'})
 + setCard('Chores', `<div class="set-row"><div><b>Chores list</b><span>${fam.chores ? esc(m.entities[fam.chores]?.fullName || fam.chores) : 'None yet'}</span></div>${choice}</div>
-        <div class="set-row inline"><div><b>Chores</b><span>${admin ? 'Who does what, on which days \u00b7 every display' : 'Only an administrator can change them'}</span></div>${admin ? `<button class="chip" data-act="chores-open">${icon('pencil')}Change</button>` : ''}</div>`, {key: 'fam-chores'})
+        <div class="set-row inline"><div><b>Chores</b><span>${admin ? 'Who does what, on which days \u00b7 every display' : 'Only an administrator can change them'}</span></div>${admin ? `<button class="chip" data-act="chores-open">${icon('pencil')}Change</button>` : ''}</div>${choresMineRow(ctx)}`, {key: 'fam-chores'})
 + setCard('Who\u2019s acting', `<div class="set-row"><div><b>Names on this display</b><span>Automatic: phones use their login, others ask</span></div>${seg('familyWho', p.familyWho, [['auto', 'Automatic'], ['login', 'This login'], ['ask', 'Always ask']])}</div>
         ${fam.login ? `<p class="set-note">This login is ${esc(fam.login.name)}.</p>` : '<p class="set-note">This login isn\u2019t a person in Home Assistant, so this display asks.</p>'}`, {key: 'fam-who'})
 + ringCard(ctx, setCard)
 + setCard('', `<div class="set-row inline"><div><b>Sounds</b><span>The coin\u2019s flip and landing</span></div><button class="set-switch" data-act="set" data-k="sounds" data-v="${!p.sounds}" role="switch" aria-checked="${p.sounds}" aria-label="Sounds"><span class="switch ${p.sounds ? 'on' : ''}"><i></i></span></button></div>`, {key: 'fam-sounds'});
+}
+function choresMineRow(ctx) {
+const who = displayPerson(ctx), all = ctx.p.choresMine === false;
+return who ? `<div class="set-row inline"><div><b>Everyone\u2019s chores on Home</b><span>${all ? 'Every person\u2019s' : esc(`Off \u00b7 only ${who.short}\u2019s and Anyone\u2019s`)}</span></div><button class="set-switch" data-act="set" data-k="choresMine" data-v="${all}" role="switch" aria-checked="${all}" aria-label="Everyone\u2019s chores on Home"><span class="switch ${all ? 'on' : ''}"><i></i></span></button></div>` : '';
 }
 function ringCard(ctx, setCard) {
 if (!ctx.ringFor || !ctx.m.people.length) return '';
@@ -14567,11 +14584,12 @@ return {cls: `tt-find${r.phase === 'ringing' || r.phase === 'calling' ? ' on' : 
 chores: (ctx, id, z) => {
 const people = familyPeople(ctx.states || {}), list = choresListId(ctx.m, ctx.p), items = list ? ctx.todo?.[list] : null;
 const e = list && ctx.m.entities[list], can = !!e && !!(e.features & 4);
-const rows = choreBoard(items || [], ctx.now, people).flatMap(g => g.rows.map(r => ({...r, who: g.person}))).sort((a, b) => a.done - b.done);
+const mine = homeChoresPerson(ctx), title = mine ? `${mine.short}\u2019s chores` : 'Today\u2019s chores';
+const rows = mineBoard(choreBoard(items || [], ctx.now, people), mine).flatMap(g => g.rows.map(r => ({...r, who: mine ? null : g.person}))).sort((a, b) => a.done - b.done);
 const left = rows.filter(r => !r.done).length;
 const row = r => `<button class="tt-tk${r.done ? ' done' : ''}" ${can ? `data-act="fam-tick" data-id="${esc(list)}" data-uid="${esc(r.uid)}"` : 'disabled'} aria-pressed="${r.done}"><i>${icon('check')}</i><span>${esc(r.summary)}</span>${r.who ? `<em>${esc(r.who.short)}</em>` : ''}</button>`;
-return {cls: 'tt-chores', label: `Today\u2019s chores: ${rows.length ? `${left} of ${rows.length} left` : 'none'}`, body: `${tlHd('tasks', 'Today\u2019s chores', rows.length ? `<small class="tt-badge">${rows.length - left}/${rows.length}</small>` : '')}
-      <div class="tt-tasks">${!items ? '<div class="tt-s">Loading\u2026</div>' : rows.length ? rows.slice(0, z === 'l' ? 7 : 3).map(row).join('') : '<div class="tt-s">Nothing to do today</div>'}</div>`};
+return {cls: 'tt-chores', label: `${title}: ${rows.length ? `${left} of ${rows.length} left` : 'none'}`, body: `${tlHd('tasks', title, rows.length ? `<small class="tt-badge">${rows.length - left}/${rows.length}</small>` : '')}
+      <div class="tt-tasks">${!items ? '<div class="tt-s">Loading\u2026</div>' : rows.length ? rows.slice(0, z === 'l' ? 7 : 3).map(row).join('') : `<div class="tt-s">${mine ? esc(`Nothing for ${mine.short} today`) : 'Nothing to do today'}</div>`}</div>`};
 },
 comings: (ctx, id, z) => {
 const list = ctx.comings, who = c => ctx.m.people.find(x => x.id === c.id);
@@ -14849,6 +14867,7 @@ const row = (attrs, ic, label, sub = '') => `<button class="gn" ${attrs}><span c
 const own = {
 clock: row('data-act="timer-open"', 'clock', 'Start a timer', 'Timers & watching') + row('data-act="alarms-open"', 'bell', 'Alarms', 'Set one for anyone in the house') + row('data-act="clock"', 'clockmode', 'Screen saver', 'Night Clock or another'),
 sc: row('data-act="add-sc"', 'plus', 'Add shortcuts', 'Scripts, scenes, lights & more'),
+chores: choresMineSwitch(ctx),
 status: row('data-act="alerts"', 'alert', 'Everything that needs attention', ''),
 energy: row('data-act="tiles-open" data-id="energy"', 'bolt', 'Energy now', 'The last six hours'),
 'lights-on': row('data-act="tiles-open" data-id="lights-on"', 'bulb', 'Every light', 'And All off'),
@@ -16985,7 +17004,7 @@ aliases: aNames, hidden: aSections, order: aSections, liveCameras: aList, ptzPre
 protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomIcons: aText, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
 unitTemp: aText, timeFormat: aText, timeZone: aText, unitMeasure: aText, tempStep: aText,
 announceMode: aText, announceVoice: orNull(isObj), announceClear: aNumber, announceDefault: orNull(aText),
-skin: aText, themeOpts: isObj, theme: aText, accent: aText, accentSliders: aFlag, weatherFx: aFlag, flatColor: aText, secFold: aList, choresList: orNull(aText), familyWho: aText, sounds: aFlag, roomTiles: aText, deviceTiles: aText, homeStyle: aText, tiles: orNull(isObj), watch: orNull(aList), carLow: aNumber, carHide: aList, carFold: isObj, carCard: isObj, coversName: aText, coverSwipe: aText, mediaAdd: aFlag, allSecure: aText, spaces: Array.isArray, haPages: Array.isArray, haCards: Array.isArray, updateNotice: aFlag, tint: aText, clock: isObj,
+skin: aText, themeOpts: isObj, theme: aText, accent: aText, accentSliders: aFlag, weatherFx: aFlag, flatColor: aText, secFold: aList, choresList: orNull(aText), choresMine: aFlag, familyWho: aText, sounds: aFlag, roomTiles: aText, deviceTiles: aText, homeStyle: aText, tiles: orNull(isObj), watch: orNull(aList), carLow: aNumber, carHide: aList, carFold: isObj, carCard: isObj, coversName: aText, coverSwipe: aText, mediaAdd: aFlag, allSecure: aText, spaces: Array.isArray, haPages: Array.isArray, haCards: Array.isArray, updateNotice: aFlag, tint: aText, clock: isObj,
 };
 const CLOCK_KINDS = {idle: aNumber, schedule: aFlag, from: aText, to: aText, date: aFlag, weather: aFlag, events: aFlag, shift: aFlag, dim: aFlag, tapClose: orNull(aFlag), tapV: orNull(aNumber), actions: orNull(aList)};
 const DEVICE_KINDS = {os: orNull(aText), deviceType: orNull(aText), deviceSize: orNull(aText), layout: aText, motion: aText, animations: aFlag};
@@ -17735,7 +17754,7 @@ function renderPhoneHome(ctx) {
 if (ctx.arrange === 'home-cards') return arrangeHome(ctx, 'phone');
 const {p, now} = ctx, bd = ctx.bday || [];
 const cards = {glance: () => glanceCard(ctx),
-status: () => statusCard(ctx, MAX_ATTENTION), room: () => (homeRoomId(ctx) ? roomSection(ctx) : ''), sc: () => shortcutsCard(ctx), agenda: () => agenda(ctx, 4), energy: () => energyCard(ctx), camera: () => cameraCard(ctx), media: () => mediaCard(ctx), sports: () => sportsCard(ctx), people: () => peopleCard(ctx), hacards: () => haCardsHome(ctx)};
+status: () => statusCard(ctx, MAX_ATTENTION), room: () => (homeRoomId(ctx) ? roomSection(ctx) : ''), sc: () => shortcutsCard(ctx), agenda: () => agenda(ctx, 4), energy: () => energyCard(ctx), camera: () => cameraCard(ctx), media: () => mediaCard(ctx), sports: () => sportsCard(ctx), people: () => peopleCard(ctx), chores: () => ctx.homeFam?.(ctx, 'chores') || '', todo: () => ctx.homeFam?.(ctx, 'todo') || '', hacards: () => haCardsHome(ctx)};
 const c = clockParts(now, ctx.use24), hi = bdGreeting(bd) || greetingFor(zHour(now), primaryName(ctx));
 return `<div class="home phone-home view" data-key="home">
     ${bd.length ? bdStrip(ctx.layout.width) : ''}<header class="ph-head" data-key="ph-head">
@@ -22453,7 +22472,7 @@ if (on) { this._arrange = null; this._section = null; }
 this._toast(on ? 'Interface lock is on \u00b7 turn it off here any time' : 'Interface lock is off', on ? 'lock' : 'unlock');
 return this._save({locked: on});
 }
-if (['mediaAdd', 'confirmSecurity', 'showIds', 'navScroll', 'timersOn', 'accentSliders', 'climateOpen', 'statusCard', 'statusOpen', 'statusAuto', 'agendaOpen', 'shortcutsOpen', 'houseOpen', 'peopleOpen', 'energyOpen', 'shadesOpen', 'mediaOpen', 'mediaByRoom', 'roomsGray', 'photoNames', 'roomPopPhoto', 'roomActivity', 'airTips', 'roomCamera', 'cameraOpen', 'sportsOpen', 'sportsLogos', 'sportsTeamTracker', 'sportsWrestling', 'sounds'].includes(el.dataset.k)) return this._save({[el.dataset.k]: el.dataset.v === 'true'});
+if (['mediaAdd', 'confirmSecurity', 'showIds', 'navScroll', 'timersOn', 'accentSliders', 'climateOpen', 'statusCard', 'statusOpen', 'statusAuto', 'agendaOpen', 'shortcutsOpen', 'houseOpen', 'peopleOpen', 'energyOpen', 'shadesOpen', 'mediaOpen', 'mediaByRoom', 'roomsGray', 'photoNames', 'roomPopPhoto', 'roomActivity', 'airTips', 'roomCamera', 'cameraOpen', 'sportsOpen', 'sportsLogos', 'sportsTeamTracker', 'sportsWrestling', 'sounds', 'choresMine'].includes(el.dataset.k)) return this._save({[el.dataset.k]: el.dataset.v === 'true'});
 if (el.dataset.k === 'skin') return this._pickSkin(el.dataset.v);
 if (el.dataset.k === 'alarm') return this._save({alarm: el.dataset.v || null});
 if (el.dataset.k === 'energy') return this._save({energy: el.dataset.v || null});

@@ -31,7 +31,6 @@ Ideas without a date.
 **People and family**
 
 - **Share a display across Home Assistant users.** Today, Sync works only between devices signed in as the same user, since Home Assistant keeps each user's settings apart. With Home Assistant 2025.12 or newer, an administrator could mark a display as **Shared**, and a device signed in as any user could sync with it, for example fine-tuning on a computer as yourself while the wall panel, signed in as its own user, follows along live. Only administrators could change a shared display, which is Home Assistant's own rule for this storage. Each device would keep its own layout and screen settings, and settings marked *every display* would reach every user's displays. Everyone in the home could see a shared display's settings (names of rooms and devices, never passwords).
-- **A kid's own chores on their Home.** Chores already have people on the Family page; a display set to a person could show that person's chores on Home.
 - **Clan Radar status on People tiles.** For homes that use the [Clan Radar](https://github.com/hurrell87/Clan-Radar) integration, each person's tile and popup could show what Clan Radar says they're doing, such as *Driving* or *At School*, and since when, plus their speed while driving. Optional: nothing changes without Clan Radar, and PG Dash would find its entities by their unique IDs, so renaming them doesn't break it.
 
 **Screen savers and looks**

@@ -9,7 +9,7 @@ import {settingsLink} from './arrange.js';
 import {TODO} from '../core/actions.js';
 import {dealBlocks, padColumns, isStacked} from '../core/pagelayout.js';
 import {pageGrid} from './pagegrid.js';
-import {TODO_NOTE, readNote, choreBoard, choreDays, choresListId, familyListIds, familyPeople, loginPerson} from '../core/family.js';
+import {TODO_NOTE, readNote, choreBoard, choreDays, choresListId, familyListIds, familyPeople, loginPerson, displayPerson, homeChoresPerson, mineBoard} from '../core/family.js';
 import {dayOf, usDate} from '../core/time.js';
 import {cardHold} from './cards.js';
 import {ringBlock} from './person.js';
@@ -48,19 +48,20 @@ function row(ctx, list, item, {who = null, sub = '', done = item.status === 'com
     ${face(who, ctx.hassUrl)}</div>`;
 }
 
-function choresCard(ctx, fam) {
-  const admin = !!ctx.user?.is_admin, list = fam.chores, items = list ? ctx.todo[list] : null;
+/** `home`: on Home, a display set to a person shows their chores and Anyone's (item 146); the Family page shows everyone's. */
+function choresCard(ctx, fam, home = false) {
+  const who = home ? homeChoresPerson(ctx) : null, admin = !!ctx.user?.is_admin, list = fam.chores, items = list ? ctx.todo[list] : null;
   const edit = admin ? `<span class="end"><button class="chip ghost" data-act="chores-open" style="height:30px;padding:0 12px">${icon('pencil')}Chores</button></span>` : '';
   if (!list) {
     return `<section class="card fam-chores" data-key="fam-chores"><div class="card-h"><h3>Chores</h3></div>
       <div class="empty">${admin ? `Chores on chosen days, for each person, ticked off by whoever does them.<br><button class="btn primary" data-act="chores-open" style="margin-top:10px">${icon('plus')}Set up chores</button>` : 'No chores yet. An administrator can set them up on this page or in Settings → Family.'}</div></section>`;
   }
-  const board = choreBoard(items || [], ctx.now, fam.people), all = board.flatMap(g => g.rows), done = all.filter(r => r.done).length;
+  const board = mineBoard(choreBoard(items || [], ctx.now, fam.people), who), all = board.flatMap(g => g.rows), done = all.filter(r => r.done).length;
   const group = g => `<div class="fam-group"><div class="fam-who">${g.person ? face(g.person, ctx.hassUrl, 'lg') : `<span class="fam-face lg any">${icon('people')}</span>`}<b>${esc(g.person?.short || 'Anyone')}</b><small>${g.rows.filter(r => r.done).length} of ${g.rows.length}</small></div>
     ${g.rows.map(r => row(ctx, list, (items || []).find(i => i.uid === r.uid), {who: r.done ? r.by : null, done: r.done, late: r.late,
       sub: esc(r.done ? (r.byName ? `Done by ${r.byName}` : 'Done') : r.late ? `Overdue · ${FAM_DAYS[zWeekday(dayOf(r.day))]}` : r.at ? `By ${famTime(r.at, ctx.use24)}` : '')})).join('')}</div>`;
-  return `<section class="card fam-chores scroll" data-key="fam-chores"><div class="card-h"><h3>Today’s chores</h3><span class="sub">${items ? (all.length ? `${done} of ${all.length} done` : 'None today') : ''}</span>${edit}</div>
-    ${!items ? '<div class="empty">Loading…</div>' : board.length ? board.map(group).join('') : `<div class="empty">Nothing to do today.${admin ? '' : ''}</div>`}</section>`;
+  return `<section class="card fam-chores scroll" data-key="fam-chores"><div class="card-h"><h3>${who ? esc(`${who.short}’s chores`) : 'Today’s chores'}</h3><span class="sub">${items ? (all.length ? `${done} of ${all.length} done` : 'None today') : ''}</span>${edit}</div>
+    ${!items ? '<div class="empty">Loading…</div>' : board.length ? board.map(group).join('') : `<div class="empty">${who ? esc(`Nothing for ${who.short} today.`) : 'Nothing to do today.'}</div>`}</section>`;
 }
 
 function famListCard(ctx, fam, id) {
@@ -86,7 +87,7 @@ function famListCard(ctx, fam, id) {
  * the first list on this display's Family page.
  */
 export function homeFamCard(ctx, id) {
-  const fam = ctx.fam || famInfo(ctx), html = id === 'chores' ? choresCard(ctx, fam) : fam.lists[0] ? famListCard(ctx, fam, fam.lists[0]) : '';
+  const fam = ctx.fam || famInfo(ctx), html = id === 'chores' ? choresCard(ctx, fam, true) : fam.lists[0] ? famListCard(ctx, fam, fam.lists[0]) : '';
   return html.replace(/^<section class="card ([^"]*)" data-key="([^"]*)"/, (_, cls, key) => `<section class="card ${cls} h-fam" data-key="home-${key}"${cardHold(ctx, id)}`);
 }
 
@@ -211,13 +212,18 @@ export function familySettings(ctx, {setCard, pageCard, listRows}) {
   return pageCard(ctx, 'tasks')
     + setCard('To-do lists', rows.html ? `<div class="page-list cols">${rows.html}</div><p class="set-note">Every display · lists with notes show who added, who finished, and comments${fam.chores ? ' · chores are in Chores' : ''}</p>` : '<div class="empty">Home Assistant has no to-do lists yet. Add one with the Local To-do integration.</div>', {sub: rows.sub, key: 'fam-lists'})
     + setCard('Chores', `<div class="set-row"><div><b>Chores list</b><span>${fam.chores ? esc(m.entities[fam.chores]?.fullName || fam.chores) : 'None yet'}</span></div>${choice}</div>
-        <div class="set-row inline"><div><b>Chores</b><span>${admin ? 'Who does what, on which days · every display' : 'Only an administrator can change them'}</span></div>${admin ? `<button class="chip" data-act="chores-open">${icon('pencil')}Change</button>` : ''}</div>`, {key: 'fam-chores'})
+        <div class="set-row inline"><div><b>Chores</b><span>${admin ? 'Who does what, on which days · every display' : 'Only an administrator can change them'}</span></div>${admin ? `<button class="chip" data-act="chores-open">${icon('pencil')}Change</button>` : ''}</div>${choresMineRow(ctx)}`, {key: 'fam-chores'})
     + setCard('Who’s acting', `<div class="set-row"><div><b>Names on this display</b><span>Automatic: phones use their login, others ask</span></div>${seg('familyWho', p.familyWho, [['auto', 'Automatic'], ['login', 'This login'], ['ask', 'Always ask']])}</div>
         ${fam.login ? `<p class="set-note">This login is ${esc(fam.login.name)}.</p>` : '<p class="set-note">This login isn’t a person in Home Assistant, so this display asks.</p>'}`, {key: 'fam-who'})
     + ringCard(ctx, setCard)
     + setCard('', `<div class="set-row inline"><div><b>Sounds</b><span>The coin’s flip and landing</span></div><button class="set-switch" data-act="set" data-k="sounds" data-v="${!p.sounds}" role="switch" aria-checked="${p.sounds}" aria-label="Sounds"><span class="switch ${p.sounds ? 'on' : ''}"><i></i></span></button></div>`, {key: 'fam-sounds'});
 }
 
+/** Settings → Family → Chores (item 146): on a display set to a person, whether Home shows everyone's chores. */
+function choresMineRow(ctx) {
+  const who = displayPerson(ctx), all = ctx.p.choresMine === false;
+  return who ? `<div class="set-row inline"><div><b>Everyone’s chores on Home</b><span>${all ? 'Every person’s' : esc(`Off · only ${who.short}’s and Anyone’s`)}</span></div><button class="set-switch" data-act="set" data-k="choresMine" data-v="${all}" role="switch" aria-checked="${all}" aria-label="Everyone’s chores on Home"><span class="switch ${all ? 'on' : ''}"><i></i></span></button></div>` : '';
+}
 // Ring device (3.1.0): set up once, who sees it on this display, and this login's phone for each person with several.
 function ringCard(ctx, setCard) {
   if (!ctx.ringFor || !ctx.m.people.length) return '';
