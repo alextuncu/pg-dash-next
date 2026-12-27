@@ -1,5 +1,5 @@
 // 3.9.2: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
-// playing something from Browse goes back one step, not out of every popup (137).
+// playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138).
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -43,4 +43,15 @@ test('137: Browse goes back to whatever it opened over; a hold menu is skipped',
   // Playing, and the close button, both take that one step.
   assert.match(src, /case 'bplay': \{[\s\S]*?this\._sheet = s\.back \|\| null;/);
   assert.match(src, /case 'close-sheet':[\s\S]*?this\._sheet = this\._sheet\?\.back \|\| null; return this\._render\(\);/);
+});
+
+test('138: the large player and its popup are centered, artwork on top; Mini keeps the artwork beside the title', async () => {
+  const {CSS} = await import('../src/ui/styles.js');
+  const {PHONE_CSS} = await import('../src/ui/phone-styles.js');
+  assert.match(CSS, /\.pg:not\(\[data-layout=mini\]\) \.bp-top\{flex-direction:column;align-items:center;text-align:center/);
+  assert.match(CSS, /\.pg:not\(\[data-layout=mini\]\) \.bigplayer \.groups\{justify-content:center\}/);
+  assert.match(CSS, /\.pg\[data-layout=wide\] \.bigplayer \.art\{width:clamp\(160px,calc\(100vh - 560px\),300px\)/, 'wide artwork shrinks on shorter screens');
+  assert.match(CSS, /\[data-layout=mini\] \.bigplayer \.art\{width:120px;height:120px/);
+  assert.doesNotMatch(CSS, /\[data-layout=compact\]\) \.bigplayer \.art\{width:120px/, 'compact is no longer sized with Mini');
+  assert.match(PHONE_CSS, /\.pg\[data-layout=phone\] \.bigplayer \.art\{width:min\(100%,300px\);height:auto;aspect-ratio:1\}/);
 });
