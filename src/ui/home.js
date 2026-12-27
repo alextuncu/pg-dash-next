@@ -560,7 +560,16 @@ export function shortcutsCard(ctx) {
   return `<section class="card sc-card a-sc${edit ? ' editing' : ''}${open ? '' : ' folded'}${items.length ? '' : ' none'}" style="flex:${open && items.length ? '1' : 'none'}" data-key="sc"${cardHold(ctx, 'sc')}>
     ${folds ? foldHead(p, 'shortcutsOpen', 'Shortcuts', {count: items.length, counted: n => `${n} shortcut${n === 1 ? '' : 's'}`}) : `<div class="card-h"><h3>Shortcuts</h3>${edit && items.length ? `<span class="end"><button class="chip sc-more" data-act="add-sc" aria-label="Add more shortcuts">Add${icon('plus')}</button></span>` : ''}</div>`}
     ${!open ? '' : paged ? scPages(ctx, items) : `<div class="shortcuts" ${sectionAttr('shortcuts')}>${items.length ? items.map(e => shortcutButton(e, ctx)).join('') : add}</div>`}
+    ${edit ? '' : haAway(ctx)}
   </section>`;
+}
+/**
+ * Compact and Mini have no room for Home Assistant cards (GitHub #55): rather than lose them without a word, the Shortcuts card ends
+ * with a line saying how many aren't shown here, which opens Layout & Pages (a wider layout shows them).
+ */
+export function haAway({p, layout}) {
+  const name = {compact: 'Compact', mini: 'Mini'}[layout?.name], n = name && showsCard(p, 'hacards') ? homeHaCards(p).length : 0;
+  return n ? `<button class="ha-away" data-act="set-open" data-v="navigation" data-key="ha-away">${icon('grid')}<span>${n} Home Assistant card${n === 1 ? '' : 's'} not shown in ${name}</span>${icon('chev')}</button>` : '';
 }
 
 /** How many shortcuts a phone's Home shows at once: three rows of two. */
