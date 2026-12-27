@@ -1,5 +1,6 @@
 // 3.9.2: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
-// playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138).
+// playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138);
+// popups keep their size while Home Assistant changes things (140).
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -54,4 +55,44 @@ test('138: the large player and its popup are centered, artwork on top; Mini kee
   assert.match(CSS, /\[data-layout=mini\] \.bigplayer \.art\{width:120px;height:120px/);
   assert.doesNotMatch(CSS, /\[data-layout=compact\]\) \.bigplayer \.art\{width:120px/, 'compact is no longer sized with Mini');
   assert.match(PHONE_CSS, /\.pg\[data-layout=phone\] \.bigplayer \.art\{width:min\(100%,300px\);height:auto;aspect-ratio:1\}/);
+});
+
+test('140: a room popup keeps All off\'s space while nothing is on, as an empty slot, and gives it to the button when something is', async () => {
+  const {demoHouse} = await import('../demo/house.js'), {mockHomeAssistant} = await import('../demo/mock-ha.js');
+  const {buildModel} = await import('../src/core/model.js'), {loadRegistries} = await import('../src/core/hass.js');
+  const {defaultProfile, normalizeProfile} = await import('../src/core/profiles.js'), {roomSheet} = await import('../src/ui/sheets.js');
+  const T0 = new Date(2026, 11, 27, 18, 0), ha = mockHomeAssistant(demoHouse(T0), {clock: () => +T0, later: () => {}});
+  const m = buildModel({states: ha.hass.states, ...await loadRegistries(ha.hass.connection)});
+  const ctx = {m, p: normalizeProfile(defaultProfile('d')), states: ha.hass.states, now: T0, use24: false, arrange: null, events: [], issues: [], timers: [], alerts: {count: 0}, mic: {status: 'none'}, hassUrl: u => u, layout: {name: 'phone', width: 390, height: 844}, weather: null, watchCleared: {}};
+  const head = html => html.slice(0, html.indexOf('<div class="room-panel"'));
+  const room = m.rooms.bathroom, ids = [...room.lights, ...room.fans, ...(room.switches || [])];
+  for (const id of ids) m.entities[id].on = false;
+  const off = head(roomSheet(ctx, 'bathroom'));
+  assert.match(off, /<span class="chip rs-off rs-keep" aria-hidden="true">/, 'the space is kept');
+  assert.doesNotMatch(off, /data-act="room-off"/, 'nothing to tap while nothing is on');
+  m.entities[room.lights[0]].on = true;
+  const on = head(roomSheet(ctx, 'bathroom'));
+  assert.match(on, /<button class="chip rs-off" data-act="room-off"/);
+  assert.doesNotMatch(on, /rs-keep/);
+  const {CSS} = await import('../src/ui/styles.js');
+  assert.match(CSS, /\.rs-off\.rs-keep\{visibility:hidden;pointer-events:none\}/, 'not a faded button: nothing drawn');
+  assert.match(CSS, /\.pg \.tiles\.dt-s \.tile \.pct\{[^}]*line-height:17px/, 'a small tile\'s level is no taller than its status');
+});
+
+test('140: a light panel keeps the tab it opened on when the light turns off', async () => {
+  const {lightPaneTab} = await import('../src/ui/sheets.js');
+  const e = {id: 'light.x', kind: 'light', on: true, dimmable: true, colorMode: 'hs', hs: [200, 80], hue: true, kelvinRange: [2200, 6500], effects: []};
+  const opened = lightPaneTab(e);
+  assert.equal(opened, 'color', 'a light showing a color opens on Color');
+  assert.equal(lightPaneTab({...e, on: false}), 'white', 'left to itself, an off light would show White: the jump this stops');
+  assert.equal(lightPaneTab({...e, on: false}, opened), opened, 'the stored tab wins over what the light is doing');
+  const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(s\.type === 'light' && !s\.tab\) \{ const t = lightPaneTab\(e\); if \(t\) s\.tab = t; \}/);
+});
+
+test('140: an open popup never gets shorter from Home Assistant changes; changing the popup itself starts over', () => {
+  const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(src, /const keep = `\$\{ctx\.layout\?\.name\}\|\$\{ctx\.arrange \|\| ''\}\|\$\{keepKey\(s\)\}`;/);
+  assert.match(src, /if \(fresh \|\| keep !== this\._keepKey\) \{ this\._keepKey = keep; this\._keepH = 0; sheet\.style\.minHeight = ''; \}/);
+  assert.match(src, /sheet\.style\.minHeight = mx && mx !== 'none' \? `min\(\$\{h\}px, \$\{mx\}\)`/, 'never past the popup\'s own max-height');
 });

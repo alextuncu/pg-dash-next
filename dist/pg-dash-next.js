@@ -10064,12 +10064,14 @@ if (e.hs) return [Math.round(e.hs[0]), Math.round(e.hs[1])];
 if (e.rgb) return rgbToHs(e.rgb);
 return [30, 0];
 }
+function lightPaneTab(e, tab) {
+const tabs = lightTabs(e), usingColor = e.on && HUE_MODE_RE.test(e.colorMode || '');
+return tabs.includes(tab) ? tab : (!plainEffect(e.effect) && tabs.includes('effects')) ? 'effects' : usingColor && tabs.includes('color') ? 'color' : tabs[0];
+}
 function lightSheet(e, m, section, {tab, inShortcuts = null, locked = false, ids = false, skip = null, pics = ''} = {}) {
 const pct = e.on ? (e.dimmable ? e.brightness || 100 : 100) : 0;
 const room = m.rooms[e.room]?.name || '';
-const tabs = lightTabs(e);
-const usingColor = e.on && HUE_MODE_RE.test(e.colorMode || '');
-const cur = tabs.includes(tab) ? tab : (!plainEffect(e.effect) && tabs.includes('effects')) ? 'effects' : usingColor && tabs.includes('color') ? 'color' : tabs[0];
+const tabs = lightTabs(e), cur = lightPaneTab(e, tab);
 const label = {white: 'White', color: 'Color', effects: 'Effects'};
 const tabBar = tabs.length > 1 ? `<div class="seg ltabs" role="tablist">${tabs.map(t => `<button data-act="ltab" data-v="${t}" role="tab" aria-pressed="${t === cur}">${icon(t === 'white' ? 'sun' : t === 'color' ? 'brush' : 'sparkles')}${label[t]}</button>`).join('')}</div>`
 : tabs.length ? `<div class="sect-t">${label[tabs[0]]}</div>` : '';
@@ -10296,6 +10298,7 @@ const real = lights.map(id => m.entities[id]).filter(e => !e.members);
 const lightsOn = real.filter(e => e.on).length, fansOn = fans.filter(id => m.entities[id].on).length;
 const players = R.space ? [] : roomPlayersOn(ctx.p, m, roomId), few = players.length > ROOM_PLAYERS + 1 && !showPlayers ? players.slice(0, ROOM_PLAYERS) : players;
 const scenes = arranged(ctx.p, `scenes:${roomId}`, (R.scenes || []).filter(id => m.entities[id])).length || ctx.arrange === `scenes:${roomId}` ? sceneChips(ctx, roomId) : '';
+const hasOff = real.length + fans.length > 0 || switches.some(id => !isHeldOut(ctx.p, m.entities[id]));
 const anyOn = lightsOn + fansOn > 0 || switches.some(id => m.entities[id].on && !m.entities[id].laundry && !isHeldOut(ctx.p, m.entities[id]));
 const cols = n => (n > 2 ? 3 : 2);
 const tsize = deviceTileSize(ctx.p, ctx.layout?.name), short = tsize === 'small' || tsize === 'smallphoto', dts = short ? ' dt-s' : '';
@@ -10323,7 +10326,7 @@ const camChip = cams.length && phone ? `<button class="chip ghost rs-cam-row" da
 const actRow = camChip ? `<div class="rs-group rs-end-row" data-key="rs-activity">${camChip}</div>` : '';
 const tip = ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null;
 const tipLine = tip ? `<span class="rs-tip" data-tip="${tip.kind}">${icon(tip.icon)}${esc(tip.text)}</span>` : '';
-return `<div class="sheet-h${pic ? ' rs-ph' : ''}">${pic}${pic ? '' : `<span class="iconbtn" style="background:var(--track)">${icon(roomIcon(R.name))}</span>`}<div class="rs-title"><h2>${esc(R.name)}</h2><span>${esc(status)}</span>${tipLine}</div>${reads}<span class="end" style="display:flex;gap:8px">${camBtn}${actBtn}${anyOn ? `<button class="chip rs-off" data-act="room-off" data-room="${esc(roomId)}" aria-label="Turn off the lights and fans" title="Lights and fans">${icon('power')}<span class="lbl">All off</span></button>` : ''}${closeX}</span></div>
+return `<div class="sheet-h${pic ? ' rs-ph' : ''}">${pic}${pic ? '' : `<span class="iconbtn" style="background:var(--track)">${icon(roomIcon(R.name))}</span>`}<div class="rs-title"><h2>${esc(R.name)}</h2><span>${esc(status)}</span>${tipLine}</div>${reads}<span class="end" style="display:flex;gap:8px">${camBtn}${actBtn}${anyOn ? `<button class="chip rs-off" data-act="room-off" data-room="${esc(roomId)}" aria-label="Turn off the lights and fans" title="Lights and fans">${icon('power')}<span class="lbl">All off</span></button>` : hasOff ? `<span class="chip rs-off rs-keep" aria-hidden="true">${icon('power')}<span class="lbl">All off</span></span>` : ''}${closeX}</span></div>
     <div class="room-panel" data-tiles="${short ? 'short' : 'large'}">
       ${lights.length ? group('Lights', real.length ? `${lightsOn} of ${real.length} on` : '', lights) : ''}
       ${fans.length ? group('Fans', fansOn ? `${fansOn} on` : 'Off', fans) : ''}
@@ -13255,7 +13258,7 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .pg .tiles.dt-s .tile .ic svg.i{width:20px;height:20px}
 .pg .tiles.dt-s .tile b{grid-area:b;margin:0;font-size:15px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .pg .tiles.dt-s .tile small{grid-area:s;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pg .tiles.dt-s .tile .pct{grid-area:pct;margin:0;font-size:15px;font-weight:650}
+.pg .tiles.dt-s .tile .pct{grid-area:pct;margin:0;font-size:15px;font-weight:650;line-height:17px}   /* item 140: no taller than the status line, so a tile keeps its height on and off */
 .pg .tiles.dt-s .tile:is(.lvl,.dragging) small{display:none}
 .pg .tiles.dt-s .tile:is(.lvl,.dragging) .pct{grid-column:2/4;grid-row:2;justify-self:start}
 .pg .tiles.dt-s .tile.fan:not(.dragging) .pct{display:none}
@@ -13744,6 +13747,8 @@ button.wday:active{background:var(--track)}
 .pg[data-layout=phone] .room-sheet .sheet-h>.rs-read button{text-align:left;min-width:0}
 .pg[data-layout=phone] .room-sheet .rs-off{width:44px;height:44px;padding:0;justify-content:center;border-radius:22px}
 .pg[data-layout=phone] .room-sheet .rs-off .lbl{display:none}
+/* Item 140: All off's kept space in a room heading while nothing is on: the same size, nothing drawn, not tappable. */
+.rs-off.rs-keep{visibility:hidden;pointer-events:none}
 .pg[data-layout=phone] .hstats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pg[data-layout=phone] .hist-range{display:flex;width:100%}.pg[data-layout=phone] .hist-range button{flex:1;justify-content:center;height:38px}
 .pg[data-layout=phone] .hc-plot,.pg[data-layout=phone] .hc-y{height:180px}
@@ -18349,6 +18354,9 @@ function sheetScrolled(sheet) {
 const h = sheet.querySelector('.sheet-h'), past = sheet.scrollTop > (h ? h.offsetTop + h.offsetHeight : 72);
 if (past !== sheet.hasAttribute('data-scrolled')) sheet.toggleAttribute('data-scrolled', past);
 }
+function keepKey(s) {
+try { return JSON.stringify(s); } catch { return s.type; }
+}
 class PgDash extends HTMLElement {
 static version = PG_DASH_VERSION;
 constructor() {
@@ -19974,6 +19982,7 @@ if (!e) { this._sheet = null; return this._renderSheet(ctx); }
 const inShortcuts = ctx.p.shortcuts.includes(s.id);
 const locked = ctx.p.locked, ids = ctx.p.showIds;
 const pics = e.laundry ? '' : photoChips(ctx, s.id);
+if (s.type === 'light' && !s.tab) { const t = lightPaneTab(e); if (t) s.tab = t; }
 html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, ids, skip: heldOutIds(ctx.p, ctx.m), pics}) : lightSheet(e, ctx.m, s.section, {tab: s.tab, inShortcuts, locked, ids, pics, skip: heldOutIds(ctx.p, ctx.m)});
 } else if (s.type === 'cover') {
 const e = ctx.m.entities[s.id];
@@ -20162,7 +20171,13 @@ const sheet = root.querySelector('.sheet');
 html = sheetFloatX + html;
 if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
 sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
+const keep = `${ctx.layout?.name}|${ctx.arrange || ''}|${keepKey(s)}`;
+if (fresh || keep !== this._keepKey) { this._keepKey = keep; this._keepH = 0; sheet.style.minHeight = ''; }
+if (html !== this._sheetHtml || !this._keepH) {
 if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; sheetScrolled(sheet); }
+const h = sheet.offsetHeight;
+if (h > this._keepH) { this._keepH = h; const mx = getComputedStyle(sheet).maxHeight; sheet.style.minHeight = mx && mx !== 'none' ? `min(${h}px, ${mx})` : `${h}px`; }
+}
 if (fresh && zooms) zoomOpen(this._zoom ||= {}, sheet);
 this._mountMap(sheet);
 }

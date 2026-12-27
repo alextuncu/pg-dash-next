@@ -31,7 +31,7 @@ import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
 import {watchingNow, watchClearPatch} from './core/watching.js';
 import {tileFits, suggestSwap, placeTiles, dropTile, tileDims} from './core/tiles.js';
-import {PG_LEAD, sheetFloatX, lightSheet, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
 import {ptzPresetCalls, ptzPatrolCalls, ptzTrackCalls, presetProblem} from './core/ptz.js';
 import {camStatus, probeStream} from './core/camstatus.js';
 import {arrangeBar, hiddenSheet, itemName, sectionLabel} from './ui/arrange.js';
@@ -219,6 +219,12 @@ function screenOrient() {
 function sheetScrolled(sheet) {
   const h = sheet.querySelector('.sheet-h'), past = sheet.scrollTop > (h ? h.offsetTop + h.offsetHeight : 72);
   if (past !== sheet.hasAttribute('data-scrolled')) sheet.toggleAttribute('data-scrolled', past);
+}
+
+
+/** What makes an open popup the same popup, for item 140's kept height: its whole state, which only a tap changes. */
+function keepKey(s) {
+  try { return JSON.stringify(s); } catch { return s.type; }
 }
 
 class PgDash extends HTMLElement {
@@ -2252,6 +2258,7 @@ class PgDash extends HTMLElement {
       const inShortcuts = ctx.p.shortcuts.includes(s.id);
       const locked = ctx.p.locked, ids = ctx.p.showIds;
       const pics = e.laundry ? '' : photoChips(ctx, s.id);   // 3.7.1: a device's photo from its panel too
+      if (s.type === 'light' && !s.tab) { const t = lightPaneTab(e); if (t) s.tab = t; }   // item 140: keep the tab it opened on
       html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, ids, skip: heldOutIds(ctx.p, ctx.m), pics}) : lightSheet(e, ctx.m, s.section, {tab: s.tab, inShortcuts, locked, ids, pics, skip: heldOutIds(ctx.p, ctx.m)});
     } else if (s.type === 'cover') {
       const e = ctx.m.entities[s.id];
@@ -2442,7 +2449,16 @@ class PgDash extends HTMLElement {
     html = sheetFloatX + html;   // GitHub #41
     if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
     sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
-    if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; sheetScrolled(sheet); }
+    // Item 140: an open popup doesn't get shorter when Home Assistant changes (a light going off, a TV turning off, a list
+    // emptying): it keeps the tallest height it has had for this same popup. Anything that changes the popup itself (a tab, Show
+    // offline, another device, arranging, the layout) starts over at its own height. Capped by the popup's own max-height.
+    const keep = `${ctx.layout?.name}|${ctx.arrange || ''}|${keepKey(s)}`;
+    if (fresh || keep !== this._keepKey) { this._keepKey = keep; this._keepH = 0; sheet.style.minHeight = ''; }
+    if (html !== this._sheetHtml || !this._keepH) {
+      if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; sheetScrolled(sheet); }
+      const h = sheet.offsetHeight;
+      if (h > this._keepH) { this._keepH = h; const mx = getComputedStyle(sheet).maxHeight; sheet.style.minHeight = mx && mx !== 'none' ? `min(${h}px, ${mx})` : `${h}px`; }
+    }
     if (fresh && zooms) zoomOpen(this._zoom ||= {}, sheet);
     this._mountMap(sheet);
   }

@@ -819,7 +819,7 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .pg .tiles.dt-s .tile .ic svg.i{width:20px;height:20px}
 .pg .tiles.dt-s .tile b{grid-area:b;margin:0;font-size:15px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .pg .tiles.dt-s .tile small{grid-area:s;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pg .tiles.dt-s .tile .pct{grid-area:pct;margin:0;font-size:15px;font-weight:650}
+.pg .tiles.dt-s .tile .pct{grid-area:pct;margin:0;font-size:15px;font-weight:650;line-height:17px}   /* item 140: no taller than the status line, so a tile keeps its height on and off */
 .pg .tiles.dt-s .tile:is(.lvl,.dragging) small{display:none}
 .pg .tiles.dt-s .tile:is(.lvl,.dragging) .pct{grid-column:2/4;grid-row:2;justify-self:start}
 .pg .tiles.dt-s .tile.fan:not(.dragging) .pct{display:none}
@@ -1308,6 +1308,8 @@ button.wday:active{background:var(--track)}
 .pg[data-layout=phone] .room-sheet .sheet-h>.rs-read button{text-align:left;min-width:0}
 .pg[data-layout=phone] .room-sheet .rs-off{width:44px;height:44px;padding:0;justify-content:center;border-radius:22px}
 .pg[data-layout=phone] .room-sheet .rs-off .lbl{display:none}
+/* Item 140: All off's kept space in a room heading while nothing is on: the same size, nothing drawn, not tappable. */
+.rs-off.rs-keep{visibility:hidden;pointer-events:none}
 .pg[data-layout=phone] .hstats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pg[data-layout=phone] .hist-range{display:flex;width:100%}.pg[data-layout=phone] .hist-range button{flex:1;justify-content:center;height:38px}
 .pg[data-layout=phone] .hc-plot,.pg[data-layout=phone] .hc-y{height:180px}
