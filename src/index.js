@@ -111,7 +111,7 @@ import {historySheet, readoutText} from './ui/history.js';
 import {stateKind, stateHistoryMessage, logbookMessage, parseStateRows, whoDid} from './core/statehistory.js';
 import {stateHistorySheet} from './ui/statehistory.js';
 import {activitySpan, activityItems, activityMessages, activityEvents} from './core/roomactivity.js';
-import {roomActivitySheet} from './ui/roomactivity.js';
+import {roomActivitySheet, roomActivityList} from './ui/roomactivity.js';
 import {photoChips} from './ui/photorows.js';
 import {timerList, helperCalls, helperStart, leftText, timerTarget} from './core/timers.js';
 import {timerSheet, stopwatchSheet} from './ui/timers.js';
@@ -4394,6 +4394,12 @@ class PgDash extends HTMLElement {
       }
       case 'room-cam-pick': if (m.entities[id]?.kind !== 'camera') return; this._haptic(); this._sheet = {type: 'camera', id, back: this._sheet}; return this._render();
       case 'ra-span': if (this._sheet?.type === 'room-activity') { this._sheet = {...this._sheet, span: el.dataset.v, more: 0}; this._loadRoomActivity(); } return this._render();
+      case 'ra-filter': {   // item 165: Show, By, Group repeats, or clear them all; for while the popup is open
+        if (this._sheet?.type !== 'room-activity') return this._render();
+        const k = el.dataset.k, v = el.dataset.v;
+        this._sheet = k === 'clear' ? {...this._sheet, q: '', show: 'all', by: '', more: 0} : {...this._sheet, [k]: k === 'group' ? v === '1' : v, more: 0};
+        return this._render();
+      }
       case 'ra-more': if (this._sheet?.type === 'room-activity') this._sheet = {...this._sheet, more: (this._sheet.more || 0) + 1}; return this._render();
       case 'ra-retry': if (this._sheet?.type === 'room-activity') this._loadRoomActivity(true); return this._render();
       case 'sh-retry': if (this._sheet?.type === 'state-history') this._loadStateHistory(true); return this._render();
@@ -5183,6 +5189,10 @@ class PgDash extends HTMLElement {
         if (tg === 'lightmon') { root.querySelector('[data-picker-list]').innerHTML = pickerList(this._model, this._profile.lightsIgnored, this._sheet.group, t.value, this._profile.showIds, 'lightmon'); return; }
         if (tg === 'pgbutton') { const pk = pgPicker(this._ctx(), this._tabs()); root.querySelector('[data-picker-list]').innerHTML = (t.value || this._sheet.group !== pk.leadGroup ? '' : pk.lead) + pickerList(this._model, pk.chosen, this._sheet.group, t.value, this._profile.showIds, 'pgbutton'); return; }
         root.querySelector('[data-picker-list]').innerHTML = (tg === 'clock' && !t.value ? clockPicker(this._model, this._profile).lead : '') + pickerList(this._model, tg === 'clock' ? clockActions(this._profile.clock) : tg === 'climate' ? this._profile.climateShortcuts : this._profile.shortcuts, this._sheet.group, t.value, this._profile.showIds, tg === 'climate' ? 'climate' : null);
+      } else if (t.matches('[data-ra-search]') && this._sheet?.type === 'room-activity') {   // item 165: only the list redraws, so the box keeps its place
+        this._sheet = {...this._sheet, q: t.value, more: 0};
+        const list = root.querySelector('[data-ra-list]');
+        if (list) list.innerHTML = roomActivityList(this._ctx(), this._sheet, this._hist.get(this._activityKey(this._sheet)));
       } else if (t.matches('[data-player-search]')) {
         this._sheet = {...this._sheet, q: t.value};
         root.querySelector('[data-player-list]').innerHTML = addPlayersList(this._ctx(), t.value);
