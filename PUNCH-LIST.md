@@ -292,6 +292,11 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 
 **All of 136 to 145 ship together as 3.9.2** (you said 2026-12-27): build and commit each one, but don't publish until you say so.
 
+**146 and 147** (added 2026-12-27 from the roadmap; after 3.9.2, not part of it; details under *146 and 147* below)
+
+- [ ] 146. A kid's own chores on their Home: on a display set to a person, Home's Today's chores card (and the Tiles chores tile) shows that person's chores and Anyone's, with a switch to show everyone's · *Sonnet*
+- [ ] 147. Change an item's icon: press and hold a light, switch, fan or other item and choose *Change icon* · *Opus*
+
 ## How to work through this list. Read this first.
 
 **Do one item at a time.** Do not start the next item until I've reviewed the current one and said to go on. Do not batch items together, even small ones. If you notice something worth fixing outside the current item, add it to *Found along the way* at the bottom instead of fixing it now. For each item:
@@ -1696,6 +1701,14 @@ From the user's own notes, mostly on a phone.
 **145 (added 2026-12-27).** On the Rooms page, photo tiles' text line (*Door open* with its icon, *3 lights on*…) is liked as it is. The door-open badge at the top of a photo tile (`photoDoor()`) isn't needed any more. Optionally a Settings → Rooms choice: *Text* (default on new installs) or *Icons*, where the line shows a door for a door open, a bulb for lights on, a fan for fans on, a switch for switches on. The line also says window open, garage open, airing tips, Playing, offline and All off, so the icon set needs those too **Decided 2026-12-27:** the Text / Icons choice covers every Rooms page tile (Large, Short, Photos, Mini), not only photos; the door badge goes everywhere, no option, leaving the photo's corner empty; Text is the default for every display, updated ones too. Icons: door, window, garage door, bulb, fan, switch, speaker for Playing, a warning for offline, the airing tip's own icon, nothing for All off; a count beside each (bulb 3), and the text's colors (red, amber).
 
 **141.** At the bottom of Settings → About: a link to the PG Dash repository on GitHub, and under it a line like *Found a bug? Let us know* that opens GitHub's new-issue page.
+
+### 146 and 147: added 2026-12-27
+
+From the roadmap cleanup of 2026-12-27 (you dropped free resizing, more Custom Home rooms, Add a room, and the PG button's hold, which you like as it is). Both come after 3.9.2 is published.
+
+**146.** Classic Home's **Today's chores** card (`choresCard()` in src/ui/family.js, added from Add a card, starts hidden) shows everyone's chores, grouped by person (`choreBoard()`). On a display set to a person (`p.person`, which Home already uses for that person's alarms), Home's card would show only that person's group plus *Anyone*, titled with their name (*Mia's chores*) and counted for them; the card's hold menu gets a **Show everyone's chores** switch for a shared display set to a person. The Tiles chores tile follows the same rule; the Family page keeps everyone. No new data or Home Assistant calls. Open questions for the plan: whether the filter is on by default for displays already set to a person, and what a phone's Home does when its person comes from the signed-in user (src/ui/home.js finds a person from `user_id` on phones).
+
+**147.** Roadmap text: press and hold a light, switch, fan or other item and choose *Change icon*, on this display only by default, from PG Dash's line icons (src/ui/icons.js) or Home Assistant's. Admins could also save it in Home Assistant itself (the entity registry's icon, like item 2's offer to move a device). Needs a plan for: which tiles and rows honour a chosen icon (room panels, Home's cards, Tiles, Rooms, Find a Device), whether Home Assistant's own `icon` attribute (mdi:) should show at all (PG Dash draws its own line icons today), how an mdi icon is drawn without loading a large icon font on weak tablets, and where the per-display choice is kept (profile, exported).
 
 ## Roadmap research notes
 
