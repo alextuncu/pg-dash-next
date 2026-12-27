@@ -287,9 +287,10 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [x] 141. Settings → About: a link to the GitHub repository, and under it *Found a bug? Let us know* to a new GitHub issue · *Sonnet* (3.9.2, built in an Opus session; `githubCard()` and `REPO_URL` in src/ui/settings.js, after `haCard()`, so locked Settings has it too; *Open on GitHub* and *Report a bug* (`ISSUES_URL` + /new) in a new tab. test/release392.test.js. Checked in the demo at 390×844 and 1920×1080; not yet on a real display)
 - [ ] 142. Phones, Home: no **+** on the Speakers & TVs card; a hold on the card opens a menu with *Add a media player* · *Sonnet*
 - [ ] 143. Home, every layout: the *Speakers & TVs* card is called **Media**, matching the Media page · *Sonnet*
-- [ ] 144. Home: *Up next* renamed (Calendar or This Week, to decide) · *Sonnet*
+- [ ] 144. Home: *Up next* renamed **Calendar** (decided 2026-12-27) · *Sonnet*
+- [ ] 145. Rooms page, photo tiles: drop the top door-open badge (the text says it), and a Settings → Rooms choice of *Text* or *Icons* for the room line; Text is the default · *Sonnet*
 
-**All of 136 to 144 ship together as 3.9.2** (you said 2026-12-27): build and commit each one, but don't publish until you say so.
+**All of 136 to 145 ship together as 3.9.2** (you said 2026-12-27): build and commit each one, but don't publish until you say so.
 
 ## How to work through this list. Read this first.
 
@@ -1691,6 +1692,8 @@ From the user's own notes, mostly on a phone.
 **Decided 2026-12-26:** 137: after an app or source, back one step to the player. 136: you don't know which menu the note meant, so look for a Home hold menu whose device rows lack IDs while *Show entity IDs in menus* is on, and drop the item if there's none. 138: Home's small player rows stay compact; the centered look is for the full player popup and the Media page. 140: no faded placeholders: the space is kept, and icons such as *All off* appear in it only when they apply.
 
 **142 to 144 (added 2026-12-27).** 142: on a phone's Home, take the + off Speakers & TVs; holding the card opens a popup menu, and the + (add another media player) goes there. 143: everywhere on Home, *Speakers & TVs* becomes *Media*, the Media card's name. 144: *Up next* becomes *Calendar* or *This Week*.
+
+**145 (added 2026-12-27).** On the Rooms page, photo tiles' text line (*Door open* with its icon, *3 lights on*…) is liked as it is. The door-open badge at the top of a photo tile (`photoDoor()`) isn't needed any more. Optionally a Settings → Rooms choice: *Text* (default on new installs) or *Icons*, where the line shows a door for a door open, a bulb for lights on, a fan for fans on, a switch for switches on. The line also says window open, garage open, airing tips, Playing, offline and All off, so the icon set needs those too (see the open questions in the chat of 2026-12-27).
 
 **141.** At the bottom of Settings → About: a link to the PG Dash repository on GitHub, and under it a line like *Found a bug? Let us know* that opens GitHub's new-issue page.
 
