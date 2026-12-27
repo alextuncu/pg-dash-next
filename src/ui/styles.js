@@ -574,6 +574,12 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 /* A "Good to know" card: a plain list, each point a bold lead-in; its links sit under the point they belong to. */
 .set-info{margin:2px 0 4px;padding-left:20px;display:grid;gap:10px;font-size:14px;line-height:1.45;color:var(--ink2)}.set-info li::marker{color:var(--ink3)}.set-info b{color:var(--ink);font-weight:600}.set-info .set-links{margin:8px 0 0}
 .set-links{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.set-links a{text-decoration:none}.set-links a.chip{color:inherit}
+/* About: GitHub's buttons beside its description (the description wraps first), and Ko-fi's and Patreon's own-style buttons, centered */
+.pg .gh-row{flex-wrap:nowrap}.pg .gh-row>div:first-child{flex:1 1 0;min-width:0}.gh-links{margin:0;flex-wrap:nowrap;gap:6px}.gh-links .chip{padding:0 12px;gap:6px}
+.sup-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0 12px}
+.sup-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:230px;height:48px;padding:0 22px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:opacity .2s}
+.sup-btn:active{opacity:.85}.sup-btn svg{width:24px;height:24px;flex:none}
+.sup-btn.kofi{background:#72a5f2;color:#202020}.sup-btn.patreon{background:#000;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.2)}
 .set-link{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:7px 10px;border-radius:16px;color:var(--ink);text-align:left;font:inherit}
 .set-link:active{background:var(--tile-press)}
 .set-link .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--track);color:var(--ink2)}

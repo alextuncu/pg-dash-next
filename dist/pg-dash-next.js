@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.10.2 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.11.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.10.2';
+const PG_DASH_VERSION = '3.11.0';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -1932,6 +1932,98 @@ detail: names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2
 }
 const rank = {bad: 0, warn: 1, info: 2};
 return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
+}
+// \u2500\u2500 src/core/phone.js
+const PHONE_BAR_SLOTS = 5;
+function phoneNav(items, slots = PHONE_BAR_SLOTS) {
+if (items.length <= slots) return {bar: items, more: []};
+return {bar: items.slice(0, slots - 1), more: items.slice(slots - 1)};
+}
+function backDepth({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
+let n = (view !== base ? 1 : 0) + (clock ? 1 : 0) + (view === 'settings' && section ? 1 : 0);
+if (arrange) n++;
+for (let s = sheet; s; s = s.back) n += 1 + (s.type === 'browse' ? s.stack?.length || 0 : 0);
+return n;
+}
+function backLevel(state) {
+if (!state || typeof state !== 'object') return 0;
+if (typeof state.pgDashBack === 'number') return state.pgDashBack;
+if (state.pgDashBack === true) return 1;
+if ('dialog' in state) return state.oldState ? backLevel(state.oldState) || null : null;
+return 0;
+}
+function backStep({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
+if (clock) return 'close-clock';
+if (sheet) return sheet.type === 'browse' && sheet.stack?.length ? 'browse-up' : 'close-sheet';
+if (arrange) return 'end-arrange';
+if (view === 'settings' && section) return 'settings';
+if (view !== base) return 'base';
+return null;
+}
+function navIndicator({pos = 0, size = 0, all = 0, flagged = []} = {}) {
+if (!(all > size) || size <= 0) return {start: 0, width: 1, flag: null};
+const width = Math.max(1 / 6, size / all), start = Math.min(1 - width, Math.max(0, pos / (all - size)) * (1 - width));
+const before = flagged.some(([a, n]) => a + n <= pos + 1), after = flagged.some(([a]) => a >= pos + size - 1);
+return {start, width, flag: before && after ? 'both' : before ? 'start' : after ? 'end' : null};
+}
+const DOCK_GLIDE_CAP = 0.6, DOCK_GLIDE_CARRY = 160, DOCK_GLIDE_MS = [200, 420];
+function dockGlide({pos = 0, v = 0, step = 1, max = 0, size = 0} = {}) {
+const carry = Math.sign(v) * Math.min(Math.abs(v) * DOCK_GLIDE_CARRY, size * DOCK_GLIDE_CAP);
+const to = Math.max(0, Math.min(max, step > 0 ? Math.round((pos + carry) / step) * step : pos + carry));
+const [lo, hi] = DOCK_GLIDE_MS;
+return {to, ms: Math.round(Math.min(hi, lo + Math.abs(to - pos) * 0.9))};
+}
+const easeOutCubic = t => 1 - (1 - t) ** 3;
+// \u2500\u2500 src/ui/dockglide.js
+const DOCK_DRAG_PX = 6;
+function attachDockGlide(row, still = () => false) {
+if (row._pgGlide) return;
+row._pgGlide = true;
+row.setAttribute('data-glide', '');
+let g = null, anim = 0, swiped = -1e9;
+const across = () => row.scrollWidth > row.clientWidth + 1;
+const stop = () => { if (anim) cancelAnimationFrame(anim); anim = 0; };
+const pos = x => (x ? row.scrollLeft : row.scrollTop);
+const put = (x, v) => { if (x) row.scrollLeft = v; else row.scrollTop = v; };
+row.addEventListener('pointerdown', ev => {
+if (ev.button > 0) return;
+stop();
+const x = across();
+g = {x, id: ev.pointerId, at: x ? ev.clientX : ev.clientY, from: pos(x), moved: false, trail: [[performance.now(), pos(x)]]};
+}, {passive: true});
+row.addEventListener('pointermove', ev => {
+if (!g || ev.pointerId !== g.id) return;
+const d = (g.x ? ev.clientX : ev.clientY) - g.at;
+if (!g.moved && Math.abs(d) < DOCK_DRAG_PX) return;
+if (!g.moved) { g.moved = true; try { row.setPointerCapture(ev.pointerId); } catch { } }
+put(g.x, g.from - d);
+const now = performance.now();
+g.trail.push([now, pos(g.x)]);
+while (g.trail.length > 2 && now - g.trail[0][0] > 100) g.trail.shift();
+}, {passive: true});
+const end = ev => {
+if (!g || ev.pointerId !== g.id) return;
+const {x, moved, trail} = g;
+g = null;
+if (!moved) return;
+swiped = performance.now();
+const now = performance.now(), [t0, p0] = trail[0], start = pos(x), dt = now - t0;
+const v = ev.type === 'pointercancel' || dt <= 0 || now - trail[trail.length - 1][0] > 80 ? 0 : (start - p0) / dt;
+const btn = row.querySelector('.navbtn'), step = btn ? (x ? btn.offsetWidth : btn.offsetHeight) : 0;
+const size = x ? row.clientWidth : row.clientHeight, max = (x ? row.scrollWidth : row.scrollHeight) - size;
+const {to, ms} = dockGlide({pos: start, v, step, max, size});
+if (still() || Math.abs(to - start) < 1) return put(x, to);
+const t1 = performance.now();
+const tick = () => {
+const t = Math.min(1, (performance.now() - t1) / ms);
+put(x, start + (to - start) * easeOutCubic(t));
+anim = t < 1 ? requestAnimationFrame(tick) : 0;
+};
+anim = requestAnimationFrame(tick);
+};
+row.addEventListener('pointerup', end);
+row.addEventListener('pointercancel', end);
+row.addEventListener('click', e => { if (performance.now() - swiped < 350) { e.preventDefault(); e.stopPropagation(); } swiped = -1e9; }, true);
 }
 // \u2500\u2500 src/core/health.js
 const HEALTH_TYPES = {offline: 'Offline', battery: 'Low battery', temp: 'Too warm', update: 'Update available', repair: 'Repair', backup: 'Backup'};
@@ -5587,6 +5679,8 @@ const PHONE_CSS = `
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn:first-child{margin:auto 0 0}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn:last-child{margin:0 0 auto}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll{flex-direction:column;gap:8px;scroll-snap-type:y mandatory;padding:0}
+/* item 155: the swipe is PG Dash's own (src/ui/dockglide.js), which settles on a button itself */
+.pg[data-layout=phone][data-navscroll] .navscroll[data-glide]{scroll-snap-type:none;touch-action:none}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn{flex:none}
 .pg[data-layout=phone] .navind{display:none;position:absolute;left:0;right:0;bottom:1px;height:3px;pointer-events:none}
 .pg[data-layout=phone] .navind[data-over]{display:block}
@@ -5622,6 +5716,11 @@ const PHONE_CSS = `
 .pg[data-layout=phone] .layout-row .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .pg[data-layout=phone] .layout-row .seg button{justify-content:center;padding:0 6px}
 .pg[data-layout=phone] .set-row.inline>div:first-child{flex:1 1 0}
+.pg[data-layout=phone] .gh-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}   /* all three on one line (item 152) */
+.pg[data-layout=phone] .gh-row{flex-wrap:wrap}
+.pg[data-layout=phone] .gh-links .chip{flex-direction:column;justify-content:center;gap:3px;height:54px;padding:0 4px;border-radius:14px;min-width:0;font-size:12px}.pg[data-layout=phone] .gh-links .chip>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pg[data-layout=phone] .gh-links .chip svg.i{width:17px;height:17px;flex:none}.pg[data-layout=phone] .gh-long{display:none}
+.pg[data-layout=phone] .sup-btn{flex:1 1 100%;min-width:0}
 .pg[data-layout=phone] .set-row .field{width:100%;max-width:none;height:44px}
 .pg[data-layout=phone] .set-row input[type=range]{width:100%}
 .pg[data-layout=phone] .settings-v .page-h .syncnote{flex-basis:100%;margin:0;text-align:left;white-space:normal;max-width:100%}
@@ -13027,6 +13126,12 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 /* A "Good to know" card: a plain list, each point a bold lead-in; its links sit under the point they belong to. */
 .set-info{margin:2px 0 4px;padding-left:20px;display:grid;gap:10px;font-size:14px;line-height:1.45;color:var(--ink2)}.set-info li::marker{color:var(--ink3)}.set-info b{color:var(--ink);font-weight:600}.set-info .set-links{margin:8px 0 0}
 .set-links{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}.set-links a{text-decoration:none}.set-links a.chip{color:inherit}
+/* About: GitHub's buttons beside its description (the description wraps first), and Ko-fi's and Patreon's own-style buttons, centered */
+.pg .gh-row{flex-wrap:nowrap}.pg .gh-row>div:first-child{flex:1 1 0;min-width:0}.gh-links{margin:0;flex-wrap:nowrap;gap:6px}.gh-links .chip{padding:0 12px;gap:6px}
+.sup-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:8px 0 12px}
+.sup-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:230px;height:48px;padding:0 22px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:opacity .2s}
+.sup-btn:active{opacity:.85}.sup-btn svg{width:24px;height:24px;flex:none}
+.sup-btn.kofi{background:#72a5f2;color:#202020}.sup-btn.patreon{background:#000;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.2)}
 .set-link{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:7px 10px;border-radius:16px;color:var(--ink);text-align:left;font:inherit}
 .set-link:active{background:var(--tile-press)}
 .set-link .ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--track);color:var(--ink2)}
@@ -15185,7 +15290,7 @@ return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order,
     ${s.tried && !can.secure ? `<p class="fix" data-key="export-http"><b>Nothing downloaded?</b> On an http:// address, Chrome can block files a page makes. Open the file in a new tab and save it from there, copy the settings as text, or open Home Assistant over https.</p><div class="sheet-actions"><button class="btn" data-act="export-tab">Open in a new tab</button></div>` : ''}
     <div class="sheet-actions"><button class="btn" data-act="export-copy">Copy as text</button>${can.share ? '<button class="btn" data-act="export-share">Share</button>' : ''}${can.save ? `<button class="btn primary" data-act="export-save">${icon('download')}Save file</button>` : ''}</div>`;
 }
-const SETTING_WORDS = {dock: 'navigation position (upright)', dockWide: 'navigation position (landscape)', dockPhone: 'navigation position (phone)', dockPhoneWide: 'navigation position (phone, landscape)', defaultPage: 'default page', idleHome: 'return time', skin: 'theme', theme: 'mode', accent: 'accent', tint: 'background', alarm: 'alarm clock', alarmPanel: 'alarm panel', person: 'primary user', layout: 'layout', motion: 'background motion'};
+const SETTING_WORDS = {dock: 'dock position (upright)', dockWide: 'dock position (landscape)', dockPhone: 'dock position (phone)', dockPhoneWide: 'dock position (phone, landscape)', defaultPage: 'default page', idleHome: 'return time', skin: 'theme', theme: 'mode', accent: 'accent', tint: 'background', alarm: 'alarm clock', alarmPanel: 'alarm panel', person: 'primary user', layout: 'layout', motion: 'background motion'};
 function importSheet(s, {m, p, plan, skins, layouts}) {
 if (!s.file) return `${backupHead('upload', 'Import settings', 'From a file exported on this or another device')}
     <p class="fix">Importing <b>replaces this display\u2019s own customization</b>. You\u2019ll see what\u2019s in the file before anything changes.</p>
@@ -16248,7 +16353,7 @@ function updateCard({p, version, updStatus: u, updCheck: c, admin}) {
 const stale = !!u?.installed && !u.installing && compareVersions(version, u.installed) < 0;
 const fresh = stale ? `<div class="set-row inline upd-row"><div><b role="status">PG Dash ${esc(u.installed)} is installed</b><span>This display still runs ${esc(version)} \u00b7 Refresh now to start the new version</span></div><div class="upd-btns"><button class="chip lit upd-blink" data-act="refresh-page">${icon('refresh')}Refresh now</button></div></div>` : '';
 const ago = c?.at ? Math.floor((Date.now() - c.at) / 60000) : null, checked = ago == null ? '' : ` \u00b7 checked ${ago < 1 ? 'just now' : ago < 60 ? `${ago} min ago` : ago < 1440 ? `${Math.floor(ago / 60)} h ago` : 'over a day ago'}`;
-const ha = u ? `<button class="chip" data-act="more" data-id="${esc(u.id)}">${icon('settings')}Open in Home Assistant</button>` : '';
+const ha = u ? `<button class="chip" data-act="more" data-id="${esc(u.id)}">${icon('info')}Review Changes</button>` : '';
 let row;
 if (!u) row = `<div class="set-row inline"><div><b>PG Dash (Next) ${esc(version)}</b><span>Home Assistant has no update for PG Dash to check, so it wasn\u2019t installed from the Marketplace. Install it there to get updates here</span></div></div>`;
 else if (!admin) row = `<div class="set-row inline"><div><b>${u.ready ? `PG Dash ${esc(u.version)} is ready` : `PG Dash (Next) ${esc(u.installed || version)}`}</b><span>An administrator checks for and installs updates</span></div></div>`;
@@ -16259,13 +16364,12 @@ const [b, note] = u.installing ? [`Installing PG Dash ${esc(u.version)}\u2026${u
 : ['PG Dash is up to date', `You have ${esc(u.installed || version)}${checked}`];
 const check = `<button class="chip" data-act="update-check"${c?.busy ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}${c?.busy ? 'Checking\u2026' : 'Check now'}</button>`;
 const go = u.ready ? '<button class="chip lit" data-act="update-notes">' + icon('download') + 'Update now</button>' : '';
-row = `<div class="set-row inline upd-row"><div><b role="status">${b}</b><span>${note}</span></div><div class="upd-btns">${u.installing ? '' : go || check}${ha}</div></div>
-        ${u.ready && !u.installing ? `<div class="set-row inline"><div><b>Look again</b><span>Asks the Marketplace whether there\u2019s anything newer, like its Refresh information</span></div>${check}</div>` : ''}`;
+row = `<div class="set-row inline upd-row"><div><b role="status">${b}</b><span>${note}</span></div><div class="upd-btns">${u.installing ? '' : go || check}${ha}</div></div>`;
 }
 return `<section class="card" data-key="update-card">
         <div class="card-h"><h3>Software update</h3></div>
         ${fresh}${stale && !u.ready ? '' : row}
-        ${setToggle('updateNotice', p.updateNotice, 'Update notice on Home', 'For administrators: \u201cPG Dash is ready\u201d on Home when the Marketplace has a newer version, with Update now. Later hides it until the next one')}
+        ${setToggle('updateNotice', p.updateNotice, 'Update notice on Home Page', 'For administrators: \u201cPG Dash is ready\u201d on Home when the Marketplace has a newer version, with Update now. Later hides it until the next one')}
       </section>`;
 }
 function aboutCard(ctx) {
@@ -16296,14 +16400,16 @@ const REPO_URL = ISSUES_URL.replace(/\/issues$/, '');
 const ORG_URL = REPO_URL.replace(/\/[^/]+$/, '');
 const githubCard = () => `<section class="card" data-key="github-card">
         <div class="card-h"><h3>Power Geek Tech on GitHub</h3></div>
-        <div class="set-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div></div>
-        <div class="set-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}Other Apps</a></div>
+        <div class="set-row gh-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div>
+          <div class="set-links gh-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}<span><span class="gh-long">Open on </span>GitHub</span></a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}<span>Report<span class="gh-long"> a</span> bug</span></a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}<span>Other Apps</span></a></div></div>
       </section>`;
 const KOFI_URL = 'https://ko-fi.com/powergeektech', PATREON_URL = 'https://www.patreon.com/c/powergeektech';
+const KOFI_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#202020" d="M11.351 2.715c-2.7 0-4.986 .025-6.83 .26C2.078 3.285 0 5.154 0 8.61c0 3.506 .182 6.13 1.585 8.493c1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87c-1.558-.156-2.65-.208-6.857-.208M11.351 4.662c4.208 0 5.09 .052 6.571 .182c2.624 .311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156 .649c-.208 1.013-.597 1.818-1.039 2.546c-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195c-1.09-2-1.298-4.155-1.298-7.506c0-2.181 .857-3.402 3.012-3.714c1.533-.233 3.559-.26 6.39-.26M17.898 6.949c-.416 0-.65 .234-.65 .546v2.935c0 .311 .234 .545 .65 .545c1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026"/><path fill="#FF5E5B" d="M7.507 7.131c-1.818 0-3.013 1.48-3.013 3.142c0 1.533 .858 2.857 1.949 3.897c.727 .701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896c1.117-1.039 1.974-2.364 1.974-3.897c0-1.662-1.247-3.142-3.039-3.142c-1.065 0-1.792 .545-2.338 1.298c-.493-.753-1.246-1.298-2.312-1.298"/></svg>';
+const PATREON_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46 3.765.047 4.326-4.804 6.068-7.141 1.24-1.662 2.836-2.132 4.801-2.618 3.376-.836 5.678-3.501 5.673-7.031Z"/></svg>';
 const supportCard = () => `<section class="card" data-key="support-card">
         <div class="card-h"><h3>Support PG Dash</h3></div>
         <p class="set-note">PG Dash is free, and it\u2019ll stay that way. If it has earned a spot on your wall and you\u2019d like to help keep new features coming, a coffee on Ko-fi or a Patreon membership goes a long way. Either way, thanks for using it.</p>
-        <div class="set-links"><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
+        <div class="sup-links"><a class="sup-btn kofi" href="${KOFI_URL}" target="_blank" rel="noopener">${KOFI_MARK}Support me on Ko-fi</a><a class="sup-btn patreon" href="${PATREON_URL}" target="_blank" rel="noopener">${PATREON_MARK}Become a member</a></div>
       </section>`;
 const setCard = (title, body, {sub = '', key = '', end = ''} = {}) => `<section class="card"${key ? ` data-key="${key}"` : ''}>
         ${title ? `<div class="card-h"><h3>${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ''}${end ? `<span class="end">${end}</span>` : ''}</div>` : ''}
@@ -16346,7 +16452,7 @@ const LOCK_NOTE = 'Lights, locks and everything else still work. Moving, renamin
 const lockCard = p => setCard('Lock & IDs', `${setToggle('locked', p.locked, 'Interface lock', LOCK_NOTE)}
         ${setToggle('showIds', p.showIds, 'Show entity IDs in menus', 'The Home Assistant ID at the bottom of the press-and-hold menu, such as light.kitchen_island, and beside each device in lists, to tell devices apart when troubleshooting. Tap the one in a menu to copy it')}
 `, {key: 'lock-card'});
-const tutorialCard = () => setCard('Help', `<div class="set-row inline"><div><b>Dashboard Tutorial</b><span>How to tap, slide, change colors and hold, with a pretend lamp and fan. Nothing in your home changes</span></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>`, {key: 'help-card'});
+const tutorialCard = () => setCard('Help', `<div class="set-row inline"><div><b>Dashboard Tutorial</b></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>`, {key: 'help-card'});
 function spaceRows(p) {
 const n = p.spaces?.[0]?.items.length || 0;
 return `<div class="set-row"><div><b>What should this be called?</b><span>The name under \u201cThis room\u201d on Home</span></div>${spaceNameInput(p.spaces?.[0]?.name || '', 'data-set="spaceName"')}</div>
@@ -16408,11 +16514,11 @@ const sides = DOCKS.map(d => [d, d[0].toUpperCase() + d.slice(1)]);
 const dockRow = (k, title, when) => `<div class="set-row"><div><b>${title}</b><span>Where the page buttons sit while this ${layout.name === 'phone' ? 'phone' : 'display'} is ${when}${k === now ? ' \u00b7 now' : ''}${k === 'dockPhoneWide' && !p.dockPhoneWide ? ' \u00b7 the same as upright until you pick one' : ''}</span></div>
           ${seg(k, k === 'dockPhoneWide' ? dockOf(p, 'phone', true) : p[k], sides)}</div>`;
 return setCard('Layout', `<div class="set-row layout-row"><div><b>Layout</b><span>${p.layout === 'phone' ? 'Phone \u00b7 one column, five page buttons and back-button support \u00b7 on this device only' : 'Auto adapts to size and rotation \u00b7 Phone suits the Home Assistant app'}</span></div>${seg('layout', p.layout, LAYOUT_CHOICES)}</div>
-        ${dockRow(up, 'Navigation position, upright', 'upright')}
-        ${dockRow(side, 'Navigation position, landscape', 'turned sideways')}
+        ${dockRow(up, 'Dock position, upright', 'upright')}
+        ${dockRow(side, 'Dock position, landscape', 'turned sideways')}
         ${pgSettingsRow({m, p}, tabs)}
         ${layout.name === 'phone' ? '' : setToggle('hideSidebar', p.hideSidebar, 'Hide Home Assistant\u2019s sidebar', p.hideSidebar ? 'PG Dash takes the full width \u00b7 Home Assistant\u2019s \u2630 button at the top still opens the sidebar' : 'Home Assistant\u2019s menu down the side stays as it is \u00b7 on, PG Dash takes the full width')}
-        ${setToggle('navScroll', p.navScroll, 'Scrolling navigation', p.navScroll ? 'On a phone, slide the page buttons sideways when they don\u2019t all fit \u00b7 a thin bar under them shows there\u2019s more' : 'On a phone, the first four page buttons stay put and the rest are under More')}`,
+        ${setToggle('navScroll', p.navScroll, 'Scrolling dock', p.navScroll ? 'On a phone, slide the page buttons sideways when they don\u2019t all fit \u00b7 a thin bar under them shows there\u2019s more' : 'On a phone, the first four page buttons stay put and the rest are under More')}`,
 {sub: `now ${layout.width}\u00d7${layout.height}, ${layout.name}${layout.zoom === 1 ? '' : ` \u00b7 enlarged to ${Math.round(layout.zoom * 100)}%`}`})
 + pagesCard(p, layout)
 + haPagesCard(p)
@@ -16795,10 +16901,10 @@ function coversPage(ctx) {
 const {m, p} = ctx, [, name] = pageEntry('covers', p), shades = Object.values(m.entities).filter(e => e.kind === 'cover' && !e.access);
 const names = Object.entries(COVER_NAMES).map(([k, [n, ic]]) => `<button data-act="set" data-k="coversName" data-v="${k}" aria-pressed="${p.coversName === k}">${icon(ic)}${n}</button>`).join('');
 return pageCard(ctx, 'covers')
-+ setCard('', `<div class="set-row"><div><b>Page name</b><span>What your household calls them \u00b7 the navigation\u2019s name and icon change to match</span></div><div class="seg names">${names}</div></div>
++ setCard('', `<div class="set-row"><div><b>Page name</b><span>What your household calls them \u00b7 the dock\u2019s name and icon change to match</span></div><div class="seg names">${names}</div></div>
       <div class="set-row"><div><b>Swipe direction</b><span>${p.coverSwipe === 'updown' ? 'Drag a tile up to open, down to close' : 'Drag a tile to the right to open, to the left to close'} \u00b7 on this page and on Home \u00b7 a tap still opens or closes it</span></div>${seg('coverSwipe', p.coverSwipe, [['across', `${icon('swap')}Left and right`], ['updown', `${icon('updown')}Up and down`]])}</div>`)
 + setCard(name, shades.length ? `<div class="set-row inline"><div><b>${shades.length} found</b><span>Each one is on Home in its room, like a light \u00b7 hide or rename one by holding it, or find a missing one in <b>Find a Device</b></span></div></div>`
-: '<div class="empty">Home Assistant has no shades, blinds or curtains yet. The page shows up in the navigation once it has some.</div>');
+: '<div class="empty">Home Assistant has no shades, blinds or curtains yet. The page shows up in the dock once it has some.</div>');
 }
 function vehiclesPage(ctx) {
 const {p} = ctx, cars = ctx.m.cars || [], hidden = new Set((p.hidden?.cars || []).map(x => x.slice(4))), shown = cars.filter(c => !hidden.has(c.id)).length;
@@ -16913,7 +17019,7 @@ function lockedSettings(ctx) {
 return `<div class="settings-v view" data-key="settings-locked"><div class="page-h"><h1>Settings</h1><span class="sub">${esc(ctx.p.name)}</span></div>
     <div class="set-col">${setCard('', `<div class="lock-on"><span class="ic">${icon('lock')}</span><div><b>Interface lock is on</b><span>${LOCK_NOTE}</span></div></div>
         <button class="btn primary" data-act="set" data-k="locked" data-v="false">${icon('unlock')}Turn off Interface lock</button>`, {key: 'locked-card'})}
-      ${setCard('', `<div class="set-row inline"><div><b>Dashboard Tutorial</b><span>How to tap, slide, change colors and hold</span></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>
+      ${setCard('', `<div class="set-row inline"><div><b>Dashboard Tutorial</b></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>
         <div class="set-row inline"><div><b>Refresh the dashboard</b><span>Loads the page again</span></div><button class="chip" data-act="refresh-page">${icon('refresh')}Refresh</button></div>`, {key: 'locked-more'})}
       ${aboutCard(ctx)}</div></div>`;
 }
@@ -17967,39 +18073,6 @@ const html = kind === 'fruit' || kind === 'custom' ? calmFace(ctx, kind) : kind 
 return kind === 'custom' ? `<div class="cu-ink" style="--cua:${CUSTOM_COLORS[lookOf(ctx, kind).accent]}">${html}</div>` : html;
 }
 const saverLook = (ctx, kind) => { const l = lookOf(ctx, kind); return {pos: l.pos, scale: TIME_SIZES[l.timeSize] || 1, opacity: l.textOpacity / 100}; };
-// \u2500\u2500 src/core/phone.js
-const PHONE_BAR_SLOTS = 5;
-function phoneNav(items, slots = PHONE_BAR_SLOTS) {
-if (items.length <= slots) return {bar: items, more: []};
-return {bar: items.slice(0, slots - 1), more: items.slice(slots - 1)};
-}
-function backDepth({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
-let n = (view !== base ? 1 : 0) + (clock ? 1 : 0) + (view === 'settings' && section ? 1 : 0);
-if (arrange) n++;
-for (let s = sheet; s; s = s.back) n += 1 + (s.type === 'browse' ? s.stack?.length || 0 : 0);
-return n;
-}
-function backLevel(state) {
-if (!state || typeof state !== 'object') return 0;
-if (typeof state.pgDashBack === 'number') return state.pgDashBack;
-if (state.pgDashBack === true) return 1;
-if ('dialog' in state) return state.oldState ? backLevel(state.oldState) || null : null;
-return 0;
-}
-function backStep({view = 'home', sheet = null, arrange = null, base = 'home', clock = false, section = null} = {}) {
-if (clock) return 'close-clock';
-if (sheet) return sheet.type === 'browse' && sheet.stack?.length ? 'browse-up' : 'close-sheet';
-if (arrange) return 'end-arrange';
-if (view === 'settings' && section) return 'settings';
-if (view !== base) return 'base';
-return null;
-}
-function navIndicator({pos = 0, size = 0, all = 0, flagged = []} = {}) {
-if (!(all > size) || size <= 0) return {start: 0, width: 1, flag: null};
-const width = Math.max(1 / 6, size / all), start = Math.min(1 - width, Math.max(0, pos / (all - size)) * (1 - width));
-const before = flagged.some(([a, n]) => a + n <= pos + 1), after = flagged.some(([a]) => a >= pos + size - 1);
-return {start, width, flag: before && after ? 'both' : before ? 'start' : after ? 'end' : null};
-}
 // \u2500\u2500 src/ui/statehistory.js
 const SH_ICONS = {lock: 'lock', garage: 'garage', opening: 'door', safety: 'shield'};
 const SH_KEY = {lock: [['ok', 'Locked'], ['bad', 'Unlocked'], ['off', 'Offline']], garage: [['ok', 'Closed'], ['bad', 'Open'], ['off', 'Offline']],
@@ -19646,6 +19719,7 @@ return this._h24.v;
 _navScroll(rail) {
 const row = rail.querySelector('.navscroll') || rail, ind = rail.querySelector('.navind'), own = row === rail;
 if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); }
+if (!own) attachDockGlide(row, () => this._motion().mode !== 'on');
 const cur = row.querySelector('[aria-current=page]');
 if (cur && this._navAt !== this._view) {
 this._navAt = this._view;

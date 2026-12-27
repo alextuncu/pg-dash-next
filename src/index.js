@@ -4,6 +4,7 @@ import {buildModel} from './core/model.js';
 import {loadRegistries} from './core/hass.js';
 import {changeUrgency, changeWait, unlistedIds, CHANGE_NOW, REGISTRY_EVENTS, REGISTRY_SETTLE_MS, REGISTRY_FALLBACK_MS} from './core/churn.js';
 import {findIssues} from './core/issues.js';
+import {attachDockGlide} from './ui/dockglide.js';
 import {findHealth, splitIgnored} from './core/health.js';
 import {micState, muteMicCalls} from './core/voice.js';
 import {motionState} from './core/motion.js';
@@ -1815,6 +1816,7 @@ class PgDash extends HTMLElement {
   _navScroll(rail) {
     const row = rail.querySelector('.navscroll') || rail, ind = rail.querySelector('.navind'), own = row === rail;   // elsewhere the dock itself scrolls (2.26.2)
     if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); }
+    if (!own) attachDockGlide(row, () => this._motion().mode !== 'on');
     const cur = row.querySelector('[aria-current=page]');
     if (cur && this._navAt !== this._view) {
       this._navAt = this._view;

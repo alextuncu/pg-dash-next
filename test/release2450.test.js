@@ -22,8 +22,8 @@ test('the Software update card', () => {
   assert.match(up, /PG Dash is up to date/); assert.match(up, /data-act="update-check"/); assert.match(up, /data-act="more" data-id="update.pg_dash_next"/);
   assert.doesNotMatch(up, /update-notes/);
   const ready = card(ent());
-  assert.match(ready, /PG Dash 2.45.0 is ready/); assert.match(ready, /data-act="update-notes"/); assert.match(ready, /update-check/);
-  assert.match(card(ent(), {updCheck: {busy: true}}), /Checking…/);
+  assert.match(ready, /PG Dash 2.45.0 is ready/); assert.match(ready, /data-act="update-notes"/); assert.doesNotMatch(ready, /update-check|Look again/, 'item 150: Look again did what Check now does');
+  assert.match(card(ent({latest_version: 'v2.44.0'}, 'off'), {updCheck: {busy: true}}), /Checking…/);
   assert.match(card(ent({in_progress: true, update_percentage: 40})), /Installing PG Dash 2.45.0… 40%/);
   assert.doesNotMatch(card(ent(), {admin: false}), /update-check|update-notes/);
   assert.match(card({}), /wasn’t installed from the Marketplace/);

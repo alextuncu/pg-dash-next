@@ -42,7 +42,7 @@ The built file has no comments, indentation or blank lines (`scripts/lean.mjs`, 
 
 `src/core/layout.js` picks the layout from the card's own size: wide, compact, mini (and tiny), portrait and phone. A display's profile can override it. The phone layout's styles live in `src/ui/phone-styles.js`, every rule scoped to `.pg[data-layout=phone]`, so phone changes can't affect the tablet layouts.
 
-The navigation can sit on any side in every layout. `.pg` has `data-dock=top|bottom|left|right`, and `data-bar` when it lies flat (top or bottom). Style the navigation by those two, not by the layout; the positions a layout wasn't drawn with are in `src/ui/nav-styles.js`. Landscape, upright and phone layouts each save their own (`dockKey` in `src/core/profiles.js`).
+The Dock (the row of page buttons, called the navigation in older code) can sit on any side in every layout. `.pg` has `data-dock=top|bottom|left|right`, and `data-bar` when it lies flat (top or bottom). Style the navigation by those two, not by the layout; the positions a layout wasn't drawn with are in `src/ui/nav-styles.js`. Landscape, upright and phone layouts each save their own (`dockKey` in `src/core/profiles.js`). On a phone with Scrolling dock, the swipe is `attachDockGlide()` (src/ui/dockglide.js): the row follows the finger, then `dockGlide()` (src/core/phone.js) carries it at most 60% of its length and settles on a button, instead of the browser's scroll snap.
 
 Settings is `src/ui/settings.js`: `SETTINGS_PAGES` lists every section with its page and the few words the overview shows. Put a new setting in the section for the feature it belongs to, or under Device if it applies to the whole display. Add it to `test/followup14.test.js`, which checks that every setting has a place.
 

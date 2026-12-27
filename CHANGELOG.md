@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.11.0 (unreleased)
+
+Not published yet. Settings → About gets a tidy-up, the page buttons get their proper name, and the Dock's swipe gets some finesse.
+
+**Changed**
+
+- **The Dock**: the row of page buttons is called the Dock everywhere now. Settings → Layout & Pages has **Dock position, upright**, **Dock position, landscape** and **Scrolling dock**.
+- **The Dock's swipe on a phone**: it used to stop dead when you let go. Now it glides on a little and eases onto a button. A hard swipe carries it at most about three buttons, never to the far end.
+- **Settings → About → Software update**: *Open in Home Assistant* is now **Review Changes** (it does the same thing), the switch is **Update notice on Home Page**, and *Look again* is gone, since it did what **Check now** does.
+- **Settings → About → Help**: just **Dashboard Tutorial** and **Start**.
+- **Power Geek Tech on GitHub**: the three buttons sit beside the description on tablets and computers, and on one line on a phone.
+- **Support PG Dash**: Ko-fi and Patreon buttons in their own colors and logos, centered. They're drawn in the card, so they load even where outside pictures can't.
+
 ## 3.10.2 (2026-12-27)
 
 A small one, and it's almost entirely @cinedrone's. Three days after 3.9.0 shipped, they were back with a follow-up on each of their issues: what worked, what broke, and in one case a regression narrowed down to the version range where it started. Thank you, @cinedrone. #48 had stopped working in every browser, not just Chrome; #47's graph had shrunk to a strip; and #50 was missing toggles. All three are fixed below. Thanks too to @GobraKi for the Safari screenshots on #15, which are why the Calendar was checked again at a MacBook's size.

@@ -36,6 +36,8 @@ export const PHONE_CSS = `
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn:first-child{margin:auto 0 0}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn:last-child{margin:0 0 auto}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll{flex-direction:column;gap:8px;scroll-snap-type:y mandatory;padding:0}
+/* item 155: the swipe is PG Dash's own (src/ui/dockglide.js), which settles on a button itself */
+.pg[data-layout=phone][data-navscroll] .navscroll[data-glide]{scroll-snap-type:none;touch-action:none}
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn{flex:none}
 .pg[data-layout=phone] .navind{display:none;position:absolute;left:0;right:0;bottom:1px;height:3px;pointer-events:none}
 .pg[data-layout=phone] .navind[data-over]{display:block}
@@ -71,6 +73,11 @@ export const PHONE_CSS = `
 .pg[data-layout=phone] .layout-row .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .pg[data-layout=phone] .layout-row .seg button{justify-content:center;padding:0 6px}
 .pg[data-layout=phone] .set-row.inline>div:first-child{flex:1 1 0}
+.pg[data-layout=phone] .gh-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}   /* all three on one line (item 152) */
+.pg[data-layout=phone] .gh-row{flex-wrap:wrap}
+.pg[data-layout=phone] .gh-links .chip{flex-direction:column;justify-content:center;gap:3px;height:54px;padding:0 4px;border-radius:14px;min-width:0;font-size:12px}.pg[data-layout=phone] .gh-links .chip>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pg[data-layout=phone] .gh-links .chip svg.i{width:17px;height:17px;flex:none}.pg[data-layout=phone] .gh-long{display:none}
+.pg[data-layout=phone] .sup-btn{flex:1 1 100%;min-width:0}
 .pg[data-layout=phone] .set-row .field{width:100%;max-width:none;height:44px}
 .pg[data-layout=phone] .set-row input[type=range]{width:100%}
 .pg[data-layout=phone] .settings-v .page-h .syncnote{flex-basis:100%;margin:0;text-align:left;white-space:normal;max-width:100%}

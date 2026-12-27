@@ -9,6 +9,7 @@ test('About ends with a Support card linking Ko-fi and Patreon in a new tab', ()
   for (const url of [KOFI_URL, PATREON_URL]) assert.match(h, new RegExp(`href="${url}" target="_blank" rel="noopener"`));
   const gh = githubCard();
   assert.match(gh, /Power Geek Tech on GitHub[\s\S]*PG Dash on GitHub/);
-  assert.ok(gh.indexOf('Open on GitHub') < gh.indexOf('Report a bug') && gh.indexOf('Report a bug') < gh.indexOf('Other Apps'), 'three buttons, in order');
+  const words = gh.replace(/<[^>]*>/g, '');   // 3.11.0: phones drop “Open on” and “a” (spans)
+  assert.ok(words.indexOf('Open on GitHub') < words.indexOf('Report a bug') && words.indexOf('Report a bug') < words.indexOf('Other Apps'), 'three buttons, in order');
   assert.match(gh, /href="https:\/\/github\.com\/power-geek-tech" target="_blank" rel="noopener"[^>]*>.*Other Apps/);
 });
