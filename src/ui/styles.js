@@ -240,6 +240,13 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 /* rows size to their content: never squeeze a 2-line shortcut or a tile's status line */
 .sc-card .shortcuts{grid-auto-rows:max-content}
 .ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:8px 2px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;text-align:left;cursor:pointer;flex:none}
+.av-read{display:flex;gap:16px;align-items:stretch;margin-top:16px}.av-read>div{flex:1;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--r-lg,18px);background:var(--track)}
+.av-read small{color:var(--ink2);font-size:13px}.av-read b{font-size:34px;font-weight:700;line-height:1.1}
+.av-step{display:flex;align-items:center;justify-content:space-between;gap:10px}.av-step .iconbtn[disabled]{opacity:.35}
+.av-note{display:flex;gap:8px;align-items:center;margin:14px 0 0;color:var(--warn)}.av-note svg{width:18px;height:18px;flex:none}
+.av-batt{display:flex;align-items:center;gap:12px;margin-top:16px}.av-bar{flex:1;height:10px;border-radius:5px;background:var(--track);overflow:hidden}.av-bar i{display:block;height:100%;background:var(--good)}
+.av-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.av-acts{flex-wrap:wrap}
+.tile.apl-warn small{color:var(--warn)}
 .ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */

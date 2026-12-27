@@ -114,6 +114,14 @@ export function demoHouse(now = new Date(), {cams = 3} = {}) {
   add('switch.refrigerator_ice_maker', 'on', {friendly_name: 'Refrigerator Ice Maker'}, {device: 'dev_fridge'});
   // An LG ThinQ-style washer and dryer in the Garage (3.0.0, GitHub issue 13): a Power switch that reads Off, a Current
   // status and a Remaining time. The washer is rinsing with 38 minutes left; the dryer finished 52 minutes ago.
+  // Item 164 (GitHub #56): a dehumidifier with a tank sensor in the Garage, and a robot vacuum whose battery is a sensor of its own (Home Assistant 2025.8+).
+  devices.push({id: 'dev_dehum', name: 'Garage Dehumidifier', area_id: 'garage', manufacturer: 'Midea', model: 'MAD50S1QWT', created_at: t / 1000 - 30 * 86400});
+  add('humidifier.garage_dehumidifier', 'on', {friendly_name: 'Garage Dehumidifier', device_class: 'dehumidifier', supported_features: 1, humidity: 50, current_humidity: 58,
+    min_humidity: 35, max_humidity: 85, target_humidity_step: 5, mode: 'smart', available_modes: ['smart', 'continuous', 'boost', 'comfort'], action: 'drying'}, {device: 'dev_dehum', platform: 'midea_ac_lan'});
+  add('binary_sensor.garage_dehumidifier_tank_full', 'off', {friendly_name: 'Garage Dehumidifier Tank full', device_class: 'problem'}, {device: 'dev_dehum', platform: 'midea_ac_lan', category: 'diagnostic'});
+  devices.push({id: 'dev_vac', name: 'Robot Vacuum', area_id: 'kitchen', manufacturer: 'Roborock', model: 'S8', created_at: t / 1000 - 60 * 86400});
+  add('vacuum.robot_vacuum', 'docked', {friendly_name: 'Robot Vacuum', supported_features: 4 | 8 | 16 | 32 | 512 | 4096 | 8192, fan_speed: 'balanced', fan_speed_list: ['quiet', 'balanced', 'turbo', 'max']}, {device: 'dev_vac', platform: 'roborock'});
+  add('sensor.robot_vacuum_battery', '100', {friendly_name: 'Robot Vacuum Battery', device_class: 'battery', unit_of_measurement: '%'}, {device: 'dev_vac', platform: 'roborock', category: 'diagnostic'});
   devices.push({id: 'dev_washer', name: 'Washer', area_id: 'garage', manufacturer: 'LG', model: 'WM4000HWA', created_at: t / 1000 - 9 * 86400});
   add('switch.washer_power', 'off', {friendly_name: 'Washer Power'}, {device: 'dev_washer', platform: 'lg_thinq'});
   add('sensor.washer_current_status', 'rinsing', {friendly_name: 'Washer Current status', device_class: 'enum'}, {device: 'dev_washer', platform: 'lg_thinq', changed: -6e5});
@@ -176,7 +184,7 @@ export function demoHouse(now = new Date(), {cams = 3} = {}) {
   add('switch.patio_heater', 'off', {friendly_name: 'Patio Heater', device_class: 'outlet'});
   add('cover.living_room_shades', 'open', {friendly_name: 'Living Room Shades', device_class: 'shade', supported_features: 15, current_position: 60}, {area: 'living_room'});
   add('cover.office_blinds', 'closed', {friendly_name: 'Office Blinds', device_class: 'blind', supported_features: 255, current_position: 0, current_tilt_position: 0}, {area: 'office'});
-  add('vacuum.rosie', 'docked', {friendly_name: 'Rosie the Vacuum', supported_features: 0}, {area: 'living_room'});
+  add('lawn_mower.backyard_mower', 'docked', {friendly_name: 'Backyard Mower', supported_features: 0}, {area: 'backyard'});   // a kind PG Dash has no controls for (Find a Device says so); was a vacuum until item 164
 
   // Climate and room sensors
   add('climate.downstairs', 'heat_cool', {friendly_name: 'Downstairs', hvac_modes: ['off', 'heat', 'cool', 'heat_cool'], current_temperature: 69, target_temp_low: 70, target_temp_high: 75,

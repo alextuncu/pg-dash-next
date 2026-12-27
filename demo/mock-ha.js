@@ -219,6 +219,12 @@ export function mockHomeAssistant(house, {onChange = () => {}, clock = Date.now,
     fan: {turn_on: (id, d) => fanOn(id, d.percentage), turn_off: fanOff, toggle: id => (get(id).state === 'on' ? fanOff(id) : fanOn(id)),
       set_percentage: (id, d) => (d.percentage ? fanOn(id, d.percentage) : fanOff(id)), set_preset_mode: (id, d) => { fanOn(id); set(id, 'on', {preset_mode: d.preset_mode}); },
       oscillate: (id, d) => set(id, null, {oscillating: d.oscillating}), set_direction: (id, d) => set(id, null, {direction: d.direction})},
+    // Item 164: a dehumidifier and a robot vacuum. The vacuum's run is made up: it cleans, then comes home after a minute.
+    humidifier: {turn_on: id => set(id, 'on', {action: 'drying'}), turn_off: id => set(id, 'off', {action: 'off'}), toggle: id => set(id, get(id).state === 'on' ? 'off' : 'on'),
+      set_humidity: (id, d) => set(id, null, {humidity: d.humidity}), set_mode: (id, d) => set(id, null, {mode: d.mode})},
+    vacuum: {start: id => { set(id, 'cleaning'); soon(() => get(id).state === 'cleaning' && set(id, 'returning'), 60e3); soon(() => get(id).state === 'returning' && set(id, 'docked'), 75e3); },
+      pause: id => set(id, 'paused'), stop: id => set(id, 'idle'), return_to_base: id => { set(id, 'returning'); soon(() => get(id).state === 'returning' && set(id, 'docked'), 15e3); },
+      locate: () => {}, set_fan_speed: (id, d) => set(id, null, {fan_speed: d.fan_speed})},
     input_boolean: onOff, switch: onOff,
     // Timer helpers: start (or resume), pause, cancel, and change (one more minute). One that runs out goes back to idle.
     input_select: {select_option: (id, d) => set(id, String(d.option))},   // what an automation does to a helper (punch list 54)

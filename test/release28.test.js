@@ -26,7 +26,7 @@ const house = {
   entities: [{entity_id: 'switch.heater', device_id: 'd-plug'}, {entity_id: 'sensor.heater_power', device_id: 'd-plug'}, {entity_id: 'switch.heater_led', device_id: 'd-plug', entity_category: 'config'},
     {entity_id: 'fan.purifier', device_id: 'd-purifier'}, {entity_id: 'switch.purifier_child_lock', device_id: 'd-purifier'}, {entity_id: 'switch.tablet_screen', device_id: 'd-tablet', platform: 'fully_kiosk'},
     {entity_id: 'light.odd', device_id: 'd-weird'},
-    ...['light.den', 'switch.coffee', 'cover.shade', 'cover.oneway', 'cover.garage', 'sensor.den_temp', 'sensor.den_freezer', 'binary_sensor.side', 'binary_sensor.cabinet', 'climate.den', 'vacuum.robo', 'sensor.co2']
+    ...['light.den', 'switch.coffee', 'cover.shade', 'cover.oneway', 'cover.garage', 'sensor.den_temp', 'sensor.den_freezer', 'binary_sensor.side', 'binary_sensor.cabinet', 'climate.den', 'lawn_mower.robo', 'sensor.co2']
       .map(id => ({entity_id: id, area_id: id === 'switch.coffee' ? 'kitchen' : 'den'}))],
   states: {
     'light.den': s('on', {friendly_name: 'Den Light', supported_color_modes: ['brightness'], brightness: 128}), 'light.odd': s('off', {friendly_name: 'Édith’s "Lamp" <3', supported_color_modes: ['onoff']}),
@@ -37,7 +37,7 @@ const house = {
     'sensor.den_temp': T(70, 'Den Temperature'), 'sensor.den_freezer': T(0, 'Den Freezer Temperature'), 'sensor.co2': s('600', {friendly_name: 'Den CO2', device_class: 'carbon_dioxide', unit_of_measurement: 'ppm'}),
     'binary_sensor.side': s('on', {friendly_name: 'Pantry Door', device_class: 'door'}), 'binary_sensor.cabinet': s('off', {friendly_name: 'Cabinet Door', device_class: 'door'}),
     'climate.den': s('heat_cool', {friendly_name: 'Den', hvac_modes: ['off', 'heat', 'cool', 'heat_cool'], current_temperature: 70, target_temp_low: 68, target_temp_high: 74, target_temp_step: 1, min_temp: 45, max_temp: 90, supported_features: 2}),
-    'vacuum.robo': s('docked', {friendly_name: 'Robo'}),
+    'lawn_mower.robo': s('docked', {friendly_name: 'Robo'}),
   },
 };
 const build = (p = {}, units) => buildModel(house, {placed: p.placed, roomSensors: p.roomSensors, contactKinds: p.contactKinds, keep: [p.inside], units: units || {ha: 'F', temp: 'F', chosen: null}});
@@ -153,7 +153,7 @@ test('every status says what it is and what puts it right', () => {
   is('switch.heater', 'add', 'place'); is('switch.heater', 'on', null, prof({placed: {'switch.heater': 'den'}}));
   is('switch.heater_led', 'add', 'place'); is('switch.purifier_child_lock', 'add', 'place');
   assert.match(is('switch.tablet_screen', 'no', null).why, /never controls a wall display/);
-  assert.match(is('vacuum.robo', 'no', null).why, /no controls/);
+  assert.match(is('lawn_mower.robo', 'no', null).why, /no controls/);
   assert.match(is('light.den', 'no', null, prof(), {exclude: ['light.den']}).why, /exclude/);
   assert.match(is('sensor.den_freezer', 'add', 'reading').why, /appliance/);
   is('sensor.co2', 'on', null);   // a room's air-quality sensor is a line in its panel by itself (3.1.2) is('binary_sensor.cabinet', 'add', 'contact');
@@ -170,7 +170,7 @@ test('a device search brings its controls first; with nothing typed, the control
 });
 test('an unsupported device offers Home Assistant’s page and never a control; odd names are escaped', () => {
   const ctx = p => { const f = find(p); return {m: f.m, p: f.p, find: f, units: {ha: 'F', temp: 'F'}}; };
-  const v = foundSheet(ctx(), 'vacuum.robo');
+  const v = foundSheet(ctx(), 'lawn_mower.robo');
   assert.match(v, /data-act="more"/); assert.doesNotMatch(v, /place-open|shortcut-toggle/);
   assert.doesNotMatch(foundSheet(ctx(), 'light.odd'), /<3/);
   assert.match(foundSheet(ctx(), 'switch.heater'), /Add to a room/); assert.equal(foundSheet(ctx(), 'light.never_was'), '');

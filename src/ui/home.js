@@ -2,6 +2,7 @@
 // Every room uses the same layout. Returns HTML; index.js binds the events.
 import {homeTimers} from './timers.js';
 import {icon} from './icons.js';
+import {airvacBusy, airvacStatus} from '../core/airvac.js';
 import {esc, entityIcon, glowOf, rowId, menuSwitch, choresMineSwitch} from './html.js';
 import {bdPhotos, bdGreeting, bdWhen} from './birthday.js';
 import {greetingFor, clockParts, whenText, timeText, alarmWhen, untilText, usDate} from '../core/time.js';
@@ -103,6 +104,16 @@ export function switchTile(e, b = NO_BITS, ph = null) {
 }
 
 /**
+ * A humidifier, dehumidifier or robot vacuum (item 164): what it's doing, lit while it runs. A tap opens its popup (power, target and
+ * mode; or Start, Pause and Dock), never switching it at once (`_toggle()` in index.js); a hold has its menu, as any device.
+ */
+export function airvacTile(e, b = NO_BITS, ph = null) {
+  const busy = e.available && airvacBusy(e), pic = devPic(ph, busy), text = airvacStatus(e), warn = e.tankFull || e.activity === 'error';
+  return `<button class="tile sw onoff apl ${!e.available ? 'unavail' : busy ? 'on' : ''}${warn ? ' apl-warn' : ''}${pic.cls}${b.cls}" ${tileAttrs(e, b)} aria-label="${esc(`${e.name}: ${text}`)}" style="--v:${busy ? 1 : 0}">${b.badge}${pic.bg}<span class="fill"></span>
+    <span class="top"><span class="ic">${entityIcon(e)}${pic.ic}</span><span class="pct num">${e.kind === 'humidifier' && e.on && e.target != null ? `${Math.round(e.target)}%` : ''}</span></span><span><b>${esc(e.name)}</b><small>${esc(text)}</small></span></button>`;
+}
+
+/**
  * A washer or dryer (3.0.0): its Power switch's tile says what the cycle is doing ("Rinsing · done 8:39 AM", "Finished
  * 7:31 AM"), since the switch alone can read Off mid-cycle. Lit while running. A tap opens the status in Home Assistant
  * (laundry-open), never switching the power; Turn on and off stay in its hold menu.
@@ -185,7 +196,8 @@ export function roomDeviceIds({m, p}, roomId, all = false) {
   // Shades and blinds come in by themselves, as lights do; switches only when added by hand (or in the room's panel).
   const covers = (R.covers || []).filter(id => byHand(id) || !m.entities[id].access).sort(byName);
   const switches = (R.switches || []).filter(id => all || byHand(id) || m.entities[id].laundry).sort(byName);   // a washer or dryer comes in by itself
-  return arranged(p, `room:${roomId}`, [...lights, ...fans].map(e => e.id).concat(covers, switches));
+  const appl = (R.appliances || []).filter(id => m.entities[id] && (all || byHand(id))).sort(byName);   // humidifiers and vacuums (item 164): the room's panel, or Home by hand
+  return arranged(p, `room:${roomId}`, [...lights, ...fans].map(e => e.id).concat(covers, switches, appl));
 }
 
 /**
@@ -205,7 +217,7 @@ export function roomTiles(ctx, roomId, only = null) {
     const e0 = ctx.m.entities[id], e = anyRoom ? {...e0, name: e0.fullName || e0.name} : e0, b = itemBits(ctx, sec, id);
     const wash = e.laundry && ctx.m.laundry?.find(a => a.id === e.laundry);
     if (wash) return laundryTile(e, wash, b, ctx.use24, ctx.now || new Date());
-    return (({fan: fanTile, switch: switchTile, cover: coverTile, lock: lockTile, opening: openingTile})[e.kind] || lightTile)(e, b, photo(id));
+    return (({fan: fanTile, switch: switchTile, cover: coverTile, lock: lockTile, opening: openingTile, humidifier: airvacTile, vacuum: airvacTile})[e.kind] || lightTile)(e, b, photo(id));
   });
 }
 

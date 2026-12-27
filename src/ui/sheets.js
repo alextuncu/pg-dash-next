@@ -1,4 +1,5 @@
 // Pop-up sheets: light detail, the whole room, alerts, and the shortcut picker.
+import {airvacBusy, airvacStatus, airvacRoomText, vacuumButtons, VAC} from '../core/airvac.js';
 import {icon} from './icons.js';
 import {esc, entityIcon, glowOf, rgbToHs, menuIdLine, rowId, menuSwitch} from './html.js';
 import {roomTiles, roomDeviceIds, roomLaundry, laundryRoomTile, alertRow, sceneChips, fanStatus, coverStatus, speedLabel, presetLabel, micClass, showsCard, homeCamId} from './home.js';
@@ -329,6 +330,7 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
   const sec = `room:${roomId}`, ids = roomDeviceIds(ctx, roomId, true);
   const lights = ids.filter(id => m.entities[id].kind === 'light'), fans = ids.filter(id => m.entities[id].kind === 'fan');
   const allSwitches = ids.filter(id => m.entities[id].kind === 'switch'), washSw = allSwitches.filter(id => m.entities[id].laundry), switches = allSwitches.filter(id => !m.entities[id].laundry), covers = ids.filter(id => m.entities[id].kind === 'cover');
+  const appl = ids.filter(id => ['humidifier', 'vacuum'].includes(m.entities[id].kind)), applOn = appl.filter(id => m.entities[id].available && airvacBusy(m.entities[id])).length;
   const locks = ids.filter(id => m.entities[id].kind === 'lock'), doors = ids.filter(id => m.entities[id].kind === 'opening');
   const switchesOn = switches.filter(id => m.entities[id].on).length, coversOpen = covers.filter(id => ['open', 'opening'].includes(m.entities[id].state)).length;
   // Washers and dryers (GitHub #16): one tile each, and the sensors put here by hand for them fold into it
@@ -356,9 +358,9 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
     ${shown.length ? `<div class="tiles${dts}" ${sectionAttr(sec)} style="grid-template-columns:repeat(${cols(list.length)},1fr)">${roomTiles(ctx, roomId, shown).join('')}</div>` : ''}
     ${fold ? `<button class="chip ghost more-off" data-act="room-offline" aria-expanded="${showOffline}">${icon(showOffline ? 'minus' : 'plus')}${showOffline ? 'Hide' : 'Show'} ${off.length} offline</button>` : ''}</div>`;
   };
-  const own = R.space ? R.items.length : R.lights.length + R.fans.length + (R.switches || []).length + (R.covers || []).filter(id => !m.entities[id].access).length;
+  const own = R.space ? R.items.length : R.lights.length + R.fans.length + (R.switches || []).length + (R.appliances || []).length + (R.covers || []).filter(id => !m.entities[id].access).length;
   const nothing = !ids.length && !lines.length && !wash.length ? `<div class="empty">${own ? 'Everything here is hidden on this display.' : R.space ? 'Nothing added yet. Hold the card on Home and choose Add devices.' : 'No lights, fans, switches or shades in this room.'}</div>` : '';
-  const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : '', washing.length ? washingText(washing) : ''].filter(Boolean).join(' · ') || 'Everything is off';
+  const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : '', washing.length ? washingText(washing) : '', airvacRoomText(appl.map(id => m.entities[id]))].filter(Boolean).join(' · ') || 'Everything is off';
   // The room's readings sit at the right of the title line: temperature at the title's size, humidity under it.
   // Each opens that reading's history graph.
   const rd = (kind, v, text, cls) => `<button class="${cls}" data-act="sensor-history" data-room="${esc(roomId)}" data-kind="${kind}" aria-label="${kind === 'humidity' ? 'Humidity' : 'Temperature'} ${esc(v)}: show history">${esc(text)}</button>`;
@@ -387,6 +389,7 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
       ${fans.length ? group('Fans', fansOn ? `${fansOn} on` : 'Off', fans) : ''}
       ${wash.length || washSw.length ? `<div class="rs-group" data-key="rs-laundry"><div class="sect-t">Laundry<span class="n">${esc((n => (n ? `${n} running` : 'Not running'))(wash.filter(a => a.phase === 'running').length + washSw.filter(id => m.laundry?.find(a => a.id === m.entities[id].laundry)?.phase === 'running').length))}</span></div><div class="tiles${dts}" ${washSw.length ? sectionAttr(sec) : ''} style="grid-template-columns:repeat(${cols(wash.length + washSw.length)},1fr)">${roomTiles(ctx, roomId, washSw).join('')}${wash.map(a => laundryRoomTile(a, ctx.use24, ctx.now)).join('')}</div></div>` : ''}
       ${switches.length ? group('Switches', switchesOn ? `${switchesOn} on` : 'Off', switches) : ''}
+      ${appl.length ? group('Appliances', applOn ? `${applOn} running` : 'Not running', appl) : ''}
       ${covers.length ? group('Shades & covers', coversOpen ? `${coversOpen} open` : 'Closed', covers) : ''}
       ${locks.length ? group('Locks', (n => (n ? `${n} unlocked` : 'Locked'))(locks.filter(id => m.entities[id].locked !== true).length), locks) : ''}
       ${doors.length ? group('Doors & windows', (n => (n ? `${n} open` : 'Closed'))(doors.filter(id => m.entities[id].open || !m.entities[id].available).length), doors) : ''}
@@ -397,6 +400,35 @@ export function roomSheet(ctx, roomId, {showOffline = false, showPlayers = false
         ${players.length > ROOM_PLAYERS + 1 ? `<button class="chip ghost more-off" data-act="room-players" aria-expanded="${showPlayers}">${icon(showPlayers ? 'minus' : 'plus')}${showPlayers ? 'Show fewer' : `Show ${players.length - few.length} more`}</button>` : ''}</div>` : ''}
       ${actRow}
     </div>`;
+}
+
+/**
+ * A humidifier's or dehumidifier's popup (item 164): on and off, the humidity now and the target (− and +, in its own steps and
+ * range), and its modes. A robot vacuum's: what it's doing and its battery, Start or Pause, Dock and Locate as it allows, and its
+ * fan speeds. Every button is a Home Assistant call; nothing here changes the dashboard.
+ */
+export function airvacSheet(ctx, id) {
+  const e = ctx.m.entities[id];
+  if (!e) return '';
+  const R = ctx.m.rooms[e.room], text = airvacStatus(e), busy = e.available && airvacBusy(e);
+  const head = `<div class="sheet-h"><span class="iconbtn" style="background:${busy ? 'color-mix(in srgb,var(--accent) 20%,transparent);color:var(--accent)' : 'var(--track)'}">${entityIcon(e)}</span><div><h2>${esc(e.name)}</h2><span>${esc([text, R?.name].filter(Boolean).join(' · '))}</span></div><span class="end">${closeX}</span></div>`;
+  if (!e.available) return `${head}<div class="empty">Home Assistant can’t reach it right now.</div>`;
+  const chips = (what, list, now) => `<div class="chips av-chips">${list.map(v => `<button class="chip${v === now ? ' accent' : ''}" data-act="airvac-set" data-id="${esc(id)}" data-what="${what}" data-v="${esc(v)}" aria-pressed="${v === now}">${esc(String(v).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase()))}</button>`).join('')}</div>`;
+  if (e.kind === 'humidifier') {
+    const t = e.target, step = (dir, ic, label) => `<button class="iconbtn" data-act="airvac-set" data-id="${esc(id)}" data-what="target" data-v="${t == null ? '' : t + dir * e.step}" aria-label="${label}"${t == null || (dir < 0 ? t <= e.min : t >= e.max) ? ' disabled' : ''}>${icon(ic)}</button>`;
+    return `${head}
+    ${e.tankFull ? `<p class="av-note">${icon('alert')}The water tank is full: empty it to keep ${e.dry ? 'drying' : 'running'}.</p>` : ''}
+    <div class="av-read"><div><small>Now</small><b class="num">${e.current != null ? `${Math.round(e.current)}%` : '–'}</b></div>
+      <div class="av-target"><small>${e.dry ? 'Dry to' : 'Target'}</small><span class="av-step">${step(-1, 'minus', 'Lower the target')}<b class="num">${t != null ? `${Math.round(t)}%` : '–'}</b>${step(1, 'plus', 'Raise the target')}</span></div></div>
+    ${e.modes.length ? `<div class="sect-t">Mode</div>${chips('mode', e.modes, e.mode)}` : ''}
+    <div class="sheet-actions"><button class="btn${e.on ? '' : ' primary'}" data-act="airvac-set" data-id="${esc(id)}" data-what="${e.on ? 'off' : 'on'}">${icon('power')}${e.on ? 'Turn off' : 'Turn on'}</button></div>`;
+  }
+  const btns = vacuumButtons(e);
+  return `${head}
+    ${e.error ? `<p class="av-note">${icon('alert')}${esc(e.error)}</p>` : ''}
+    ${e.battery != null ? `<div class="av-batt"><span class="av-bar"><i style="width:${Math.max(0, Math.min(100, e.battery))}%"></i></span><b class="num">${Math.round(e.battery)}%</b></div>` : ''}
+    ${e.fanSpeeds.length && (e.features & VAC.fanSpeed) ? `<div class="sect-t">Suction</div>${chips('fan', e.fanSpeeds, e.fanSpeed)}` : ''}
+    ${btns.length ? `<div class="sheet-actions av-acts">${btns.map(([w, label, ic], i) => `<button class="btn${i === 0 ? ' primary' : ''}" data-act="airvac-set" data-id="${esc(id)}" data-what="${w}">${icon(ic)}${label}</button>`).join('')}</div>` : '<div class="empty">This vacuum takes no commands from Home Assistant.</div>'}`;
 }
 
 /** "Are you sure?" for things that open the house up: unlocking, opening the garage, disarming or arming (see sensitiveAction). */

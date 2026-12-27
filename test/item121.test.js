@@ -84,8 +84,8 @@ test('121: the chips and the New note in the page', () => {
 });
 
 test('121: kinds PG Dash has no controls for get no chip, and the device registry keeps its dates', async () => {
-  const f = find(); f.states['vacuum.robo'] = {state: 'docked', attributes: {}};
-  assert.ok(!findKinds(f).some(k => k.name === 'Vacuum'));
+  const f = find(); f.states['lawn_mower.robo'] = {state: 'docked', attributes: {}};
+  assert.ok(!findKinds(f).some(k => k.name === 'Lawn mower'));
   const {loadRegistries} = await import('../src/core/hass.js');
   const conn = {sendMessagePromise: async m => (m.type === 'config/device_registry/list' ? [{id: 'a', name: 'A', created_at: 1798000000.5}, {id: 'b', name: 'B'}] : [])};
   const reg = await loadRegistries(conn);

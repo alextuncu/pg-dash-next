@@ -1,6 +1,7 @@
 // Tiles (3.0): the optional second Home layout. A grid of cards in three sizes on one to five screens, each card one thing at a glance.
 // The cards come from the register (src/core/cardreg.js); this file draws each kind (TILE_VIEWS) and the screen around them. Taps, slides
 // and holds are PG Dash's own: a light is a `data-tile` like every device tile, anything else names an existing action and menu.
+import {airvacBusy, airvacStatus} from '../core/airvac.js';
 import {icon} from './icons.js';
 import {esc, entityIcon, glowOf, menuSwitch, rowId, choresMineSwitch} from './html.js';
 import {RR, RR_TEMP, RR_HUM, roomReadings, rrSection} from '../core/roomclimate.js';
@@ -370,6 +371,13 @@ export const TILE_VIEWS = {
       <div>${z === 'l' ? `<div class="tt-bar"><i style="--p:${lvl || 0}%;${ev ? 'background:var(--good)' : low ? 'background:var(--bad)' : ''}"></i></div>` : ''}
         <div class="tt-n num">${lvl != null ? `${lvl}%` : '–'}${rng ? ` <small>${esc(rng.text)} ${esc(rng.unit)}</small>` : ''}</div>
         <div class="tt-s">${esc([lockWord, z !== 's' ? where : ''].filter(Boolean).join(' · ') || (charging ? 'Charging' : ev ? 'Battery' : 'Fuel'))}</div>${btns}</div>`};
+  },
+  /** A humidifier or vacuum (item 164): its icon, name and what it's doing; lit while it runs, amber with a full tank or an error. */
+  airvac: (ctx, id) => {
+    const e = ctx.m.entities[id];
+    if (!e) return null;
+    const name = tlDev(ctx, e), st = airvacStatus(e), busy = e.available && airvacBusy(e), warn = e.tankFull || e.activity === 'error';
+    return {cls: `tt-plain onoff${busy ? ' on' : ''}${warn ? ' tt-warn' : ''}${e.available ? '' : ' unavail'}`, style: '--v:0;--c:56,189,248', label: `${name}: ${st}`, body: `<div class="tt-row"><span class="tt-ic">${entityIcon(e)}</span><span class="pct"></span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(st)}</div></div>`};
   },
   switch: (ctx, id) => TILE_VIEWS.plain(ctx, id, 's'),
   scene: (ctx, id, z) => TILE_VIEWS.action(ctx, id, z),
