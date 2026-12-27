@@ -18,3 +18,12 @@ test('139: a photo tile without its name keeps the room line at the bottom of th
   assert.match(DEMO_CSS, /\.rc\.photo>\.row\+\.rc-line\{margin-top:auto\}/);
   assert.match(DEMO_CSS, /\.rc b\{[^}]*margin-top:auto/, 'with a name, the name still pushes both down');
 });
+
+test('136: holding a light in Lights on, or a lock in Locks & garage, shows its entity ID with Show entity IDs on', async () => {
+  const {lightsOnMenu, secureOnMenu} = await import('../src/ui/house.js');
+  const m = {rooms: {den: {name: 'Den'}}, entities: {'light.den_lamp': {id: 'light.den_lamp', kind: 'light', name: 'Lamp', room: 'den'}, 'lock.side': {id: 'lock.side', kind: 'lock', name: 'Side door'}}};
+  for (const [fn, id] of [[lightsOnMenu, 'light.den_lamp'], [secureOnMenu, 'lock.side']]) {
+    assert.match(fn({m, p: {showIds: true}}, id), new RegExp(`class="menu-id" data-act="copy-id" data-v="${id.replace('.', '\\.')}"`), id);
+    assert.doesNotMatch(fn({m, p: {showIds: false}}, id), /menu-id/, `${id} with the setting off`);
+  }
+});
