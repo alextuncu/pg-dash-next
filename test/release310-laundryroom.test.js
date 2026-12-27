@@ -43,7 +43,7 @@ test('the room panel: one Laundry group with every washer and dryer, door and la
   for (const n of ['Washer', 'Dryer', 'Big Load']) assert.match(group, new RegExp(`<b>${n}</b>`), n);
   assert.match(group, /Laundry<span class="n">1 running/);
   assert.doesNotMatch(html.slice(html.indexOf('rs-Switches')), /<b>(Washer|Dryer)<\/b>/, 'not under Switches as well');
-  assert.match(laundryRoomTile(big, false, AT), /data-act="state-history" data-id="sensor.big_load_state"/, 'a tap opens its cycles');
+  assert.match(laundryRoomTile(big, false, AT), /data-act="more" data-id="sensor.big_load_state"/, 'a tap opens its status in Home Assistant');   // state-history needed an entity, so the tap did nothing (fixed after 3.12.0)
   // A sensor of its put in the room by hand is a line no more: the tile has it.
   const R = {...m.rooms.garage, id: 'garage', readings: ['sensor.big_load_state']};
   assert.equal(roomLaundry(m, R, []).length, 3);

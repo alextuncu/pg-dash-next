@@ -127,13 +127,13 @@ export function laundryTile(e, a, b = NO_BITS, use24 = false, now = new Date()) 
 
 /**
  * A washer or dryer in its room's panel (GitHub #16), for one with no Power switch to show it: what it's doing, its door and when it
- * last finished. A tap opens its cycles' history.
+ * last finished. A tap opens its status in Home Assistant, with its history, as a washer's Power switch tile does.
  */
 export function laundryRoomTile(a, use24 = false, now = new Date()) {
   const busy = a.phase === 'running' || a.phase === 'paused', off = !a.phase;
   const fmt = t => { const d = new Date(t), today = zDayKey(d) === zDayKey(now); return `${today ? '' : `${usDate(d, {weekday: 'short'})} `}${timeText(d, use24)}`; };
   const text = laundryRoomText(a, fmt);
-  return `<button class="tile sw onoff laundry ${off ? 'unavail' : busy ? 'on' : ''}${a.phase === 'finished' ? ' done' : ''}" data-act="state-history" data-id="${esc(a.status)}" data-key="lr-${esc(a.id)}" aria-label="${esc(`${a.name}: ${text}`)}" style="--v:${busy ? 1 : 0}"><span class="fill"></span>
+  return `<button class="tile sw onoff laundry ${off ? 'unavail' : busy ? 'on' : ''}${a.phase === 'finished' ? ' done' : ''}" data-act="more" data-id="${esc(a.status)}" data-key="lr-${esc(a.id)}" aria-label="${esc(`${a.name}: ${text}`)}" style="--v:${busy ? 1 : 0}"><span class="fill"></span>
     <span class="top"><span class="ic">${icon(a.kind)}</span><span class="pct"></span></span><span><b>${esc(a.name)}</b><small>${esc(text)}</small></span></button>`;
 }
 
