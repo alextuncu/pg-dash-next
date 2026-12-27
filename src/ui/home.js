@@ -444,7 +444,7 @@ export function agenda(ctx, limit = 12) {
   const evs = (events || []).filter(e => e.end > now).slice(0, limit);
   const line = e => `<div class="ev" style="--c:${e.color}" data-key="ev-${esc(e.key)}"><span class="bar"></span><div><b>${esc(e.title)}</b><span>${esc(e.where || e.calendar)}</span></div><div class="when ${when(e) === 'Now' ? 'now' : ''}">${esc(when(e))}</div></div>`;
   return `<section class="card a-agenda${open ? '' : ' folded'}" style="flex:${open ? '1' : 'none'};display:flex;flex-direction:column" data-key="agenda"${cardHold(ctx, 'agenda')}>
-    ${foldHead(p, 'agendaOpen', 'Up next', {count: evs.length, counted: n => `${n} event${n === 1 ? '' : 's'}`})}
+    ${foldHead(p, 'agendaOpen', 'Calendar', {count: evs.length, counted: n => `${n} event${n === 1 ? '' : 's'}`})}
     ${open ? `<div class="agenda">${evs.length ? evs.map(line).join('') : '<div class="empty">Nothing on the calendar this week.</div>'}</div>` : ''}
   </section>`;
 }

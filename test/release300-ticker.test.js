@@ -110,5 +110,5 @@ test('it exports, and an import keeps only the calendars this house has', () => 
   const file = readSettings(exportSettings(prof({ticker: {on: true, cals: ['calendar.school']}}))).file;
   assert.deepEqual(file.settings.ticker, {on: true, cals: ['calendar.school']});
   const has = {area: () => true, entity: id => id !== 'calendar.school'};
-  assert.deepEqual(planImport(file, prof(), has).profile.ticker, {on: true, cals: null}, 'none here: Same as Up next');
+  assert.deepEqual(planImport(file, prof(), has).profile.ticker, {on: true, cals: null}, 'none here: Same as Home');
 });
