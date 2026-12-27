@@ -4206,7 +4206,7 @@ guest:   {label: 'Guest', services: ['media'], rooms: 'home'},
 };
 function defaultProfile(id, room = null) {
 return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
-hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
+hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
 }
 const DOCKS = ['top', 'bottom', 'left', 'right'];
 const cleanDock = (v, standard) => (DOCKS.includes(v) ? v : standard);
@@ -4380,6 +4380,7 @@ flatColor: p.flatColor === 'kind' ? 'kind' : 'neutral',
 flatPhoto: isUploadedPhoto(p.flatPhoto) ? p.flatPhoto : null,
 roomTiles: ['large', 'short', 'photos'].includes(p.roomTiles) ? p.roomTiles : 'large',
 roomsGray: p.roomsGray === true,
+roomIcons: p.roomIcons === 'icons' ? 'icons' : 'text',
 photoNames: p.photoNames !== false,
 roomPopPhoto: p.roomsV >= 1 ? p.roomPopPhoto === true : true,
 roomActivity: p.roomActivity !== false,
@@ -5053,7 +5054,7 @@ main{position:relative;padding:18px 20px 18px 4px;min-height:0;overflow:hidden}
 .rc.photo .rc-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 40%,rgba(0,0,0,.72))}
 .rc.photo.lit::before{display:none}
 .pg .rooms .rc.photo .ric{background:rgba(0,0,0,.45);color:#fff;box-shadow:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.pg .rooms .rc.photo.lit .ric{background:var(--accent);color:#fff}
-.rc.photo .temp{margin-left:auto}.pg .rooms .rc.photo .rc-door{width:auto;min-width:40px;padding:0 9px;gap:4px;grid-auto-flow:column;color:#fff}.pg .rooms .rc.photo .rc-door.bad{background:rgba(214,48,49,.88)}.pg .rooms .rc.photo .rc-door.warn{background:rgba(196,122,10,.9)}.rc-door i{font-style:normal;font-weight:700;font-size:14px}
+.rc.photo .temp{margin-left:auto}
 .rc.photo :is(.temp,small,b){color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .rc.photo .rc-open.bad{color:#ff8a80}.rc.photo .rc-open.warn{color:#ffd180}
 .pg[data-layout=mini] .rc.photo{display:flex;align-items:stretch;min-height:0;padding:12px 14px}
@@ -9777,22 +9778,29 @@ tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null,
 color: (p.roomsColor || []).includes(R.id)};
 }
 const several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-function roomLine(c) {
+function roomLine(c, icons = false) {
 const open = [
-c.doorsOpen ? [c.doorOut ? 'bad' : 'warn', 'dooropen', c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`] : null,
-c.windowsOpen ? ['bad', 'window', c.windowsOpen === 1 ? 'Window open' : `${c.windowsOpen} windows open`] : null,
-c.garageOpen ? ['bad', 'garage', c.garageOpen === 1 ? 'Garage open' : `${c.garageOpen} garage doors open`] : null,
-].filter(Boolean).map(([tone, ic, text]) => ({tone, ic, text}));
+c.doorsOpen ? [c.doorOut ? 'bad' : 'warn', 'dooropen', c.doorsOpen, c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`] : null,
+c.windowsOpen ? ['bad', 'window', c.windowsOpen, c.windowsOpen === 1 ? 'Window open' : `${c.windowsOpen} windows open`] : null,
+c.garageOpen ? ['bad', 'garage', c.garageOpen, c.garageOpen === 1 ? 'Garage open' : `${c.garageOpen} garage doors open`] : null,
+].filter(Boolean).map(([tone, ic, n, text]) => ({tone, ic, n, text}));
 const first = [...open, ...(c.tip ? [{tone: 'tip', ic: c.tip.icon, text: c.tip.short}] : [])];
-const lights = c.on ? `${several(c.on, 'light')} on` : '';
-const rest = [c.fansOn ? `${several(c.fansOn, 'fan')} on` : '', c.switchesOn ? `${several(c.switchesOn, 'switch', 'switches')} on` : '', c.playing ? 'Playing' : '', c.offline ? `${c.offline} offline` : ''].filter(Boolean);
-let parts = [...first, ...[lights, ...rest].filter(Boolean).map(text => ({text}))];
+const lights = c.on ? {ic: 'bulb', n: c.on, text: `${several(c.on, 'light')} on`} : null;
+const rest = [c.fansOn ? {ic: 'fan', n: c.fansOn, text: `${several(c.fansOn, 'fan')} on`} : null, c.switchesOn ? {ic: 'plug', n: c.switchesOn, text: `${several(c.switchesOn, 'switch', 'switches')} on`} : null,
+c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
+let parts = [...first, ...[lights, ...rest].filter(Boolean)];
+if (icons) return parts;
 if (parts.length > 3) {
-const keep = [...first, ...(lights ? [{text: lights}] : [])].slice(0, 2);
+const keep = [...first, ...(lights ? [lights] : [])].slice(0, 2);
 parts = [...keep, {text: `+${parts.length - keep.length} more`}];
 }
 if (!parts.some(x => x.tone !== 'tip') && c.things) parts = [...parts, {text: 'All off'}];
 return parts;
+}
+function roomLineHtml(c, icons = false) {
+const parts = roomLine(c, icons);
+if (icons) return parts.map(x => `<span class="rc-ic${x.tone ? ` rc-open ${x.tone}` : ''}" role="img" aria-label="${esc(x.text)}" title="${esc(x.text)}">${icon(x.ic)}${x.n ? `<i class="num">${x.n}</i>` : ''}</span>`).join('');
+return parts.map(x => (x.tone ? `<span class="rc-open ${x.tone}">${icon(x.ic)}${esc(x.text)}</span>` : `<span>${esc(x.text)}</span>`)).join('<i> \u00b7 </i>');
 }
 const floorId = fid => `floor.${String(fid).replace(/[^\w-]/g, '_')}`;
 function roomsBlocks({m, p, layout}) {
@@ -9809,7 +9817,7 @@ const counts = rs.map(id => roomCounts(ctx, m.rooms[id])), sec = `rooms:${fid}`;
 const temps = rs.map(id => m.rooms[id].temperature).filter(t => t != null);
 const fOn = counts.reduce((n, c) => n + c.on, 0);
 return `<div class="floor" data-key="floor-${esc(fid)}"><div class="floor-h"><h2>${esc(fname)}</h2><span>${fOn} on${temps.length > 1 ? ` \u00b7 ${Math.round(Math.min(...temps))}\u2013${Math.round(Math.max(...temps))}\u00b0` : ''}</span></div>
-      <div class="rooms" data-tiles="${p.roomTiles}"${p.roomsGray ? ' data-gray' : ''} ${sectionAttr(sec)}>${rs.map((id, i) => roomCard(m.rooms[id], counts[i], itemBits(ctx, sec, `area.${id}`), roomTile(p, m.rooms[id]), ctx.hassUrl, (p.photoNames === false || p.roomsNoName.includes(id)))).join('')}</div></div>`;
+      <div class="rooms" data-tiles="${p.roomTiles}"${p.roomsGray ? ' data-gray' : ''} ${sectionAttr(sec)}>${rs.map((id, i) => roomCard(m.rooms[id], counts[i], itemBits(ctx, sec, `area.${id}`), roomTile(p, m.rooms[id]), ctx.hassUrl, (p.photoNames === false || p.roomsNoName.includes(id)), p.roomIcons === 'icons')).join('')}</div></div>`;
 };
 const own = pageGrid(ctx, 'rooms', roomsBlocks(ctx), 'floors', ids => ids.map(id => floor(floors.find(([fid]) => floorId(fid) === id))).join(''));
 return `<div class="view scroll" data-key="rooms">
@@ -9822,19 +9830,14 @@ function roomTile(p, R) {
 if (p.roomTiles === 'photos') return R.picture ? 'photo' : 'short';
 return p.roomTiles === 'short' ? 'short' : 'large';
 }
-function photoDoor(c) {
-if (!c.doorsOpen) return '';
-const say = c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`;
-return `<span class="ric rc-door ${c.doorOut ? 'bad' : 'warn'}" role="img" aria-label="${say}">${icon('dooropen')}${c.doorsOpen > 1 ? `<i class="num">${c.doorsOpen}</i>` : ''}</span>`;
-}
 function roomNameShown(tile, noName, moving) { return tile !== 'photo' || !noName || moving; }
-function roomCard(R, c, b, tile = 'large', hassUrl = u => u, noName = false) {
+function roomCard(R, c, b, tile = 'large', hassUrl = u => u, noName = false, icons = false) {
 const named = roomNameShown(tile, noName, b.on);
 const bg = tile === 'photo' ? `<span class="rc-ph" style="background-image:url('${esc(hassUrl(R.picture))}')"></span>` : '';
-const line = roomLine(c).map(x => (x.tone ? `<span class="rc-open ${x.tone}">${icon(x.ic)}${esc(x.text)}</span>` : `<span>${esc(x.text)}</span>`)).join('<i> \u00b7 </i>');
+const line = roomLineHtml(c, icons);
 return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${tile === 'large' ? '' : ` ${tile}`}${b.cls}" ${b.on ? '' : `data-act="open-room" data-room="${esc(R.id)}"`}${named ? '' : ` aria-label="${esc(R.name)}" title="${esc(R.name)}"`} ${b.attrs} data-key="rc-${esc(R.id)}${b.on ? '-mv' : ''}">
-    ${bg}${b.badge}<span class="row">${tile === 'photo' ? photoDoor(c) : `<span class="ric">${icon(roomIcon(R.name))}</span>`}${R.temperature != null ? `<span class="temp num">${Math.round(R.temperature)}\u00b0</span>` : ''}</span>
-    ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line">${line}</small>` : ''}</button>`;
+    ${bg}${b.badge}<span class="row">${tile === 'photo' ? '' : `<span class="ric">${icon(roomIcon(R.name))}</span>`}${R.temperature != null ? `<span class="temp num">${Math.round(R.temperature)}\u00b0</span>` : ''}</span>
+    ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
 const LOCKED_ACTS = new Set(['room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
@@ -12663,6 +12666,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .rc .rc-open{font-weight:650;white-space:nowrap}.rc .rc-open svg.i{width:1.15em;height:1.15em;vertical-align:-.2em;margin-right:3px}
 .rc .rc-open.bad{color:var(--bad)}.rc .rc-open.warn{color:var(--warn)}
 .rc .rc-open.tip{font-weight:600;color:var(--ink2);white-space:normal}
+.rc .rc-line.icons{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.rc .rc-ic{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:650}.rc .rc-ic svg.i{width:1.3em;height:1.3em;margin:0;vertical-align:0}.rc .rc-ic i{font-style:normal}
 .rs-title .rs-tip{display:block;margin-top:2px;font-size:13px;color:var(--ink2)}.rs-tip svg.i{width:1.1em;height:1.1em;vertical-align:-.2em;margin-right:4px}
 /* Appearance \u2192 Accent-colored light sliders: lights fill in the accent; the bulb's color stays on its icon and color button */
 .pg[data-sliders=accent] .lt{--tglow:var(--glow)!important}
@@ -16596,6 +16600,7 @@ function roomsPage(ctx) {
 const {m, p} = ctx;
 return pageCard(ctx, 'rooms')
 + setCard('', `<div class="set-row"><div><b>Room tiles</b><span>${ROOM_TILE_NOTES[p.roomTiles]}</span></div>${seg('roomTiles', p.roomTiles, [['large', 'Large'], ['short', 'Short'], ['photos', 'Photos']])}</div>`)
++ setCard('', `<div class="set-row"><div><b>Room line</b><span>${p.roomIcons === 'icons' ? 'Icons with a count \u00b7 a bulb for lights on, a plug for switches, a door for a door open, a speaker while playing \u00b7 on every room tile' : 'Words \u00b7 Door open, 3 lights on, Playing\u2026'}</span></div>${seg('roomIcons', p.roomIcons, [['text', 'Text'], ['icons', 'Icons']])}</div>`, {key: 'room-line'})
 + (p.roomTiles === 'photos' ? setCard('', setToggle('roomsGray', p.roomsGray, 'Gray when the lights are off', p.roomsGray ? `A room\u2019s photo is in gray while all its lights are off, in color once one is on \u00b7 ${keptColor(p, m) ? `${keptColor(p, m)} kept in color` : 'rooms with no lights stay in color'} \u00b7 hold a room to change it` : 'Off \u00b7 every photo in color'), {key: 'rooms-gray'}) : '')
 + (p.roomTiles === 'photos' ? noNameCard(m, p) : '')
 + setCard('', `<div class="set-row"><div><b>Device tiles</b><span>${DEVICE_TILE_NOTES[p.deviceTiles] || DEVICE_TILE_NOTES.large} \u00b7 hold a light, switch, fan or shade to give it a photo</span></div>${seg('deviceTiles', p.deviceTiles, [['auto', 'Auto'], ['large', 'Large'], ['small', 'Small'], ['smallphoto', 'Round'], ['photo', 'Photo']])}</div>`, {key: 'device-tiles'})
@@ -16920,7 +16925,7 @@ const aSections = v => isObj(v) && Object.values(v).every(aList);
 const PORTABLE = {
 name: aText, room: orNull(aText), preset: orNull(aText), rooms: v => v === 'all' || aList(v), roomsOff: aList, askFirst: aList, services: aList, pageOrder: aList, shortcuts: aList, climateShortcuts: aList, allOffSkip: aList, allOffKeep: aList, lightsIgnored: aList, secureIgnored: aList, energy: orNull(aText), homePlayers: orNull(aList), roomPlayers: aSections, mediaAdded: aList, placed: aNames, roomSensors: aNames, contactKinds: aNames, vehicleKinds: aNames, volumeFrom: aNames,
 aliases: aNames, hidden: aSections, order: aSections, liveCameras: aList, ptzPresets: isObj, alarm: orNull(aText), timer: orNull(aText), weather: orNull(aText), inside: orNull(aText), alarmPanel: orNull(aText),
-protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
+protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomIcons: aText, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
 unitTemp: aText, timeFormat: aText, timeZone: aText, unitMeasure: aText, tempStep: aText,
 announceMode: aText, announceVoice: orNull(isObj), announceClear: aNumber, announceDefault: orNull(aText),
 skin: aText, themeOpts: isObj, theme: aText, accent: aText, accentSliders: aFlag, weatherFx: aFlag, flatColor: aText, secFold: aList, choresList: orNull(aText), familyWho: aText, sounds: aFlag, roomTiles: aText, deviceTiles: aText, homeStyle: aText, tiles: orNull(isObj), watch: orNull(aList), carLow: aNumber, carHide: aList, carFold: isObj, carCard: isObj, coversName: aText, coverSwipe: aText, mediaAdd: aFlag, allSecure: aText, spaces: Array.isArray, haPages: Array.isArray, haCards: Array.isArray, updateNotice: aFlag, tint: aText, clock: isObj,

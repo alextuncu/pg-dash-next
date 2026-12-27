@@ -11,6 +11,7 @@
 - **No + on a phone's Media card:** on a phone's Home, the Media card's title line no longer has a **+**. To add another speaker or TV, press and hold the card and choose **Add a media player**. Tablets and wall displays keep the **+**.
 - **Speakers & TVs is now Media on Home:** Home's card for this display's speakers and TVs is called **Media**, the same as the Media page, on every layout. Its press-and-hold menu says **Choose media players** and **Move media players**. The Media page's own list of speakers and TVs keeps its name.
 - **Up next is now Calendar on Home:** Home's card with the next events, its tile and its popup are called **Calendar**, like the Calendar page. In Settings → Calendar, *Date in Up next* is now **Date on Home**, and the ticker's *Same as Up next* is **Same as Home**. Nothing else about the card changes.
+- **Rooms: no door badge on photos, and a choice of icons:** a photo room tile no longer puts an open door in its top-left corner, since the line under the name already says *Door open*. And **Settings → Rooms → Room line** now offers **Icons** as well as **Text** (still the default): every room tile then shows what's on and open as small icons with a count, such as a bulb and *3* for three lights on, a door for a door open (red or amber, as before), a fan, a plug for switches, a speaker while playing, a warning for offline and the airing tip's icon. With everything off, the line is empty.
 
 ## 3.9.1 (2026-12-26)
 
