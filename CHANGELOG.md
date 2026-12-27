@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.9.2 (2026-12-26)
+
+- **PG Dash on GitHub, from About:** Settings → About now ends with a card that opens the PG Dash repository, and *Found a bug? Let us know*, which goes straight to a new issue on GitHub.
+
 ## 3.9.1 (2026-12-26)
 
 Thank you to **@Gregdownes** for #52, with the smaller step that solved most of it.

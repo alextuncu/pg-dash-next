@@ -28,7 +28,7 @@ import {spaceNameInput} from './spaces.js';
 import {pageLayoutRow} from './pages.js';
 import {FILE_SKINS, SEASON_SKINS, INSPIRED_SKINS} from '../core/themefile.js';
 import {pageHaCards, haPageKey, MAX_HA_PAGES} from '../core/hacards.js';
-import {HA_PAGE_NOTES, haPageAsk} from './hacards.js';
+import {HA_PAGE_NOTES, haPageAsk, ISSUES_URL} from './hacards.js';
 import {PAGES, pageEntry, COVER_NAMES, SERVICES, SKINS, MODE_SKINS, IDLE_CHOICES, hasService, enabledPages, orderedPages, startPage, DOCKS, dockOf, dockPair, CLIMATE_SC_MAX} from '../core/profiles.js';
 import {floorRooms, roomOn, quickGroups} from '../core/quick.js';
 import {homePlayers} from '../core/players.js';
@@ -224,7 +224,7 @@ function aboutCard(ctx) {
           ...(d ? [['Orientation', d.width > d.height ? 'Landscape' : 'Portrait']] : []), ['Browser', browser ? `${browser.name}${browser.version ? ` ${browser.version}` : ''}` : 'Unknown']])}
         <div class="sect-t">This dashboard</div>
         ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms · ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights · ${m.players.length} players · ${m.shortcuts.length} shortcuts`], ['Made by', '© 2026 Power Geek Technologies · MIT license']])}
-      </section>${haCard(ctx)}`;
+      </section>${haCard(ctx)}${githubCard()}`;
 }
 
 /**
@@ -241,6 +241,14 @@ export function haCard({haInfo, admin}) {
         ${kv}${open}
       </section>`;
 }
+
+/** Last in About (item 141): PG Dash's repository, and a way to report a bug as a new GitHub issue. */
+export const REPO_URL = ISSUES_URL.replace(/\/issues$/, '');
+export const githubCard = () => `<section class="card" data-key="github-card">
+        <div class="card-h"><h3>PG Dash on GitHub</h3></div>
+        <div class="set-row inline"><div><b>The PG Dash repository</b><span>The code, the changelog and the guides</span></div><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a></div>
+        <div class="set-row inline"><div><b>Found a bug? Let us know</b><span>Tell us what happened on GitHub, with a screenshot of Support information above if you can</span></div><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a></div>
+      </section>`;
 
 // ── building blocks ──
 
