@@ -11,6 +11,10 @@ const STATUS_WORDS = /\b(current status|run state|job state|machine state|operat
 const NOT_STATUS = /\b(remote|door|lock|error|delay|total|cycles|energy|power|water|detergent|softener|tub|wifi|signal|course|program(me)? name|spin speed|temperature)\b/i;
 const TIME_WORDS = /\b(remain(ing)?|time left|completion|finish(es)?|end time|ends?)\b/i;
 const NOT_TIME = /\b(total|delay(ed)?|initial|cycles?)\b/i;
+// GitHub #58: names follow Home Assistant's language (an Italian LG washer's status is "Stato attuale"), its translation key doesn't.
+// LG ThinQ, SmartThings and Home Connect.
+const STATUS_KEY = /^(current_state(_for_location)?|run_state|(washer|dryer)(_sub)?_(machine|job)_state|operation_state)$/;
+const TIME_KEY = /^(remain(_for_location)?|(washer_sub_)?completion_time|program_finish_time)$/;
 const LAUNDRY_CYCLE = /^(cycle_(washing|spinning|rinsing|soaking|filling)|running_(main|post)cycle|wrinkle_?(care|prevent))$/i;
 
 /** Its words: the entity's name and the end of its id, for matching. */
@@ -95,10 +99,12 @@ export function laundryDevices(states, registry, devices, roomOf = () => null, n
     if (!APPLIANCE.test(dname) && !cycleSensor && !sensors.some(x => /\b(washer|dryer)\b/.test(lwords(x.id, x.s)) && STATUS_WORDS.test(lwords(x.id, x.s)))) continue;
     // The status: a sensor named for it whose value means something; SmartThinQ's main sensor carries run_state.
     const statusOf = x => x.s.attributes?.run_state ?? x.s.state;
-    const status = sensors.filter(x => STATUS_WORDS.test(lwords(x.id, x.s)) && !NOT_STATUS.test(lwords(x.id, x.s)) && !x.reg.entity_category)
-      .sort((a, b) => rank(a) - rank(b))[0] || sensors.find(x => x.s.attributes?.run_state != null);
+    const status = sensors.find(x => STATUS_KEY.test(x.reg.translation_key || ''))
+      || sensors.filter(x => STATUS_WORDS.test(lwords(x.id, x.s)) && !NOT_STATUS.test(lwords(x.id, x.s)) && !x.reg.entity_category)
+        .sort((a, b) => rank(a) - rank(b))[0] || sensors.find(x => x.s.attributes?.run_state != null) || cycleSensor;
     if (!status) continue;
-    const time = sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
+    const isTime = x => x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state);
+    const time = sensors.find(x => TIME_KEY.test(x.reg.translation_key || '') && isTime(x)) || sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
     const power = list.find(x => x.id.startsWith('switch.') && /\bpower\b/.test(lwords(x.id, x.s)))?.id || list.find(x => x.id.startsWith('switch.') && !x.reg.entity_category)?.id || null;
     const raw = statusOf(status), phase = OFF.has(String(status.s.state)) && status.s.attributes?.run_state == null ? null : laundryPhase(raw);
     let endsAt = null;
@@ -109,7 +115,9 @@ export function laundryDevices(states, registry, devices, roomOf = () => null, n
       if (endsAt != null && endsAt < now - 6e4 && phase === 'running') endsAt = null;   // a time left that has already run out says nothing
     }
     const words = `${dname} ${lwords(status.id, status.s)}`;
-    const kind = /\bdryer\b/i.test(words) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
+    // A dryer by its words or its key, or (any language) a cycle that dries but never rinses or spins
+    const o = opts(status), dries = o.some(v => /^dry(ing)?$/i.test(v)) && !o.some(v => /^(rins(e|ing)|spin(ning)?)$/i.test(v));
+    const kind = (/\bdryer\b/i.test(words) || /^dryer_/.test(status.reg.translation_key || '') || dries) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
     // Its door, where the appliance reports one; and when its last cycle ended, from a finish-time sensor that's in the past
     const door = list.find(x => x.id.startsWith('binary_sensor.') && (x.s.attributes?.device_class === 'door' || /\bdoor\b|\blid\b/.test(lwords(x.id, x.s))));
     const endT = time?.s.attributes?.device_class === 'timestamp' ? Date.parse(time.s.state) : NaN;

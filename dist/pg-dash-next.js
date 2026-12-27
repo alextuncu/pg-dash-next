@@ -944,6 +944,8 @@ const STATUS_WORDS = /\b(current status|run state|job state|machine state|operat
 const NOT_STATUS = /\b(remote|door|lock|error|delay|total|cycles|energy|power|water|detergent|softener|tub|wifi|signal|course|program(me)? name|spin speed|temperature)\b/i;
 const TIME_WORDS = /\b(remain(ing)?|time left|completion|finish(es)?|end time|ends?)\b/i;
 const NOT_TIME = /\b(total|delay(ed)?|initial|cycles?)\b/i;
+const STATUS_KEY = /^(current_state(_for_location)?|run_state|(washer|dryer)(_sub)?_(machine|job)_state|operation_state)$/;
+const TIME_KEY = /^(remain(_for_location)?|(washer_sub_)?completion_time|program_finish_time)$/;
 const LAUNDRY_CYCLE = /^(cycle_(washing|spinning|rinsing|soaking|filling)|running_(main|post)cycle|wrinkle_?(care|prevent))$/i;
 const lwords = (id, s) => `${s?.attributes?.friendly_name || ''} ${id.split('.')[1].replace(/_/g, ' ')}`.toLowerCase();
 function laundryPhase(value) {
@@ -1007,10 +1009,12 @@ const opts = x => (Array.isArray(x.s.attributes?.options) ? x.s.attributes.optio
 const cycleSensor = sensors.find(x => opts(x).some(o => LAUNDRY_CYCLE.test(o)) || (opts(x).some(o => /^rins(e|ing)$/i.test(o)) && opts(x).some(o => /^spin(ning)?$/i.test(o))));
 if (!APPLIANCE.test(dname) && !cycleSensor && !sensors.some(x => /\b(washer|dryer)\b/.test(lwords(x.id, x.s)) && STATUS_WORDS.test(lwords(x.id, x.s)))) continue;
 const statusOf = x => x.s.attributes?.run_state ?? x.s.state;
-const status = sensors.filter(x => STATUS_WORDS.test(lwords(x.id, x.s)) && !NOT_STATUS.test(lwords(x.id, x.s)) && !x.reg.entity_category)
-.sort((a, b) => rank(a) - rank(b))[0] || sensors.find(x => x.s.attributes?.run_state != null);
+const status = sensors.find(x => STATUS_KEY.test(x.reg.translation_key || ''))
+|| sensors.filter(x => STATUS_WORDS.test(lwords(x.id, x.s)) && !NOT_STATUS.test(lwords(x.id, x.s)) && !x.reg.entity_category)
+.sort((a, b) => rank(a) - rank(b))[0] || sensors.find(x => x.s.attributes?.run_state != null) || cycleSensor;
 if (!status) continue;
-const time = sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
+const isTime = x => x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state);
+const time = sensors.find(x => TIME_KEY.test(x.reg.translation_key || '') && isTime(x)) || sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
 const power = list.find(x => x.id.startsWith('switch.') && /\bpower\b/.test(lwords(x.id, x.s)))?.id || list.find(x => x.id.startsWith('switch.') && !x.reg.entity_category)?.id || null;
 const raw = statusOf(status), phase = OFF.has(String(status.s.state)) && status.s.attributes?.run_state == null ? null : laundryPhase(raw);
 let endsAt = null;
@@ -1021,7 +1025,8 @@ if (endsAt == null && rt != null) { const ms = durationMs({state: rt}); if (ms !
 if (endsAt != null && endsAt < now - 6e4 && phase === 'running') endsAt = null;
 }
 const words = `${dname} ${lwords(status.id, status.s)}`;
-const kind = /\bdryer\b/i.test(words) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
+const o = opts(status), dries = o.some(v => /^dry(ing)?$/i.test(v)) && !o.some(v => /^(rins(e|ing)|spin(ning)?)$/i.test(v));
+const kind = (/\bdryer\b/i.test(words) || /^dryer_/.test(status.reg.translation_key || '') || dries) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
 const door = list.find(x => x.id.startsWith('binary_sensor.') && (x.s.attributes?.device_class === 'door' || /\bdoor\b|\blid\b/.test(lwords(x.id, x.s))));
 const endT = time?.s.attributes?.device_class === 'timestamp' ? Date.parse(time.s.state) : NaN;
 out.push({id: dev, name: d.name_by_user || d.name || (kind === 'dryer' ? 'Dryer' : 'Washer'), kind, room: roomOf(power || status.id), status: status.id, time: time?.id || null, power,
@@ -1846,6 +1851,7 @@ const cats = display.entity_categories || {};
 return display.entities.map(e => ({
 entity_id: e.ei, device_id: e.di || null, area_id: e.ai || null, name: e.en || '',
 has_entity_name: !!e.hn, platform: e.pl || null, entity_category: e.ec != null ? (cats[e.ec] || 'other') : null, hidden: !!e.hb, labels: e.lb || [],
+translation_key: e.tk || null,
 }));
 }
 // \u2500\u2500 src/core/churn.js
@@ -9796,10 +9802,12 @@ fansOn: shown.filter(e => e.kind === 'fan' && e.on).length, switchesOn: switches
 things: lights.length + shown.filter(e => e.kind === 'fan').length + switches.length,
 doorsOpen: doors.length, doorOut: doors.some(e => e.where === 'outside'), windowsOpen: opened.filter(e => e.where === 'window').length, garageOpen: garages.length,
 playing: roomPlayersOn(ctx.p, m, R.id).some(e => e.state === 'playing'),
+washing: roomLaundry(m, R).filter(a => a.phase === 'running'),
 tip: ctx.p.airTips ? airTip(m, R, ctx.units?.temp) : null,
 color: (p.roomsColor || []).includes(R.id)};
 }
 const several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const washingText = list => (list.length === 1 ? `${list[0].kind === 'dryer' ? 'Dryer' : 'Washer'} running` : `${list.length} running`);
 function roomLine(c, icons = false) {
 const open = [
 c.doorsOpen ? [c.doorOut ? 'bad' : 'warn', 'dooropen', c.doorsOpen, c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`] : null,
@@ -9809,7 +9817,7 @@ c.garageOpen ? ['bad', 'garage', c.garageOpen, c.garageOpen === 1 ? 'Garage open
 const first = [...open, ...(c.tip ? [{tone: 'tip', ic: c.tip.icon, text: c.tip.short}] : [])];
 const lights = c.on ? {ic: 'bulb', n: c.on, text: `${several(c.on, 'light')} on`} : null;
 const rest = [c.fansOn ? {ic: 'fan', n: c.fansOn, text: `${several(c.fansOn, 'fan')} on`} : null, c.switchesOn ? {ic: 'plug', n: c.switchesOn, text: `${several(c.switchesOn, 'switch', 'switches')} on`} : null,
-c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
+c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.washing?.length ? {ic: c.washing[0].kind, n: c.washing.length > 1 ? c.washing.length : 0, text: washingText(c.washing)} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
 let parts = [...first, ...[lights, ...rest].filter(Boolean)];
 if (icons) return parts;
 if (parts.length > 3) {
@@ -10319,6 +10327,7 @@ const locks = ids.filter(id => m.entities[id].kind === 'lock'), doors = ids.filt
 const switchesOn = switches.filter(id => m.entities[id].on).length, coversOpen = covers.filter(id => ['open', 'opening'].includes(m.entities[id].state)).length;
 const wash = R.space ? [] : roomLaundry(m, {...R, id: roomId}, ids), washSensors = new Set(wash.flatMap(a => a.sensors || []));
 const lines = arranged(ctx.p, sec, (R.readings || []).filter(id => m.readings[id] && !washSensors.has(id)));
+const washing = R.space ? [] : roomLaundry(m, {...R, id: roomId}).filter(a => a.phase === 'running');
 const real = lights.map(id => m.entities[id]).filter(e => !e.members);
 const lightsOn = real.filter(e => e.on).length, fansOn = fans.filter(id => m.entities[id].on).length;
 const players = R.space ? [] : roomPlayersOn(ctx.p, m, roomId), few = players.length > ROOM_PLAYERS + 1 && !showPlayers ? players.slice(0, ROOM_PLAYERS) : players;
@@ -10337,7 +10346,7 @@ return `<div class="rs-group" data-key="rs-${title}"><div class="sect-t">${title
 };
 const own = R.space ? R.items.length : R.lights.length + R.fans.length + (R.switches || []).length + (R.covers || []).filter(id => !m.entities[id].access).length;
 const nothing = !ids.length && !lines.length && !wash.length ? `<div class="empty">${own ? 'Everything here is hidden on this display.' : R.space ? 'Nothing added yet. Hold the card on Home and choose Add devices.' : 'No lights, fans, switches or shades in this room.'}</div>` : '';
-const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : ''].filter(Boolean).join(' \u00b7 ') || 'Everything is off';
+const status = [lightsOn ? `${lightsOn} light${lightsOn === 1 ? '' : 's'} on` : '', fansOn ? `${fansOn} fan${fansOn === 1 ? '' : 's'} on` : '', switchesOn ? `${switchesOn} switch${switchesOn === 1 ? '' : 'es'} on` : '', coversOpen ? `${coversOpen} open` : '', washing.length ? washingText(washing) : ''].filter(Boolean).join(' \u00b7 ') || 'Everything is off';
 const rd = (kind, v, text, cls) => `<button class="${cls}" data-act="sensor-history" data-room="${esc(roomId)}" data-kind="${kind}" aria-label="${kind === 'humidity' ? 'Humidity' : 'Temperature'} ${esc(v)}: show history">${esc(text)}</button>`;
 const tv = `${Math.round(R.temperature)}\u00b0`, hv = `${Math.round(R.humidity)}%`;
 const reads = R.temperature != null || R.humidity != null ? `<div class="rs-read">${R.temperature != null ? rd('temperature', tv, tv, 'rs-t num') : ''}${R.humidity != null ? rd('humidity', hv, `${hv} humidity`, 'rs-h') : ''}</div>` : '';
