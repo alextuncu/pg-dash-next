@@ -4,6 +4,7 @@
 
 - **Entity IDs in Home's Lights on and Locks & garage:** holding a light in the *Lights on* popup, or a lock or garage door in *Locks & garage*, now shows its entity ID at the bottom of the menu, like every other press-and-hold menu (with Settings → *Show entity IDs in menus* on). Tap it to copy.
 - **Photo room tiles without names:** on the Rooms page, with *Names on photos* off (or a room's own name hidden), what's on in the room (lights on, a fan, a door open) moved up to the top of the picture. It now stays at the bottom, where it sits with the name shown.
+- **Browse goes back to the player:** picking an app, a channel or a song in a player's **Browse** closed every popup, so from a room you landed back on the Rooms page. It now goes back one step, to the player it was opened from, and from there to the room, the same as the close button. Opened from the Media page or a press-and-hold menu, Browse just closes.
 - **PG Dash on GitHub, from About:** Settings → About now ends with a card that opens the PG Dash repository, and *Found a bug? Let us know*, which goes straight to a new issue on GitHub.
 
 ## 3.9.1 (2026-12-26)

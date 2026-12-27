@@ -3271,7 +3271,8 @@ class PgDash extends HTMLElement {
   _openBrowse(id) {
     const e = this._model.entities[id], sources = browseSources(e);
     if (!sources.length) return this._toast(`${e?.name || 'This player'} can’t browse media`, 'alert');
-    const back = this._sheet?.type === 'room' ? this._sheet : null;
+    // Back one step to whatever it opened over (a player, a room), never closing everything (punch list 137); a hold menu goes.
+    const back = this._sheet?.type === 'item' ? this._sheet.back || null : this._sheet || null;
     this._sheet = {type: 'browse', id, via: sources[0].id, stack: [], node: null, thumbs: {}, back};
     return this._browseFetch();
   }
