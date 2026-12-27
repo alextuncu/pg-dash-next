@@ -94,6 +94,10 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.9.1
+
+- 🧩 **Home Assistant cards in your order on Home**: **Move up**, **Move down**, or **Move Home Assistant cards** to drag them, from a card's menu.
+
 ## What's new in 3.9.0
 
 - 🧩 **One Tiles layout for every window size**: choose it in Settings → Home Page → Layouts, or keep one for each size.

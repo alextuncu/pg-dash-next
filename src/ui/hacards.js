@@ -3,6 +3,7 @@
 // Touches inside the host belong to the card; PG Dash's menu is on the name strip above it, held or through its ⋯ button.
 import {icon} from './icons.js';
 import {esc} from './html.js';
+import {itemBits, sectionAttr} from './arrange.js';
 import {haConfig, haCardName, haKey, haCardOf, HA_THEME_VARS, homeHaCards, pageHaCards, haPageKey, MAX_HA_CARDS, HA_PAGE_ICONS} from '../core/hacards.js';
 
 const haCloseX = `<span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span>`;
@@ -21,9 +22,10 @@ function haStrip(ctx, c, key, sec) {
 export function haCardsHome(ctx) {
   const list = homeHaCards(ctx.p);
   if (!list.length) return '';
-  return `<div class="a-hacards hacards" data-key="hacards">${list.map(c => {
-    const key = haKey(c.id);
-    return `<section class="card hacard" data-hold="${esc(key)}" data-sec="home-ha" data-key="hac-${esc(c.id)}">${haStrip(ctx, c, key, 'home-ha')}${haHost(key)}</section>`;
+  return `<div class="a-hacards hacards" data-key="hacards" ${sectionAttr('home-ha')}>${list.map(c => {
+    const key = haKey(c.id), b = itemBits(ctx, 'home-ha', key, {grip: true});   // moved by a grip on the strip, so a tall card still lets the page scroll (GitHub #52)
+    const strip = b.on ? `<div class="ha-h"><b>${esc(haCardName(c, haConfig(c.yaml).config))}</b>${b.grip}</div>` : haStrip(ctx, c, key, 'home-ha');
+    return `<section class="card hacard${b.cls}" ${b.attrs} data-key="hac-${esc(c.id)}">${strip}${haHost(key)}</section>`;
   }).join('')}</div>`;
 }
 
@@ -64,8 +66,12 @@ export function haMenuSheet(ctx, s) {
       ${row(`data-act="cpage-edit" data-id="${esc(c.page)}"`, 'settings', 'Page settings', 'Its name and icon')}
     </div>`;
   }
+  const home = homeHaCards(ctx.p), at = home.findIndex(x => x.id === c?.id);   // GitHub #52: in order among Home's cards too
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('layout')}</span><div><h2>${esc(name)}</h2><span>Home Assistant card on Home</span></div>${haCloseX}</div>
     <div class="actions-list">${haMenuRows(s.id, row)}
+      ${at > 0 ? row(`data-act="hacard-move" data-id="${esc(s.id)}" data-v="-1"`, 'up', 'Move up', 'Before the card above it') : ''}
+      ${at >= 0 && at < home.length - 1 ? row(`data-act="hacard-move" data-id="${esc(s.id)}" data-v="1"`, 'down', 'Move down', 'After the card below it') : ''}
+      ${home.length > 1 ? row('data-act="move" data-sec="home-ha"', 'grid', 'Move Home Assistant cards', 'Drag them into order, then tap Done') : ''}
       ${row('data-act="home-arrange"', 'grip', 'Move', 'Every Home Assistant card, as one card · on Home')}
       ${row('data-act="hide-item" data-sec="home-cards" data-id="card.hacards"', 'eyeoff', 'Hide from Home Screen', 'Every Home Assistant card · show them again from Add a card')}
       ${row('data-act="set-open" data-v="home"', 'settings', 'Home Page settings', '')}
@@ -164,6 +170,7 @@ export const HA_STYLES = `
 .tt.tt-ha{display:flex;flex-direction:column;padding:6px 8px 8px;text-align:left;cursor:default}
 .tt.tt-ha>.ha-host{flex:1 1 0;min-height:0}
 .wiggle .ha-host,.tt-addp .ha-host{pointer-events:none}
+.hacard.wiggle{animation-name:wig-s}
 .ha-name{width:100%;box-sizing:border-box}
 .ha-yaml{padding:12px 14px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:180px;width:100%;resize:vertical;white-space:pre;tab-size:2;box-sizing:border-box}
 .ha-err{display:flex;gap:8px;align-items:center;color:var(--bad);font-size:13px;margin:8px 0 0}

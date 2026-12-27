@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.9.1 (2026-12-26)
+
+Thank you to **@Gregdownes** for #52, with the smaller step that solved most of it.
+
+- **Home Assistant cards in your order on Home** ([#52](https://github.com/power-geek-tech/pg-dash-next/issues/52)): on Classic Home and on phones, the Home Assistant cards you add stayed in the order you added them. Each card's menu (hold its name, or its ⋯) now has **Move up** and **Move down**, as on a page of cards, and, with two or more, **Move Home Assistant cards**: drag them into order by the grip on each name, then tap **Done**. **Move** still places them all, as one card, in Arrange Home. Placing each card on its own, in different columns, is on the roadmap.
+
 ## 3.9.0 (2026-12-26)
 
 Thank you to **@cinedrone**, who reported issues #44 to #50 with screenshots, and tracked down the causes of #45 (the `effect` attribute) and #48 (plain http://). And thanks to a friend of the project with a Trane system, whose two thermostats both said *NativeZone*.

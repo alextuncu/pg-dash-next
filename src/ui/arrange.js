@@ -40,7 +40,7 @@ export function sectionLabel(m, section) {
   if (kind === 'camsc') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} shortcuts`;
   if (kind === 'climate') return `Climate · ${m.floors.find(f => f.id === arg)?.name || 'Other rooms'}`;
   return {players: 'Speakers & TVs', locks: 'Locks & garage', 'doors-out': 'Outside doors & windows', 'doors-in': 'Inside doors',
-    cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home speakers & TVs'}[kind] || section;
+    cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home speakers & TVs', 'home-ha': 'Home Assistant cards'}[kind] || section;
 }
 
 /** Security's lists can be hidden whole too (3.1.0), so the cameras can have the page: kept beside its summary in `hidden.security`. */
@@ -67,7 +67,7 @@ export function arrangeBar(ctx) {
   if (s === 'tiles') return `<div class="arrange-bar" role="toolbar" aria-label="Arranging Home"><span>${icon('grip')}<b>Home</b><small>Drag to move · tap − to remove</small></span>
     <button class="chip accent" data-act="arrange-done">Done</button></div>`;   // Tiles (3.0): a removed tile is gone, not hidden; Add a card brings it back
   const from = {'page:climate': 'thermostats', 'page:tasks': 'todos', 'page:sports': 'teams', 'page:security': 'security'}[s] || s;   // what a page's blocks are hidden from
-  const n = s === 'shortcuts' || s === 'home-media' ? 0 : hiddenIn(ctx.p, from).length, hides = !s.startsWith('page:') || from !== s;
+  const n = s === 'shortcuts' || s === 'home-media' || s === 'home-ha' ? 0 : hiddenIn(ctx.p, from).length, hides = s !== 'home-ha' && (!s.startsWith('page:') || from !== s);   // Home Assistant cards: moved only, deleted from their menu
   return `<div class="arrange-bar" role="toolbar" aria-label="Arranging ${esc(sectionLabel(ctx.m, s))}">
     <span>${icon('grip')}<b>${esc(sectionLabel(ctx.m, s))}</b><small>Drag to move${hides ? ` · tap − to ${s === 'shortcuts' || s === 'home-media' ? 'remove' : 'hide'}` : ''}</small></span>
     ${n ? `<button class="chip" data-act="show-hidden" data-sec="${esc(from)}">${icon('eyeoff')}Hidden (${n})</button>` : ''}

@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.9.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.9.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.9.0';
+const PG_DASH_VERSION = '3.9.1';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -7960,7 +7960,7 @@ if (kind === 'ptz' || kind === 'ptzp') return `${m.entities[`camera.${arg}`]?.na
 if (kind === 'camsc') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} shortcuts`;
 if (kind === 'climate') return `Climate \u00b7 ${m.floors.find(f => f.id === arg)?.name || 'Other rooms'}`;
 return {players: 'Speakers & TVs', locks: 'Locks & garage', 'doors-out': 'Outside doors & windows', 'doors-in': 'Inside doors',
-cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home speakers & TVs'}[kind] || section;
+cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home speakers & TVs', 'home-ha': 'Home Assistant cards'}[kind] || section;
 }
 const SEC_LIST_NAMES = {'card.locks': 'Locks & garage', 'card.doors_out': 'Outside doors & windows', 'card.doors_in': 'Inside doors', 'card.safety': 'Smoke, CO & leaks'};
 function itemName(m, id, states) {
@@ -7981,7 +7981,7 @@ if (!s || s === 'dock') return '';
 if (s === 'tiles') return `<div class="arrange-bar" role="toolbar" aria-label="Arranging Home"><span>${icon('grip')}<b>Home</b><small>Drag to move \u00b7 tap \u2212 to remove</small></span>
     <button class="chip accent" data-act="arrange-done">Done</button></div>`;
 const from = {'page:climate': 'thermostats', 'page:tasks': 'todos', 'page:sports': 'teams', 'page:security': 'security'}[s] || s;
-const n = s === 'shortcuts' || s === 'home-media' ? 0 : hiddenIn(ctx.p, from).length, hides = !s.startsWith('page:') || from !== s;
+const n = s === 'shortcuts' || s === 'home-media' || s === 'home-ha' ? 0 : hiddenIn(ctx.p, from).length, hides = s !== 'home-ha' && (!s.startsWith('page:') || from !== s);
 return `<div class="arrange-bar" role="toolbar" aria-label="Arranging ${esc(sectionLabel(ctx.m, s))}">
     <span>${icon('grip')}<b>${esc(sectionLabel(ctx.m, s))}</b><small>Drag to move${hides ? ` \u00b7 tap \u2212 to ${s === 'shortcuts' || s === 'home-media' ? 'remove' : 'hide'}` : ''}</small></span>
     ${n ? `<button class="chip" data-act="show-hidden" data-sec="${esc(from)}">${icon('eyeoff')}Hidden (${n})</button>` : ''}
@@ -9029,9 +9029,10 @@ return `<div class="ha-h"><b>${esc(name)}</b>${ctx.p.locked ? '' : `<button clas
 function haCardsHome(ctx) {
 const list = homeHaCards(ctx.p);
 if (!list.length) return '';
-return `<div class="a-hacards hacards" data-key="hacards">${list.map(c => {
-const key = haKey(c.id);
-return `<section class="card hacard" data-hold="${esc(key)}" data-sec="home-ha" data-key="hac-${esc(c.id)}">${haStrip(ctx, c, key, 'home-ha')}${haHost(key)}</section>`;
+return `<div class="a-hacards hacards" data-key="hacards" ${sectionAttr('home-ha')}>${list.map(c => {
+const key = haKey(c.id), b = itemBits(ctx, 'home-ha', key, {grip: true});
+const strip = b.on ? `<div class="ha-h"><b>${esc(haCardName(c, haConfig(c.yaml).config))}</b>${b.grip}</div>` : haStrip(ctx, c, key, 'home-ha');
+return `<section class="card hacard${b.cls}" ${b.attrs} data-key="hac-${esc(c.id)}">${strip}${haHost(key)}</section>`;
 }).join('')}</div>`;
 }
 function haTileView(ctx, key) {
@@ -9063,8 +9064,12 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--
       ${row(`data-act="cpage-edit" data-id="${esc(c.page)}"`, 'settings', 'Page settings', 'Its name and icon')}
     </div>`;
 }
+const home = homeHaCards(ctx.p), at = home.findIndex(x => x.id === c?.id);
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('layout')}</span><div><h2>${esc(name)}</h2><span>Home Assistant card on Home</span></div>${haCloseX}</div>
     <div class="actions-list">${haMenuRows(s.id, row)}
+      ${at > 0 ? row(`data-act="hacard-move" data-id="${esc(s.id)}" data-v="-1"`, 'up', 'Move up', 'Before the card above it') : ''}
+      ${at >= 0 && at < home.length - 1 ? row(`data-act="hacard-move" data-id="${esc(s.id)}" data-v="1"`, 'down', 'Move down', 'After the card below it') : ''}
+      ${home.length > 1 ? row('data-act="move" data-sec="home-ha"', 'grid', 'Move Home Assistant cards', 'Drag them into order, then tap Done') : ''}
       ${row('data-act="home-arrange"', 'grip', 'Move', 'Every Home Assistant card, as one card \u00b7 on Home')}
       ${row('data-act="hide-item" data-sec="home-cards" data-id="card.hacards"', 'eyeoff', 'Hide from Home Screen', 'Every Home Assistant card \u00b7 show them again from Add a card')}
       ${row('data-act="set-open" data-v="home"', 'settings', 'Home Page settings', '')}
@@ -9146,6 +9151,7 @@ const HA_STYLES = `
 .tt.tt-ha{display:flex;flex-direction:column;padding:6px 8px 8px;text-align:left;cursor:default}
 .tt.tt-ha>.ha-host{flex:1 1 0;min-height:0}
 .wiggle .ha-host,.tt-addp .ha-host{pointer-events:none}
+.hacard.wiggle{animation-name:wig-s}
 .ha-name{width:100%;box-sizing:border-box}
 .ha-yaml{padding:12px 14px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:180px;width:100%;resize:vertical;white-space:pre;tab-size:2;box-sizing:border-box}
 .ha-err{display:flex;gap:8px;align-items:center;color:var(--bad);font-size:13px;margin:8px 0 0}
@@ -22120,13 +22126,13 @@ return this._render();
 }
 case 'hacard-move': {
 const c = haCardOf(this._profile, id);
-if (!c?.page) return;
-const all = [...(this._profile.haCards || [])], mine = all.filter(x => x.page === c.page), at = mine.indexOf(c), to = at + Number(el.dataset.v);
+if (!c) return;
+const all = [...(this._profile.haCards || [])], same = x => (x.page || '') === (c.page || ''), mine = all.filter(same), at = mine.indexOf(c), to = at + Number(el.dataset.v);
 if (to < 0 || to >= mine.length) return;
 [mine[at], mine[to]] = [mine[to], mine[at]];
 let i = 0;
 this._sheet = null;
-return this._save({haCards: all.map(x => (x.page === c.page ? mine[i++] : x))});
+return this._save({haCards: all.map(x => (same(x) ? mine[i++] : x))});
 }
 case 'cpage-new':
 if ((this._profile.haPages || []).length >= MAX_HA_PAGES) return this._toast(`A display can have ${MAX_HA_PAGES} pages of cards \u00b7 delete one first`, 'layout', null, 4000);
@@ -23242,6 +23248,10 @@ return this._store.setCamShortcuts(cam, [...ids, ...all.filter(id => !ids.includ
 if (section === 'ann-groups') {
 const sets = this._store.household().announceSets || [], by = new Map(sets.map(g => [g.id, g]));
 return this._store.setAnnounceSets([...ids.map(x => by.get(x)).filter(Boolean), ...sets.filter(g => !ids.includes(g.id))]).then(() => this._render());
+}
+if (section === 'home-ha') {
+const all = this._profile.haCards || [], by = new Map(all.map(c => [haKey(c.id), c])), home = ids.map(k => by.get(k)).filter(c => c && !c.page);
+return this._save({haCards: [...home, ...all.filter(c => !home.includes(c))]});
 }
 if (section === 'climate-sc') return this._save({climateShortcuts: [...ids, ...this._profile.climateShortcuts.filter(id => !ids.includes(id))]});
 if (section === 'home-media') return this._save(homePlayersPatch(this._profile, ids));
