@@ -305,7 +305,7 @@ New versions appear in Home Assistant under **Settings → Updates**, and your s
 
 ## Roadmap
 
-More is planned for **January 2027**, including shared family lists and a redesigned Calendar. See the [roadmap](ROADMAP.md).
+See the [roadmap](ROADMAP.md) for what's planned next.
 
 ## Contributing
 
