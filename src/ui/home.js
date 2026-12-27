@@ -610,7 +610,7 @@ export function shadesCard(ctx) {
 /**
  * Speakers & TVs on Home (2.42.0): this display's players as a card of their own, which moves, folds and hides like the
  * others. The same rows as in the room card, so their order and choices carry over. With two or more playing, Pause all.
- * A phone (3.9.2) has no + in the title: holding the card offers Add a media player instead.
+ * A phone (3.10.0) has no + in the title: holding the card offers Add a media player instead.
  */
 export function mediaCard(ctx) {
   const {m, p} = ctx, {ids} = homePlayers(ctx), es = ids.map(id => m.entities[id]).filter(Boolean), open = p.mediaOpen !== false;

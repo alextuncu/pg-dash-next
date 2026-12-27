@@ -541,7 +541,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .mode:active .iconbtn{transform:scale(.9)}
 .groups .pc{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bigplayer{overflow:clip} /* its blurred artwork is larger than the card: hidden would still let focus scroll it */
-/* Now playing, centered (3.9.2, item 138): the Media page's large player and the player popup put the artwork on top, then the
+/* Now playing, centered (3.10.0, item 138): the Media page's large player and the player popup put the artwork on top, then the
    title, the buttons, position, transport and volume, all centered. Mini (and tiny) keep the artwork beside the title, so the
    transport stays on a 480px screen. */
 .pg:not([data-layout=mini]) .bp-top{flex-direction:column;align-items:center;text-align:center;gap:18px}
