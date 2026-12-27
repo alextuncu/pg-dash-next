@@ -1,11 +1,13 @@
 # Changelog
 
-## 3.11.0 (unreleased)
+## 3.11.0 (2026-12-27)
 
-Not published yet. Settings → About gets a tidy-up, the page buttons get their proper name, and the Dock's swipe gets some finesse.
+Settings gets more room, the page buttons get their proper name, and the Dock's swipe gets some finesse.
 
 **Changed**
 
+- **Shorter explanations in Settings**: the notes under each setting are quick shorthand now instead of full sentences, with the point and every safety warning kept. Interface lock still says it isn't security, and Protect This House still says it always asks first.
+- **Settings uses the space it has**: on a big screen the open section's cards sit in two columns instead of one narrow one. Screens under about 820 px tall (Mini included) get a smaller heading, tighter rows and cards. On a phone, a switch or a small button sits beside its setting's name instead of under it. Home Page's style, room photos and layout share one card.
 - **The Dock**: the row of page buttons is called the Dock everywhere now. Settings → Layout & Pages has **Dock position, upright**, **Dock position, landscape** and **Scrolling dock**.
 - **The Dock's swipe on a phone**: it used to stop dead when you let go. Now it glides on a little and eases onto a button. A hard swipe carries it at most about three buttons, never to the far end.
 - **Settings → About → Software update**: *Open in Home Assistant* is now **Review Changes** (it does the same thing), the switch is **Update notice on Home Page**, and *Look again* is gone, since it did what **Check now** does.

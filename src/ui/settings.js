@@ -120,7 +120,7 @@ function energyRow({p, states, energy, layout}, list = false) {
   if (!sensors.length && !auto) return '';
   const on = !!p.energy, name = id => `${states[id].attributes.friendly_name || id}${states[id].state === 'unavailable' ? ' (offline)' : ''}`;
   const where = !homeKind(layout?.name) ? ` · the ${LAYOUT_NAMES[layout?.name] || 'current'} layout has no room for it on Home; other layouts show it` : '';
-  const note = !on ? 'Off · Home shows no Energy card' : p.energy !== 'auto' ? `Home shows this sensor’s power now and over the last ${ENERGY_HOURS} hours${where}` : auto ? `The power sensors in Home Assistant’s Energy dashboard, now and over the last ${ENERGY_HOURS} hours${where}` : 'Choose a sensor: Home Assistant’s Energy dashboard has no power sensors yet';
+  const note = !on ? 'Off · Home shows no Energy card' : p.energy !== 'auto' ? `Home shows this sensor’s power now and over the last ${ENERGY_HOURS} hours${where}` : auto ? `From HA’s Energy dashboard · now and last ${ENERGY_HOURS} h${where}` : 'Choose a sensor: Home Assistant’s Energy dashboard has no power sensors yet';
   const head = list ? showRow(`data-act="set" data-k="energy" data-v="${on ? '' : 'auto'}" data-key="hcs-energy"`, on, 'Energy', {ic: 'bolt'}) : homeSwitch('energy', on, on ? '' : 'auto', 'Energy', on ? 'Home shows the power the house is using' : note);
   return `${head}${list && on ? '<div class="hc-opts">' : ''}
     ${on ? `<div class="set-row sub-row"><div><b>Power sensor</b><span>${esc(note)}</span></div>
@@ -149,7 +149,7 @@ function timerSourceRow(ctx) {
     : p.timer === 'kiosk' ? (ks ? 'This display’s own timers, which ring here' : 'This display’s own timers · not available now, so a timer helper is used')
     : 'Starts this timer helper, or another free one while it’s running';
   const on = p.timersOn !== false;
-  return `${homeSwitch('timersOn', on, !on, 'Timer', on ? 'A Timer button on Home and on the screen saver, and the countdowns of running timers' : 'Off · no Timer button, and timers don’t show on this display')}
+  return `${homeSwitch('timersOn', on, !on, 'Timer', on ? 'Timer button and countdowns, on Home and the screen saver' : 'Off · no Timer button, and timers don’t show on this display')}
     ${on ? `<div class="set-row sub-row"><div><b>Starts on</b><span>${note}</span></div>
     <select class="field" data-set="timer" aria-label="Where timers start"><option value="">Automatic</option>${ks || p.timer === 'kiosk' ? opt('kiosk', 'This display (its kiosk app)') : ''}${helpers.map(id => opt(id, states[id].attributes?.friendly_name || id)).join('')}${gone}</select></div>` : ''}`;
 }
@@ -168,7 +168,7 @@ function deviceWords(p) {
  */
 function deviceRow(p, d) {
   const done = hasDevice(p), pc = p.os === 'computer', words = deviceWords(p).filter((w, i) => w && !(pc && i === 1));
-  const sizes = done && p.deviceSize ? `<div class="set-row"><div><b>${pc ? 'Screen resolution' : p.os === 'ios' ? 'iPad model' : 'Tablet size'}</b><span>${pc ? 'Sets the text size and spacing to suit the screen' : 'Sets the default spacing · the layout follows the real screen'}</span></div>
+  const sizes = done && p.deviceSize ? `<div class="set-row"><div><b>${pc ? 'Screen resolution' : p.os === 'ios' ? 'iPad model' : 'Tablet size'}</b><span>${pc ? 'Sets the text size and spacing to suit the screen' : 'Default spacing · layout follows the real screen'}</span></div>
           <select class="field" data-set="deviceSize">${sizesFor(p.os).map(z => `<option value="${z.id}" ${z.id === p.deviceSize ? 'selected' : ''}>${esc(sizeWords(z))}${d?.os === p.os && d.deviceSize === z.id ? ' · Detected' : ''}</option>`).join('')}</select></div>` : '';
   return `<div class="set-row inline"><div><b>System and type</b><span>${done ? esc(words.join(' · ')) : 'Not set up yet'}</span></div>
           <button class="chip" data-act="device-edit">${done ? 'Change' : 'Set up'}</button></div>${sizes}`;
@@ -192,7 +192,7 @@ export function updateCard({p, version, updStatus: u, updCheck: c, admin}) {
   const ago = c?.at ? Math.floor((Date.now() - c.at) / 60000) : null, checked = ago == null ? '' : ` · checked ${ago < 1 ? 'just now' : ago < 60 ? `${ago} min ago` : ago < 1440 ? `${Math.floor(ago / 60)} h ago` : 'over a day ago'}`;
   const ha = u ? `<button class="chip" data-act="more" data-id="${esc(u.id)}">${icon('info')}Review Changes</button>` : '';
   let row;
-  if (!u) row = `<div class="set-row inline"><div><b>PG Dash (Next) ${esc(version)}</b><span>Home Assistant has no update for PG Dash to check, so it wasn’t installed from the Marketplace. Install it there to get updates here</span></div></div>`;
+  if (!u) row = `<div class="set-row inline"><div><b>PG Dash (Next) ${esc(version)}</b><span>Not installed from the Marketplace · install it there for updates</span></div></div>`;
   else if (!admin) row = `<div class="set-row inline"><div><b>${u.ready ? `PG Dash ${esc(u.version)} is ready` : `PG Dash (Next) ${esc(u.installed || version)}`}</b><span>An administrator checks for and installs updates</span></div></div>`;
   else {
     const [b, note] = u.installing ? [`Installing PG Dash ${esc(u.version)}…${u.percent != null ? ` ${u.percent}%` : ''}`, 'Every display reloads onto it at a quiet moment']
@@ -206,7 +206,7 @@ export function updateCard({p, version, updStatus: u, updCheck: c, admin}) {
   return `<section class="card" data-key="update-card">
         <div class="card-h"><h3>Software update</h3></div>
         ${fresh}${stale && !u.ready ? '' : row}
-        ${setToggle('updateNotice', p.updateNotice, 'Update notice on Home Page', 'For administrators: “PG Dash is ready” on Home when the Marketplace has a newer version, with Update now. Later hides it until the next one')}
+        ${setToggle('updateNotice', p.updateNotice, 'Update notice on Home Page', 'Admins: “PG Dash is ready” on Home · Later hides it until the next')}
       </section>`;
 }
 
@@ -233,7 +233,7 @@ function aboutCard(ctx) {
  */
 export function haCard({haInfo, admin}) {
   const rows = haInfo?.length ? haInfo : [['Core', 'Unknown']], kv = `<div class="kv">${rows.map(([k, v]) => `<span>${k}</span><b>${esc(v)}</b>`).join('')}</div>`;
-  const open = admin ? `<div class="set-row inline"><div><b>Home Assistant Settings</b><span>Opens Home Assistant’s own Settings here, for displays in kiosk mode. Close it to come back</span></div><button class="chip" data-act="ha-page" data-path="/config">${icon('settings')}Open</button></div>`
+  const open = admin ? `<div class="set-row inline"><div><b>Home Assistant Settings</b><span>HA’s Settings here, for kiosk displays</span></div><button class="chip" data-act="ha-page" data-path="/config">${icon('settings')}Open</button></div>`
     : '<p class="set-note">An administrator sees the Supervisor, operating system and address here, and can open Home Assistant’s Settings.</p>';
   return `<section class="card about" data-key="ha-card">
         <div class="card-h"><h3>Home Assistant</h3></div>
@@ -312,19 +312,19 @@ function formatsCard({p, units, autoUse24, zones}) {
   const ha = units?.ha, haTime = autoUse24 == null ? '' : autoUse24 ? ' (24-hour)' : ' (12-hour)';
   // 3.5.0, GitHub #38: Automatic follows the Time zone choice in the Home Assistant user's profile
   const z = zones || {}, here = z.device ? ` (${z.device})` : '', house = z.ha ? ` (${z.ha})` : '';
-  const zoneLine = z.same ? `This device and Home Assistant are in the same time zone${here}`
+  const zoneLine = z.same ? `Same as Home Assistant${here}`
     : p.timeZone === 'ha' ? `Home Assistant’s${house} on this display`
     : p.timeZone === 'device' ? `This device’s${here} on this display`
     : `Follows your Home Assistant profile: ${z.server ? `Home Assistant’s${house}` : `this device’s${here}`}`;
   return setCard('Regional formats', `<div class="set-row"><div><b>Temperature</b><span>${p.unitTemp === 'auto' ? `Follows Home Assistant${ha ? ` (°${ha})` : ''}` : ha && p.unitTemp !== ha ? `Converted on this display · Home Assistant keeps °${ha}` : 'On this display only'}</span></div>${seg('unitTemp', p.unitTemp, [['auto', 'Home Assistant'], ['F', '°F'], ['C', '°C']])}</div>
         <div class="set-row"><div><b>Time</b><span>${p.timeFormat === 'auto' ? `Follows Home Assistant${haTime}` : 'On this display only'}</span></div>${seg('timeFormat', p.timeFormat, [['auto', 'Home Assistant'], ['12', '12-hour'], ['24', '24-hour']])}</div>
         <div class="set-row"><div><b>Time zone</b><span>${zoneLine}</span></div>${seg('timeZone', p.timeZone, [['auto', 'Automatic'], ['device', 'This device'], ['ha', 'Home Assistant']])}</div>
-        <div class="set-row"><div><b>Measurements</b><span>Wind, pressure, visibility and rain in the weather${p.unitMeasure === 'auto' ? ' · follow Home Assistant' : ''}</span></div>${seg('unitMeasure', p.unitMeasure, [['auto', 'Home Assistant'], ['imperial', 'Imperial'], ['metric', 'Metric']])}</div>`, {key: 'formats-card'});
+        <div class="set-row"><div><b>Measurements</b><span>Wind, pressure, visibility, rain${p.unitMeasure === 'auto' ? ' · follow Home Assistant' : ''}</span></div>${seg('unitMeasure', p.unitMeasure, [['auto', 'Home Assistant'], ['imperial', 'Imperial'], ['metric', 'Metric']])}</div>`, {key: 'formats-card'});
 }
 
-const LOCK_NOTE = 'Lights, locks and everything else still work. Moving, renaming, hiding and adding things isn’t offered, so nobody changes the dashboard by accident. It isn’t security: anyone can turn it off here, and it doesn’t limit who can control what.';
+const LOCK_NOTE = 'Stops moving, renaming, hiding and adding · everything still works · isn’t security: anyone can turn it off';
 const lockCard = p => setCard('Lock & IDs', `${setToggle('locked', p.locked, 'Interface lock', LOCK_NOTE)}
-        ${setToggle('showIds', p.showIds, 'Show entity IDs in menus', 'The Home Assistant ID at the bottom of the press-and-hold menu, such as light.kitchen_island, and beside each device in lists, to tell devices apart when troubleshooting. Tap the one in a menu to copy it')}
+        ${setToggle('showIds', p.showIds, 'Show entity IDs in menus', 'In hold menus and lists, e.g. light.kitchen_island · tap to copy')}
 `, {key: 'lock-card'});
 const tutorialCard = () => setCard('Help', `<div class="set-row inline"><div><b>Dashboard Tutorial</b></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>`, {key: 'help-card'});
 
@@ -338,8 +338,8 @@ function spaceRows(p) {
 function devicePage(ctx) {
   const {m, p, layout, detected} = ctx;
   const floors = [...m.floors.map(f => [f.name, f.rooms]), ...(m.unassignedRooms.length ? [['Other', m.unassignedRooms]] : [])].filter(([, rs]) => rs.length);
-  return setCard('', `<div class="set-row"><div><b>Name</b><span>${ctx.sync?.others?.length ? 'This device’s own name, so your synced devices can be told apart' : 'Tells your displays apart, such as when you export settings'}</span></div><input class="field" data-set="name" aria-label="Name" value="${esc(p.name)}" maxlength="60"></div>
-        <div class="set-row"><div><b>Home room</b><span>${layout.name === 'phone' || p.layout === 'phone' ? (m.rooms[p.room] ? 'Optional on a phone · Home shows no room’s devices; it picks the alarm clock and inside temperature' : 'Optional on a phone · Custom shows a card on Home with devices from any room, once it has a name or a device') : m.rooms[p.room] ? 'The Home page shows this room\'s devices' : 'Custom · pick devices from any room'}</span></div>
+  return setCard('', `<div class="set-row"><div><b>Name</b><span>${ctx.sync?.others?.length ? 'This device’s own name, so your synced devices can be told apart' : 'Tells displays apart · e.g. in exports'}</span></div><input class="field" data-set="name" aria-label="Name" value="${esc(p.name)}" maxlength="60"></div>
+        <div class="set-row"><div><b>Home room</b><span>${layout.name === 'phone' || p.layout === 'phone' ? (m.rooms[p.room] ? 'Optional on a phone · Home shows no room’s devices; it picks the alarm clock and inside temperature' : 'Optional on a phone · Custom shows a card on Home with devices from any room, once it has a name or a device') : m.rooms[p.room] ? 'Its devices are on Home' : 'Custom · pick devices from any room'}</span></div>
           <select class="field" data-set="room" aria-label="Home room"><option value="" ${m.rooms[p.room] ? '' : 'selected'}>Custom (no single room)</option>${floors.map(([n, rs]) => `<optgroup label="${esc(n)}">${rs.map(id => `<option value="${esc(id)}" ${id === p.room ? 'selected' : ''}>${esc(m.rooms[id].name)}</option>`).join('')}</optgroup>`).join('')}</select></div>
         ${m.rooms[p.room] ? '' : spaceRows(p)}
         ${personRow(m, p)}`)
@@ -352,7 +352,7 @@ function devicePage(ctx) {
 function syncRow(sync) {
   if (!sync) return '';
   if (!sync.others.length) {
-    return `<div class="set-row inline"><div><b>Synced</b><span>${sync.can ? 'Not synced · use another display’s dashboard on this device; that display isn’t changed' : 'Not synced · once another display is set up, this one can share its settings'}</span></div>
+    return `<div class="set-row inline"><div><b>Synced</b><span>${sync.can ? 'Not synced · use another display’s dashboard on this device; that display isn’t changed' : 'Not synced · can share settings once another display is set up'}</span></div>
           ${sync.can ? '<button class="chip" data-act="sync-start">Sync with another</button>' : ''}</div>`;
   }
   const n = sync.others.length, list = sync.others.join(', ');
@@ -366,18 +366,18 @@ function haPagesCard(p) {
   const pages = p.haPages || [], n = id => pageHaCards(p, id).length;
   const row = pg => `<div class="set-row inline" data-key="hpr-${esc(pg.id)}"><div><b class="hp-rb">${icon(pg.icon)}${esc(pg.name)}</b><span>${n(pg.id) === 1 ? '1 card' : `${n(pg.id)} cards`}${pg.off ? ' · off in Pages' : ''}</span></div>
           <span class="hp-acts"><button class="chip" data-act="nav" data-v="${haPageKey(pg.id)}"${pg.off ? ' disabled' : ''}>Open</button><button class="chip" data-act="cpage-edit" data-id="${esc(pg.id)}">${icon('settings')}Settings</button></span></div>`;
-  return setCard('Pages of Home Assistant cards', `<p class="set-note">A page of your own for any Lovelace card: from Home Assistant, from an integration or from the Marketplace, in YAML or copied from a dashboard. It sits in the dock with the other pages, on this display. See Good to know below first.</p>
+  return setCard('Pages of Home Assistant cards', `<p class="set-note">Your own page for any Lovelace card (YAML or copied from a dashboard) · in the dock, this display only · read Good to know first</p>
         ${pages.map(row).join('')}`,
     {sub: pages.length ? `${pages.length} of ${MAX_HA_PAGES}` : 'None yet', key: 'hapages-card', end: pages.length < MAX_HA_PAGES ? `<button class="chip" data-act="cpage-new">${icon('plus')}Add a page</button>` : ''});
 }
 const haPagesAbout = () => setCard('Good to know', infoList([...HA_PAGE_NOTES, ['Something PG Dash should do itself?', haPageAsk.replace(/^Is it for something PG Dash doesn’t support yet\? /, '')]]), {key: 'hapages-about'});
 
 function pagesCard(p, layout) {
-  const name = k => pageName(k, p), phone = layout?.name === 'phone', dock = dockOf(p, layout?.name, layout?.width > layout?.height), flat = dock === 'top' || dock === 'bottom';
+  const name = k => pageName(k, p), phone = layout?.name === 'phone';
   const row = ([k, n, ic]) => `<div class="pg-row by-grip${k === 'home' || hasService(p, k) ? '' : ' off'}" data-move="page.${k}" data-key="pg-${k}"><button class="grip" data-page="${k}" aria-label="Move ${name(k)}: drag, or press the up and down arrow keys">${icon('grip')}</button>${k === 'home'
     ? `<div class="page-row"><span class="ic">${icon(ic)}</span><b>${n}</b><small>Always shown</small></div>` : pageRow(p, k, n)}</div>`;
-  const where = `the ${phone ? 'bar' : 'dock'} ${flat ? 'at the' : 'on the'} ${dock}${phone ? (p.navScroll ? '. When they don’t all fit, slide the bar to see the rest' : '. When there are more than five, the first four stay in the bar and the rest are under More') : `, from ${flat ? 'left to right' : 'top to bottom'}`}`;
-  return setCard('Pages', `<p class="set-note">Drag ${icon('grip')} to put the pages in the order you want. That’s their order in ${where}. A switch turns a page on or off, and one that’s off keeps its place.</p>
+  const more = phone && !p.navScroll ? ' · over five, the rest go under More' : '';
+  return setCard('Pages', `<p class="set-note">Drag ${icon('grip')} to reorder · switch to turn a page on or off · off pages keep their place${more}</p>
         <div class="page-list pg-order" data-section="pages">${orderedPages(p).map(row).join('')}</div>
         <div class="pg-row"><span class="grip"></span><div class="page-row"><span class="ic">${icon('settings')}</span><b>Settings</b><small>Always last</small></div></div>`,
     {sub: `${enabledPages(p).length} of ${orderedPages(p).length} on this display`, key: 'pages-card', end: p.pageOrder.length ? '<button class="chip ghost" data-act="pages-reset">Reset order</button>' : ''});
@@ -388,7 +388,7 @@ function roomChoice({m, p}) {
   const rooms = Object.keys(m.rooms), on = rooms.filter(id => roomOn(p, m, id)).length;
   const roomRow = id => (id === p.room && roomOn(p, m, id) ? `<div class="page-row" data-key="show-room-${esc(id)}-home"><b>${esc(m.rooms[id].name)}</b><small>Home room</small></div>`
     : showRow(`data-act="show-tap" data-k="room" data-id="${esc(id)}" data-key="show-room-${esc(id)}"`, roomOn(p, m, id), m.rooms[id].name));
-  return (rooms.length ? setCard('Rooms on this display', `<p class="set-note">Shown on Rooms, Climate and Media. ${p.rooms === 'all' ? 'Rooms you add to Home Assistant later show up too.' : 'Rooms you add to Home Assistant later stay off.'}</p>
+  return (rooms.length ? setCard('Rooms on this display', `<p class="set-note">Shown on Rooms, Climate and Media · ${p.rooms === 'all' ? 'new rooms appear by themselves' : 'new rooms stay off'}</p>
         ${floorRooms(m).map(([fid, name, rs]) => `<div data-key="sf-${esc(fid)}"><div class="sect-t">${esc(name)}</div><div class="page-list cols">${rs.map(roomRow).join('')}</div></div>`).join('')}`,
       {sub: `${on} of ${rooms.length} on this display`, key: 'rooms-card', end: `<button class="chip" data-act="show-tap" data-k="rooms">${on === rooms.length ? 'Hide all' : 'Show all'}</button>`}) : '')
     + quickCard(m, p);
@@ -397,20 +397,20 @@ function roomChoice({m, p}) {
 function navigationPage({m, p, layout, states = {}, tabs = enabledPages(p)}) {
   const [up, side] = dockPair(p, layout.name), start = startPage(p), now = layout.width > layout.height ? side : up;
   const sides = DOCKS.map(d => [d, d[0].toUpperCase() + d.slice(1)]);
-  const dockRow = (k, title, when) => `<div class="set-row"><div><b>${title}</b><span>Where the page buttons sit while this ${layout.name === 'phone' ? 'phone' : 'display'} is ${when}${k === now ? ' · now' : ''}${k === 'dockPhoneWide' && !p.dockPhoneWide ? ' · the same as upright until you pick one' : ''}</span></div>
+  const dockRow = (k, title, when) => `<div class="set-row"><div><b>${title}</b><span>While ${when}${k === now ? ' · now' : ''}${k === 'dockPhoneWide' && !p.dockPhoneWide ? ' · as upright until you pick one' : ''}</span></div>
           ${seg(k, k === 'dockPhoneWide' ? dockOf(p, 'phone', true) : p[k], sides)}</div>`;
-  return setCard('Layout', `<div class="set-row layout-row"><div><b>Layout</b><span>${p.layout === 'phone' ? 'Phone · one column, five page buttons and back-button support · on this device only' : 'Auto adapts to size and rotation · Phone suits the Home Assistant app'}</span></div>${seg('layout', p.layout, LAYOUT_CHOICES)}</div>
+  return setCard('Layout', `<div class="set-row layout-row"><div><b>Layout</b><span>${p.layout === 'phone' ? 'Phone · one column, five page buttons and back-button support · on this device only' : 'Auto fits size and rotation · Phone for the HA app'}</span></div>${seg('layout', p.layout, LAYOUT_CHOICES)}</div>
         ${dockRow(up, 'Dock position, upright', 'upright')}
-        ${dockRow(side, 'Dock position, landscape', 'turned sideways')}
+        ${dockRow(side, 'Dock position, landscape', 'sideways')}
         ${pgSettingsRow({m, p}, tabs)}
-        ${layout.name === 'phone' ? '' : setToggle('hideSidebar', p.hideSidebar, 'Hide Home Assistant’s sidebar', p.hideSidebar ? 'PG Dash takes the full width · Home Assistant’s ☰ button at the top still opens the sidebar' : 'Home Assistant’s menu down the side stays as it is · on, PG Dash takes the full width')}
-        ${setToggle('navScroll', p.navScroll, 'Scrolling dock', p.navScroll ? 'On a phone, slide the page buttons sideways when they don’t all fit · a thin bar under them shows there’s more' : 'On a phone, the first four page buttons stay put and the rest are under More')}`,
+        ${layout.name === 'phone' ? '' : setToggle('hideSidebar', p.hideSidebar, 'Hide Home Assistant’s sidebar', p.hideSidebar ? 'PG Dash takes the full width · Home Assistant’s ☰ button at the top still opens the sidebar' : 'Off · on, PG Dash takes the full width')}
+        ${setToggle('navScroll', p.navScroll, 'Scrolling dock', p.navScroll ? 'Phones: slide the dock when it doesn’t all fit' : 'On a phone, the first four page buttons stay put and the rest are under More')}`,
   {sub: `now ${layout.width}×${layout.height}, ${layout.name}${layout.zoom === 1 ? '' : ` · enlarged to ${Math.round(layout.zoom * 100)}%`}`})
     + pagesCard(p, layout)
     + haPagesCard(p)
     + setCard('Default page', `<div class="set-row"><div><b>Opens on</b><span>${start === p.defaultPage || !p.defaultPage ? 'Opens when the dashboard starts' : `${pageName(p.defaultPage, p)} is off on this display, so ${pageName(start, p)} opens until it’s back on`}</span></div>
           <select class="field" data-set="defaultPage" aria-label="Default page">${enabledPages(p).map(([k, n]) => `<option value="${k}" ${k === start ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-        <div class="set-row"><div><b>Return to the default page</b><span>${p.idleHome ? `After ${idleLabel(p.idleHome)} without a tap, other pages go back to ${pageName(start, p)}` : 'Stays on the last page'} · the screen saver is set separately</span></div>
+        <div class="set-row"><div><b>Return to the default page</b><span>${p.idleHome ? `After ${idleLabel(p.idleHome)} without a tap, other pages go back to ${pageName(start, p)}` : 'Stays on the last page'} · screen saver is separate</span></div>
           ${seg('idleHome', p.idleHome, IDLE_CHOICES.map(v => [v, idleLabel(v)]))}</div>
         ${pageHelperRow(p, states)}`)
     + haPagesAbout();
@@ -422,7 +422,7 @@ function pageHelperRow(p, states) {
   const helpers = Object.keys(states).filter(id => /^input_(select|text)\./.test(id)).sort((a, b) => name(a).localeCompare(name(b)));
   if (!helpers.length && !p.pageHelper) return '';
   const h = p.pageHelper, gone = h && !states[h] ? `<option value="${esc(h)}" selected>${esc(h)} (missing)</option>` : '';
-  const note = h ? `When ${esc(name(h))} changes to a page’s name, such as security or Climate, this display opens it, or to a camera’s ID, such as camera.garage, its live view · set it to anything else in between, so the same one can be asked for again` : 'An input_select or input_text that automations set to a page’s name, such as security, to open that page here, or to a camera’s ID for its live view · or add ?page=security or ?camera=camera.garage to the dashboard’s address';
+  const note = h ? `When ${esc(name(h))} changes to a page’s name, such as security or Climate, this display opens it, or to a camera’s ID, such as camera.garage, its live view · set it to anything else in between, so the same one can be asked for again` : 'An input_select or input_text set to a page (security) or camera ID opens it here · or ?page=security / ?camera=camera.garage in the address';
   return `<div class="set-row"><div><b>Follow a helper</b><span>${note}</span></div>
           <select class="field" data-set="pageHelper" aria-label="Follow a helper"><option value="">None</option>${gone}${helpers.map(id => `<option value="${esc(id)}" ${id === h ? 'selected' : ''}>${esc(name(id))}</option>`).join('')}</select></div>`;
 }
@@ -486,12 +486,12 @@ function birthdayCard({m, p, states = {}, bday = [], now = new Date()}) {
   }).join('');
   const cals = Object.keys(states).filter(id => id.startsWith('calendar.')).sort();
   const sub = bday.length ? `${namesText(bday)} now` : b.list.length ? `${b.list.length} ${b.list.length === 1 ? 'person' : 'people'}` : '';
-  return setCard('Birthdays', `<div class="set-row inline"><div><b>Birthday decorations</b><span>${b.on ? 'Pennants, balloons and confetti over any theme while someone below has a birthday, with their photo and name on Home and on the screen saver' : 'Off · nothing changes on birthdays'}</span></div>
+  return setCard('Birthdays', `<div class="set-row inline"><div><b>Birthday decorations</b><span>${b.on ? 'On birthdays: pennants, balloons, their photo and name on Home and the screen saver' : 'Off · nothing changes on birthdays'}</span></div>
         <button class="set-switch" data-act="bday-set" data-v="${!b.on}" role="switch" aria-checked="${b.on}" aria-label="Birthday decorations"><span class="switch ${b.on ? 'on' : ''}"><i></i></span></button></div>
       ${rows}
-      <div class="set-row"><div><b>${b.list.length ? 'Someone else' : 'People'}</b><span>A person in Home Assistant uses their name and picture · anyone else, a pet too, gets a typed name and a photo if you like · for this display only</span></div>
+      <div class="set-row"><div><b>${b.list.length ? 'Someone else' : 'People'}</b><span>HA people use their name and picture · add anyone else, pets too · this display only</span></div>
         <div class="sched-tools txt">${b.list.length < MAX_BIRTHDAYS ? '<button class="chip" data-act="bday-add">Add someone</button>' : ''}<button class="chip" data-act="bday-preview">Show it now</button></div></div>
-      ${cals.length || b.calendar ? `<div class="set-row"><div><b>Birthdays calendar</b><span>An all-day event such as “Mia’s birthday” is celebrated that day, by the name in its title · a year in brackets, such as (2018), gives the age</span></div>
+      ${cals.length || b.calendar ? `<div class="set-row"><div><b>Birthdays calendar</b><span>All-day events like “Mia’s birthday” · add (2018) for the age</span></div>
         <select class="field" data-set="bdayCalendar" aria-label="Birthdays calendar"><option value="">None</option>${b.calendar && !states[b.calendar] ? `<option value="${esc(b.calendar)}" selected>${esc(b.calendar)} (missing)</option>` : ''}${cals.map(id => `<option value="${esc(id)}" ${id === b.calendar ? 'selected' : ''}>${esc(states[id].attributes?.friendly_name || id)}</option>`).join('')}</select></div>` : ''}`, {sub});
 }
 
@@ -504,7 +504,7 @@ function skinOptions({p, states, themeFile}) {
       : state === 'loading' ? row('Loading the theme…', '', 'Showing Flat meanwhile') : '',
     MODE_SKINS.includes(k) ? row('Mode', seg('theme', p.theme, [['auto', 'Auto'], ['dark', 'Dark'], ['light', 'Light']]), p.theme === 'auto' ? (states?.['sun.sun'] ? 'Auto is light from sunrise and dark from sunset' : 'Auto follows Home Assistant’s dark mode until it has sun.sun') : '') : '',
     k === 'flat' || SEASON_SKINS.includes(k) ? row('Color', seg('flatColor', p.flatColor, [['neutral', 'Neutral'], ['kind', 'By kind']]), p.flatColor === 'kind' ? 'A color for each page and kind of device' : 'Neutral surfaces with one accent') : '',
-    k === 'flat' ? row('Background photo', p.flatPhoto ? '<button class="chip" data-act="flat-photo-clear">Clear background</button>' : `<label class="chip">${icon('upload')}Upload a background photo<input type="file" accept="image/*" data-flat-photo hidden></label>`, p.flatPhoto ? 'Your own photo, behind the cards · the theme’s colors stay the same' : 'A photo from this device, behind the cards · the theme’s colors stay the same') : '',
+    k === 'flat' ? row('Background photo', p.flatPhoto ? '<button class="chip" data-act="flat-photo-clear">Clear background</button>' : `<label class="chip">${icon('upload')}Upload a background photo<input type="file" accept="image/*" data-flat-photo hidden></label>`, p.flatPhoto ? 'Your own photo, behind the cards · the theme’s colors stay the same' : 'From this device, behind the cards · theme colors stay') : '',
     MODE_SKINS.includes(k) && !INSPIRED_SKINS.includes(k) ? row('Accent', `<div class="swatches">${Object.entries(ACCENTS[k]).map(([a, c]) => `<button style="--c:${c}" data-act="set" data-k="accent" data-v="${a}" aria-pressed="${p.accent === a}" aria-label="${a}"></button>`).join('')}</div>`) : '',
     k === 'studio' ? row('Background', `<div class="swatches tints">${Object.entries(TINT_SWATCHES).map(([t, c]) => `<button style="--c:${c}" data-act="set" data-k="tint" data-v="${t}" aria-pressed="${p.tint === t}" aria-label="Background: ${TINT_NAMES[t]}"></button>`).join('')}</div>`, TINT_NAMES[p.tint] + (p.tint === 'auto' ? ' · night, dawn, day and dusk' : '')) : '',
   ].join('');
@@ -517,7 +517,7 @@ function lookPage(ctx) {
     + setCard('', setToggle('animations', p.animations, 'Animation', esc(ctx.motion?.why || (p.animations ? 'On' : 'Off'))), {key: 'motion-set'})
     + scheduleCard({p, states, skinNow})
     + birthdayCard(ctx)
-    + setCard('Lights', setToggle('accentSliders', p.accentSliders, 'Accent-colored light sliders', p.accentSliders ? 'Light tiles and sliders fill in the accent color · a color bulb’s own color stays on its icon' : 'Off · each light fills in its bulb’s own color'));
+    + setCard('Lights', setToggle('accentSliders', p.accentSliders, 'Accent-colored light sliders', p.accentSliders ? 'Light tiles and sliders fill in the accent color · a color bulb’s own color stays on its icon' : 'Off · each slider in its bulb’s color'));
 }
 
 function hiddenPage({m, p, household, states}) {
@@ -537,8 +537,8 @@ const itemCount = n => `${n} item${n === 1 ? '' : 's'}`;
 function homeCardsCard(ctx) {
   const {m, p, layout} = ctx, kind = homeKind(layout.name), {ids: players, auto} = homePlayers(ctx), names = players.map(id => m.entities[id].name).join(', ');
   const sw = id => { const on = showsCard(p, id); return showRow(`data-act="${on ? 'hide-item' : 'unhide-item'}" data-sec="${HOME_CARDS}" data-id="card.${id}" data-key="hcs-${id}"`, on, homeCardName(ctx, id), {ic: HOME_CARD_INFO[id][1]}); };
-  const speakers = layout.name === 'phone' || !m.mediaAll.length ? '' : `<div class="set-row inline"><div><b>Speakers and TVs${m.rooms[p.room] ? ` in ${esc(m.rooms[p.room].name)}` : ''}</b><span>${auto ? (m.rooms[p.room] ? 'Automatic · what’s on in the room' : 'None') : esc(names) || 'None'}${m.rooms[p.room] ? layout.name === 'mini' ? ' · the Mini layout has no room for them on Home; other layouts show them' : ' · each Home room keeps its own' : ''}</span></div><button class="chip" data-act="home-add">${icon('plus')}Choose</button></div>`
-    + (layout.name === 'phone' || layout.name === 'mini' ? '' : setToggle('mediaAdd', p.mediaAdd !== false, 'Add a speaker or TV box', p.mediaAdd !== false ? 'Shown while the room has no speaker or TV · hold the box to hide it' : 'Hidden · the room’s lights and shades get its space'));
+  const speakers = layout.name === 'phone' || !m.mediaAll.length ? '' : `<div class="set-row inline"><div><b>Speakers and TVs${m.rooms[p.room] ? ` in ${esc(m.rooms[p.room].name)}` : ''}</b><span>${auto ? (m.rooms[p.room] ? 'Automatic · what’s on in the room' : 'None') : esc(names) || 'None'}${m.rooms[p.room] ? layout.name === 'mini' ? ' · the Mini layout has no room for them on Home; other layouts show them' : ' · per Home room' : ''}</span></div><button class="chip" data-act="home-add">${icon('plus')}Choose</button></div>`
+    + (layout.name === 'phone' || layout.name === 'mini' ? '' : setToggle('mediaAdd', p.mediaAdd !== false, 'Add a speaker or TV box', p.mediaAdd !== false ? 'While the room has none · hold to hide' : 'Hidden · the room’s lights and shades get its space'));
   const opts = {clock: () => alarmRow(m, p, ctx.states) + timerSourceRow(ctx), media: () => speakers,
     sports: () => (showsCard(p, 'sports') ? `<div class="set-row inline"><div><b>Teams and shows</b><span>Which ones, and when the card shows</span></div><button class="chip" data-act="set-open" data-v="sports">${icon('settings')}Sports settings</button></div>` : '')};
   if (!kind) {   // fixed layouts: the options that still apply, with no card switches
@@ -566,7 +566,7 @@ function homeCamRow(ctx) {
   const on = showsCard(p, 'camera') && !!homeCamId(ctx), cur = !on ? 'off' : p.homeCamera && m.entities[p.homeCamera] ? p.homeCamera : '';
   const opt = (v, n) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(n)}</option>`;
   const live = on && (p.liveCameras || []).includes(homeCamId(ctx));
-  return `<div class="set-row"><div><b>Camera on Home</b><span>${on ? `${esc(itemName(m, homeCamId(ctx)))} · ${live ? 'live' : 'a snapshot every 10 seconds'} · tap it for live video, hold it for Live view` : 'Off · show a camera’s picture on Home, in a card you can move like the others'}</span></div>
+  return `<div class="set-row"><div><b>Camera on Home</b><span>${on ? `${esc(itemName(m, homeCamId(ctx)))} · ${live ? 'live' : 'a snapshot every 10 seconds'} · tap it for live video, hold it for Live view` : 'Off · a camera’s picture in its own card'}</span></div>
     <select class="field" data-set="homeCamera" aria-label="Camera on Home">${opt('off', 'Off')}${opt('', 'Main view on Security')}${cams.map(id => opt(id, itemName(m, id))).join('')}</select></div>`;
 }
 
@@ -600,7 +600,7 @@ function sportsSettings(ctx) {
   if (!teams.length) return page + setCard('Sports scores', `${src.wrestling ? '' : wrInstallRow}<div class="empty">No TeamTracker or Wrestling Tracker sensors yet. Add TeamTracker (one sensor per team) or Wrestling Tracker (your wrestling promotions) in Home Assistant, from the Home Assistant Marketplace, and the Sports page and Home’s Sports card appear.</div>`, {key: 'sports-set'}) + sportsAbout();
   // The Sports page (2.48.0) hides teams in its own section, by holding a card; Home's card has the switches below.
   const hid = (p.hidden?.teams || []).filter(id => teams.some(g => g.id === id)).length;
-  const pageRow = hasService(p, 'sports') ? `<div class="set-row"><div><b>On the Sports page</b><span>${hid ? `${teams.length - hid} of ${teams.length} teams` : 'Every team'} · hold a card to rename, move or hide it</span></div></div>` : '';
+  const pageRow = hasService(p, 'sports') ? `<div class="set-row"><div><b>On the Sports page</b><span>${hid ? `${teams.length - hid} of ${teams.length} teams` : 'Every team'} · hold to rename, move or hide</span></div></div>` : '';
   const off = new Set(p.sportsOff || []), n = teams.filter(g => !off.has(g.id)).length, onHome = showsCard(p, 'sports');
   // Home's own switch for the card is in Home Page → Cards on Home (punch list 60); this says where it is.
   const cardRow = `<div class="set-row inline"><div><b>Sports card on Home</b><span>${onHome ? 'On' : 'Off · the teams below show nowhere until it’s on'} · switched in Home Page</span></div><button class="chip" data-act="set-open" data-v="home">${icon('home')}Home Page</button></div>`;
@@ -614,50 +614,50 @@ function sportsSettings(ctx) {
   const showRows = shows.length ? `<div class="sect-t">Wrestling show cards</div><p class="hint">Add a card for one show, such as Raw only. The promotion’s own card stays until you hide it.</p>
     <div class="page-list cols">${shows.map(c => showRow(`data-act="wr-show-card" data-v="${esc(c.key)}" data-key="wrs-set-${esc(c.key)}"`, mine.has(c.key), `${c.promo} ${c.label}`, {ic: 'trophy'})).join('')}</div>` : '';
   // Three cards (punch list 60): where the scores come from, the Sports page, and Home's card.
-  const logos = setToggle('sportsLogos', p.sportsLogos !== false, 'Team logos', p.sportsLogos !== false ? 'Each team’s logo, as TeamTracker gives it, and each wrestling show’s artwork' : 'Off · each team’s short name on its own color');
+  const logos = setToggle('sportsLogos', p.sportsLogos !== false, 'Team logos', p.sportsLogos !== false ? 'Team logos and show artwork' : 'Off · each team’s short name on its own color');
   const sources = setCard('Sports scores', `${srcRows}${wrNote}${logos}${creditNote}`, {key: 'sports-set'});
   const pageSet = pageRow || showRows ? setCard('Sports page', `${pageRow}${showRows}`, {key: 'sports-page-set'}) : '';
   const homeSet = homeKind(layout.name) ? setCard('Home’s Sports card', `${cardRow}<div class="page-list cols">${teams.map(row).join('')}</div>
-    <div class="set-row"><div><b>Show games</b><span>${p.sportsWhen === 'gameday' ? 'Only on game days · the card shows while a game is on today or just ended, and is gone the rest of the week' : 'Always · the next game, the one on now, or the latest result'}</span></div>${seg('sportsWhen', p.sportsWhen, [['always', 'Always'], ['gameday', 'Game days']])}</div>`, {sub: `${n} of ${teams.length}`, key: 'sports-home-set'}) : '';
+    <div class="set-row"><div><b>Show games</b><span>${p.sportsWhen === 'gameday' ? 'Only on game days · the card shows while a game is on today or just ended, and is gone the rest of the week' : 'Always · next, live or latest'}</span></div>${seg('sportsWhen', p.sportsWhen, [['always', 'Always'], ['gameday', 'Game days']])}</div>`, {sub: `${n} of ${teams.length}`, key: 'sports-home-set'}) : '';
   return page + sources + pageSet + homeSet + hiddenCard(p, ['teams']) + sportsAbout();
 }
 
 /** All secure in Around the house: a row naming what was checked ('row'), or a chip beside the title ('chip', the default since 2.15.8). */
 const secureRow = p => { const on = p.allSecure === 'row';
-  return `<div class="set-row inline"><div><b>Detailed secure status</b><span>${on ? 'When nothing needs attention, Around the house gives All secure a row of its own that says what was checked, such as Doors locked · garage closed' : 'Off · when nothing needs attention, a small All secure chip sits beside Around the house’s title, so the lights and what’s playing move up'}</span></div>
+  return `<div class="set-row inline"><div><b>Detailed secure status</b><span>${on ? 'When nothing needs attention, Around the house gives All secure a row of its own that says what was checked, such as Doors locked · garage closed' : 'Off · a small All secure chip by the title when all’s well'}</span></div>
           <button class="set-switch" data-act="set" data-k="allSecure" data-v="${on ? 'chip' : 'row'}" role="switch" aria-checked="${on}" aria-label="Detailed secure status"><span class="switch ${on ? 'on' : ''}"><i></i></span></button></div>`; };
 /**
  * Classic Home's Room photos (3.7.1): the same setting as Tiles' (`tiles.roomPhoto`), so a display switching styles keeps it. Photo: the
  * Inside reading shows its room's picture. Shortcuts' photos follow Settings → Rooms → Device tiles, as the room's own tiles do.
  */
-function classicPhotoCard(p) {
+function classicPhotoRows(p) {
   const on = cleanTiles(p.tiles).roomPhoto === 'photo';
   const seg = `<div class="seg">${[['plain', 'Plain'], ['photo', 'Photo']].map(([v, n]) => `<button data-act="tiles-set" data-k="roomPhoto" data-v="${v}" aria-pressed="${(on ? 'photo' : 'plain') === v}">${n}</button>`).join('')}</div>`;
-  return setCard('', `<div class="set-row"><div><b>Room photos</b><span>${on ? 'Photo: the Inside reading shows its room’s picture from Home Assistant’s area settings · rooms without one stay plain · linked with Settings → Rooms → Photos' : 'Plain · or the Inside reading with its room’s picture from Home Assistant · linked with Settings → Rooms → Photos'} · shortcuts show their photos with Settings → Rooms → Device tiles → Round or Photo</span></div>${seg}</div>`
-    + (on ? `<div class="set-row inline sub-row"><div><b>Gray when the lights are off</b><span>${p.roomsGray ? 'The picture is in gray while all the room’s lights are off · on the Rooms page too' : 'Off · the picture in color · on the Rooms page too'}</span></div><button class="set-switch" data-act="set" data-k="roomsGray" data-v="${!p.roomsGray}" role="switch" aria-checked="${p.roomsGray}" aria-label="Gray when the lights are off"><span class="switch ${p.roomsGray ? 'on' : ''}"><i></i></span></button></div>` : ''), {key: 'home-photos'});
+  return `<div class="set-row"><div><b>Room photos</b><span>${on ? 'Photo: the Inside reading shows its room’s area picture · same as Rooms → Photos' : 'Plain · or the Inside reading with its room’s picture · same as Rooms → Photos'}</span></div>${seg}</div>`
+    + (on ? `<div class="set-row inline sub-row"><div><b>Gray when the lights are off</b><span>${p.roomsGray ? 'The picture is in gray while all the room’s lights are off · on the Rooms page too' : 'Off · in color · Rooms page too'}</span></div><button class="set-switch" data-act="set" data-k="roomsGray" data-v="${!p.roomsGray}" role="switch" aria-checked="${p.roomsGray}" aria-label="Gray when the lights are off"><span class="switch ${p.roomsGray ? 'on' : ''}"><i></i></span></button></div>` : '');
 }
 
 function homePage(ctx) {
   const {m, p, layout} = ctx, sec = hasService(p, 'security');
-  return setCard('', tilesSettings(ctx), {key: 'home-style'})
-    + (tilesOn(p, layout) ? '' : classicPhotoCard(p))
-    + setCard('', pageLayoutRow(ctx, 'home', `Fixed in the ${LAYOUT_NAMES[layout.name]} layout · larger screens can rearrange it`))
+  // 3.11.0 (item 156): Home style, Room photos and Page layout share one card, so each one-row card's padding isn't repeated.
+  return setCard('', tilesSettings(ctx) + (tilesOn(p, layout) ? '' : classicPhotoRows(p))
+      + pageLayoutRow(ctx, 'home', `Fixed in the ${LAYOUT_NAMES[layout.name]} layout · larger screens can rearrange it`), {key: 'home-style'})
     + homeCardsCard(ctx)
-    + setCard('Around the house', `${setToggle('statusCard', p.statusCard, 'Show Around the house', statusNote(p, layout))}${p.statusCard && sec ? secureRow(p) : ''}${p.statusCard && sec && homeKind(layout.name) ? setToggle('statusAuto', p.statusAuto, 'Open it for something new', p.statusAuto ? 'A collapsed card opens when anything new needs attention, then collapses again once it’s dealt with' : 'Off · a collapsed card only updates its number') : ''}`, {key: 'status-set'})
-    + setCard('', `<div class="set-row inline"><div><b>Shortcuts</b><span>${p.shortcuts.length} on this display · lights, scenes, scripts and more, in their own card</span></div><span class="row-end">${p.shortcuts.length > 1 ? `<button class="chip" data-act="sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="add-sc">${icon('plus')}Choose</button></span></div>`, {key: 'sc-set'})
+    + setCard('Around the house', `${setToggle('statusCard', p.statusCard, 'Show Around the house', statusNote(p, layout))}${p.statusCard && sec ? secureRow(p) : ''}${p.statusCard && sec && homeKind(layout.name) ? setToggle('statusAuto', p.statusAuto, 'Open it for something new', p.statusAuto ? 'Opens for anything new · collapses once dealt with' : 'Off · a collapsed card only updates its number') : ''}`, {key: 'status-set'})
+    + setCard('', `<div class="set-row inline"><div><b>Shortcuts</b><span>${p.shortcuts.length} · lights, scenes, scripts and more</span></div><span class="row-end">${p.shortcuts.length > 1 ? `<button class="chip" data-act="sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="add-sc">${icon('plus')}Choose</button></span></div>`, {key: 'sc-set'})
     + hiddenCard(p, [`room:${homeRoomId(ctx) || p.room}`, `scenes:${p.room}`]);
 }
 
 const ROOM_TILE_NOTES = {large: 'Every room gets a large square tile', short: 'Shorter tiles, so more rooms fit on screen',
-  photos: 'Rooms with a photo in Home Assistant’s area settings show it · the rest get short tiles · Home’s room photos, the popup’s photo and device photos come on with it'};
+  photos: 'Area photos on tiles · rooms without one get short tiles'};
 // Device tiles (3.7.0, item 111): lights, switches, fans and shades in a room's panel, Home's room card and Custom Home rooms.
 const DEVICE_TILE_NOTES = {auto: 'Small on phones and Mini, large on bigger screens', large: 'Large tiles, as before', small: 'Short tiles, so a room’s devices fit without scrolling',
-  smallphoto: 'Small tiles · a device with a photo shows it round, in place of its icon · Home’s shortcuts too', photo: 'Large tiles · a device with a photo shows it behind its tile, the rest stay large · Home’s shortcuts too'};
+  smallphoto: 'Small · photos show round, Home’s shortcuts too', photo: 'Large tiles · a device with a photo shows it behind its tile, the rest stay large · Home’s shortcuts too'};
 /** Photo tiles shown without their name (3.7.0): set per room from its hold menu, all undone here. Only rooms that still have a photo count. */
 function noNameCard(m, p) {
   const n = (p.roomsNoName || []).filter(id => m.rooms[id]?.picture).length;
-  return setCard('', setToggle('photoNames', p.photoNames !== false, 'Names on photos', p.photoNames !== false ? 'Each room’s name over its photo, on the Rooms page and Tiles' : 'Off · photos alone · names stay for screen readers and while arranging'), {key: 'rooms-photonames'})
-    + (p.photoNames === false ? '' : setCard('', `<div class="set-row"><div><b>Hidden names</b><span>${n ? `${n} room${n === 1 ? '’s name is' : 's’ names are'} hidden · hold a room to change it` : 'Every name shows · hold a room to hide its name on its photo'}</span></div>${n ? '<button class="chip" data-act="room-names-all">Show all names</button>' : ''}</div>`, {key: 'rooms-noname'}));
+  return setCard('', setToggle('photoNames', p.photoNames !== false, 'Names on photos', p.photoNames !== false ? 'Room names over photos · Rooms and Tiles' : 'Off · photos alone · names stay for screen readers and while arranging'), {key: 'rooms-photonames'})
+    + (p.photoNames === false ? '' : setCard('', `<div class="set-row"><div><b>Hidden names</b><span>${n ? `${n} room${n === 1 ? '’s name is' : 's’ names are'} hidden · hold a room to change it` : 'All shown · hold a room to hide one'}</span></div>${n ? '<button class="chip" data-act="room-names-all">Show all names</button>' : ''}</div>`, {key: 'rooms-noname'}));
 }
 /** How many rooms with a photo this display keeps in color under Gray when off (GitHub #42). */
 const keptColor = (p, m) => (p.roomsColor || []).filter(id => m.rooms[id]?.picture).length;
@@ -670,10 +670,10 @@ function roomsPage(ctx) {
     + (p.roomTiles === 'photos' ? setCard('', setToggle('roomsGray', p.roomsGray, 'Gray when the lights are off', p.roomsGray ? `A room’s photo is in gray while all its lights are off, in color once one is on · ${keptColor(p, m) ? `${keptColor(p, m)} kept in color` : 'rooms with no lights stay in color'} · hold a room to change it` : 'Off · every photo in color'), {key: 'rooms-gray'}) : '')
     + (p.roomTiles === 'photos' ? noNameCard(m, p) : '')
     + setCard('', `<div class="set-row"><div><b>Device tiles</b><span>${DEVICE_TILE_NOTES[p.deviceTiles] || DEVICE_TILE_NOTES.large} · hold a light, switch, fan or shade to give it a photo</span></div>${seg('deviceTiles', p.deviceTiles, [['auto', 'Auto'], ['large', 'Large'], ['small', 'Small'], ['smallphoto', 'Round'], ['photo', 'Photo']])}</div>`, {key: 'device-tiles'})
-    + setCard('', setToggle('roomPopPhoto', p.roomPopPhoto, 'Room photo in the popup', p.roomPopPhoto ? 'A room’s picture from Home Assistant behind its popup’s heading · rooms without one look as before' : 'Off · the room popup’s heading has its icon only'), {key: 'room-pop-photo'})
-    + setCard('', setToggle('roomActivity', p.roomActivity, 'Room activity', p.roomActivity ? 'A clock button in each room’s popup shows what happened there today, yesterday and this week' : 'Off · no activity button in the room popup'), {key: 'room-activity'})
+    + setCard('', setToggle('roomPopPhoto', p.roomPopPhoto, 'Room photo in the popup', p.roomPopPhoto ? 'The area photo behind the popup’s heading' : 'Off · the room popup’s heading has its icon only'), {key: 'room-pop-photo'})
+    + setCard('', setToggle('roomActivity', p.roomActivity, 'Room activity', p.roomActivity ? 'A clock button in each popup · today, yesterday, this week' : 'Off · no activity button in the room popup'), {key: 'room-activity'})
     + setCard('', setToggle('airTips', p.airTips, 'Airing tips', p.airTips ? 'A short line in a room’s popup and on its card when it’s stuffy (CO₂), humid or warm and opening a window would help · rules of thumb' : 'Off · rooms show their readings only'), {key: 'air-tips'})
-    + setCard('', setToggle('roomCamera', p.roomCamera, 'Room camera', p.roomCamera ? 'A camera button in the popup of a room with a camera opens its live view · cameras hidden on Security don’t show' : 'Off · cameras only on Security'), {key: 'room-camera'})
+    + setCard('', setToggle('roomCamera', p.roomCamera, 'Room camera', p.roomCamera ? 'A camera button opens its live view · not for cameras hidden on Security' : 'Off · cameras only on Security'), {key: 'room-camera'})
     + roomChoice(ctx)
     + lightMonCard(ctx)
     + hiddenCard(p, ['rooms']);
@@ -683,7 +683,7 @@ function roomsPage(ctx) {
 function lightMonCard({m, p}) {
   const ids = (p.lightsIgnored || []).filter(id => m.entities[id]);
   const row = id => { const e = m.entities[id]; return `<div class="gn ign-row" data-key="lmon-${esc(id)}"><span class="st" style="background:var(--track)">${icon('bulb')}</span><span class="ign-t"><b>${esc(itemName(m, id))}</b><small>${esc(m.rooms[e.room]?.name || 'No room')}${e.on ? ' · on now' : ''}</small></span><button class="chip" data-act="lon-include" data-id="${esc(id)}">Count again</button></div>`; };
-  return setCard('Lights', `<div class="set-row inline" data-key="light-monitor"><div><b>Not counted on Home</b><span>${ids.length ? `${ids.length} light${ids.length === 1 ? '' : 's'} left out of Around the house’s lights on and its popup` : 'None · hold a light in Around the house’s Lights on popup to leave it out'}</span></div><button class="chip" data-act="lon-add">${icon('plus')}Add</button></div>
+  return setCard('Lights', `<div class="set-row inline" data-key="light-monitor"><div><b>Not counted on Home</b><span>${ids.length ? `${ids.length} light${ids.length === 1 ? '' : 's'} left out of Around the house’s lights on and its popup` : 'None · hold a light in Lights on to leave it out'}</span></div><button class="chip" data-act="lon-add">${icon('plus')}Add</button></div>
     ${ids.length ? `<div class="hidden-list">${ids.map(row).join('')}</div>` : ''}`, {key: 'lights-card'});
 }
 
@@ -702,7 +702,7 @@ function readingsCard({m, p}) {
     const note = R.picked.temperature === 'none' ? 'None · no temperature here' : R.picked.temperature ? `${m.sensors[src]?.fullName || m.sensors[src]?.name || m.weather?.find(w => w.id === src)?.name || src} · chosen here` : src ? R.sources.temperature.length > 1 ? `Automatic · ${R.sources.temperature.length} sensors` : 'Automatic · 1 sensor' : R.offline.temperature.length ? 'Sensor offline' : skipped ? `${itemCount(skipped).replace('item', 'sensor')} left out` : 'No sensor';
     return `<button class="page-row two" data-act="reading-open" data-room="${esc(id)}" data-k="temperature" data-key="rr-${esc(id)}"><span class="t"><b>${esc(R.name)}</b><small>${esc(note)}</small></span><b class="num">${R.temperature == null ? '–' : reading(R.temperature, 'temperature')}</b></button>`;
   };
-  return setCard('Room readings', `<p class="set-note">PG Dash picks each room’s sensor, and leaves out ones that look like a fridge, a computer or the outdoors. Tap a room to see why one is missing, or to choose another.</p><div class="page-list cols">${rooms.map(row).join('')}</div>`, {key: 'readings-card'});
+  return setCard('Room readings', `<p class="set-note">Picked for each room, skipping fridges, computers and outdoor ones · tap a room to change it</p><div class="page-list cols">${rooms.map(row).join('')}</div>`, {key: 'readings-card'});
 }
 
 function climatePage(ctx) {
@@ -716,7 +716,7 @@ function climatePage(ctx) {
     + (sourceChoices(ctx, 'in').groups.length ? setCard('Inside temperature', sourceRow(ctx, 'in', 'inside', 'Thermostat or sensor', 'For the Inside tile on Home'), {key: 'inside-card'}) : '')
     + setCard('Weather', `${weather ? `<div class="page-list">${pageRow(p, 'weather', 'Show Weather page')}</div>` : ''}${weather ? sourceRow(ctx, 'out', 'weather', 'Source', 'For Home, the forecast and the screen saver') : '<p class="set-note">Home Assistant has no weather service yet. Once it has one, Home shows it here.</p>'}
         ${clockSwitch('weather', p.clock.weather, 'Weather on the screen saver', 'The temperature and conditions outside')}
-        ${ctx.alertSource && !ctx.alertSource() ? `<p class="set-note" data-key="wx-alerts-how"><b>Weather warnings:</b> to see your weather service’s warnings in PG Dash, install <a href="${CAP_ALERTS_URL}" target="_blank" rel="noopener">CAP Alerts</a> from the Home Assistant Marketplace, then add it in Settings → Devices &amp; services and choose your country’s weather service. Your home location is filled in for you.</p>` : ''}`, {key: 'weather-card'});
+        ${ctx.alertSource && !ctx.alertSource() ? `<p class="set-note" data-key="wx-alerts-how"><b>Weather warnings:</b> install <a href="${CAP_ALERTS_URL}" target="_blank" rel="noopener">CAP Alerts</a> from the Marketplace, add it in Devices &amp; services, pick your country’s service · your location fills in</p>` : ''}`, {key: 'weather-card'});
 }
 
 // Shortcuts on the Climate page (2.37.0): a light, switch, fan or shade, for a fan by the thermostat or the shades on a sunny window.
@@ -731,7 +731,7 @@ function stepsCard(m, p) {
   if (!m.climates.length) return '';
   const whole = p.tempStep === 'half' ? m.climates.map(id => m.entities[id]).filter(halfFallsBack).map(e => itemName(m, e.id)) : [];
   const sub = whole.length ? `${whole.join(', ')} ${whole.length === 1 ? 'only takes' : 'only take'} whole degrees, so ${whole.length === 1 ? 'it stays' : 'they stay'} at 1°`
-    : 'How thermostats show their temperature and setting, and how far one tap or drag step moves it';
+    : 'Display and step size';
   return setCard('Temperature steps', `<div class="set-row"><div><b>Thermostats</b><span>${esc(sub)}</span></div>${seg('tempStep', p.tempStep, [['auto', 'Automatic'], ['whole', 'Whole degrees (68°)'], ['half', 'Half degrees (67.5°)']])}</div>`, {key: 'steps-card'});
 }
 
@@ -740,8 +740,8 @@ function mediaPage(ctx) {
   const {m, p} = ctx, items = featureItems(m, p, 'players');
   const label = i => { const name = itemName(m, i.id), room = m.rooms[m.entities[i.id]?.room]?.name; return room && !name.toLowerCase().includes(room.toLowerCase()) ? `${room} · ${name}` : name; };
   return pageCard(ctx, 'media')
-    + (m.mediaAll.length ? setCard('', setToggle('mediaByRoom', p.mediaByRoom, 'Group by room', p.mediaByRoom ? 'The Media page lists speakers and TVs under their rooms, with those in no room last' : 'Off · one list of every speaker and TV'), {key: 'media-byroom'}) : '')
-    + (m.mediaAll.length ? setCard('Speakers & TVs', `<p class="set-note">The Media page, Home and the rooms show only the ones that are on. Press and hold a name for its entity ID.</p>
+    + (m.mediaAll.length ? setCard('', setToggle('mediaByRoom', p.mediaByRoom, 'Group by room', p.mediaByRoom ? 'By room · no room last' : 'Off · one list of every speaker and TV'), {key: 'media-byroom'}) : '')
+    + (m.mediaAll.length ? setCard('Speakers & TVs', `<p class="set-note">Only the ones on show, everywhere · hold a name for its ID</p>
         ${items.length ? `<div class="page-list cols">${items.map(i => [i, label(i)]).sort((a, b) => a[1].localeCompare(b[1])).map(([i, name]) => itemRow(i, name, `data-hold="player.${esc(i.id)}"`)).join('')}</div>` : '<div class="empty">None yet. Add one from the full list.</div>'}`,
       {sub: `${onOf(items)} on this display`, key: 'players-card', end: `<button class="chip" data-act="player-add-open">${icon('plus')}Add</button>`}) : '');
 }
@@ -749,7 +749,7 @@ function mediaPage(ctx) {
 // What each door and window sensor counts as. PG Dash goes by the name; a tap corrects it on this display.
 function contactsCard({m}) {
   const list = contactList(m);
-  return list.length ? setCard('Doors & windows', `<p class="set-note">Outside doors and windows raise an alert after 10 minutes open. Inside doors never do. PG Dash goes by each sensor’s name, or its label in Home Assistant (Outside door, Inside door, Window or Not a door), so tap one to move it to another section on this display.</p><div class="page-list cols">${list.map(c => `<button class="page-row two" data-act="contact-open" data-id="${esc(c.id)}" data-key="ct-${esc(c.id)}"><span class="ic">${icon(CONTACT_WORDS[c.kind || 'none'][2])}</span><span class="t"><b>${esc(c.name)}</b><small>${CONTACT_WORDS[c.kind || 'none'][0]}${c.set ? ' · set here' : ''}</small></span></button>`).join('')}</div>`, {key: 'contacts-card'}) : '';
+  return list.length ? setCard('Doors & windows', `<p class="set-note">Outside doors and windows alert after 10 min open, inside doors never · sorted by name or HA label · tap one to move it</p><div class="page-list cols">${list.map(c => `<button class="page-row two" data-act="contact-open" data-id="${esc(c.id)}" data-key="ct-${esc(c.id)}"><span class="ic">${icon(CONTACT_WORDS[c.kind || 'none'][2])}</span><span class="t"><b>${esc(c.name)}</b><small>${CONTACT_WORDS[c.kind || 'none'][0]}${c.set ? ' · set here' : ''}</small></span></button>`).join('')}</div>`, {key: 'contacts-card'}) : '';
 }
 
 // Whether this display asks before sensitive actions, and Security's arm/disarm panel: off unless chosen, and
@@ -759,14 +759,14 @@ function securityPage(ctx) {
   const panels = m.alarmPanels.map(id => m.entities[id]).filter(e => e && alarmModes(e).length > 1);
   const cur = panels.find(e => e.id === p.alarmPanel);
   return pageCard(ctx, 'security')
-    + setCard('', `${setToggle('confirmSecurity', p.confirmSecurity, 'Confirm sensitive security actions', p.confirmSecurity ? 'Asks “Are you sure?” before unlocking a door, opening the garage, or arming or disarming the alarm' : 'Off · one tap unlocks, opens, arms or disarms. Home Assistant permissions and alarm PINs still apply')}
+    + setCard('', `${setToggle('confirmSecurity', p.confirmSecurity, 'Confirm sensitive security actions', p.confirmSecurity ? 'Asks first: unlock, open the garage, arm, disarm' : 'Off · one tap unlocks, opens, arms or disarms. Home Assistant permissions and alarm PINs still apply')}
         ${panels.length ? `<div class="set-row"><div><b>Alarm panel</b><span>${cur ? 'Arm and disarm from the Security page' : 'Hidden · doors, locks and cameras show either way'}</span></div>
           <select class="field" data-set="alarmPanel" aria-label="Alarm panel"><option value="">Off</option>${panels.map(e => `<option value="${esc(e.id)}" ${e === cur ? 'selected' : ''}>${esc(e.fullName)}${e.available ? '' : ' (offline)'}</option>`).join('')}</select></div>` : ''}`)
     + protectCard(ctx)
     + secureMonCard(ctx)
     + camerasCard(ctx)
     + contactsCard(ctx)
-    + setCard('', `<div class="set-row inline"><div><b>Around the house on Home</b><span>Whether Home shows it, how it says All secure, and when it opens · in Home Page</span></div><button class="chip" data-act="set-open" data-v="home">${icon('home')}Home Page</button></div>`, {key: 'sec-status-link'})
+    + setCard('', `<div class="set-row inline"><div><b>Around the house on Home</b><span>Set in Home Page</span></div><button class="chip" data-act="set-open" data-v="home">${icon('home')}Home Page</button></div>`, {key: 'sec-status-link'})
     + hiddenCard(p, ['cameras', 'locks', 'doors-out', 'doors-in', 'safety', 'security', 'ptz', 'ptzp']);
 }
 
@@ -787,7 +787,7 @@ function protectCard({m, p}) {
   const panel = t.alarm[0] && m.entities[t.alarm[0].id], arm = cleanProtect(p.protect).arm, modes = panel ? armModes(panel) : [], cur = panel ? armMode(panel, arm) : null;
   const armRow = panel && chosen.has(panel.id) && modes.length > 1 ? `<div class="set-row"><div><b>Arm as</b><span>How Protect This House arms ${esc(panel.fullName)}</span></div>
       <div class="seg">${modes.map(st => `<button data-act="protect-arm" data-v="${st}" aria-pressed="${st === cur}">${esc(ALARM_MODES.find(x => x[0] === st)[1])}</button>`).join('')}</div></div>` : '';
-  return setCard('Protect This House', `<p class="set-note">One button on the Security page locks, closes and arms what’s ticked here. It only ever locks, closes or arms, always asks first, and leaves alone anything offline, jammed or needing a PIN, then says so.${t.alarm.length ? '' : ' To include the alarm, choose an alarm panel above.'}</p>
+  return setCard('Protect This House', `<p class="set-note">One button locks, closes and arms what’s ticked · only ever those, always asks first · skips offline, jammed or PIN items and says so${t.alarm.length ? '' : ' · alarm: pick a panel above'}</p>
       ${group('Locks', t.locks, 'lock')}${group('Garage doors &amp; gates', t.garages, 'garage')}${group('Alarm', t.alarm, 'shield')}${armRow}${group('Vehicles', t.cars, 'car')}`,
   {sub: `${chosen.size} of ${all.length} included`, key: 'protect-card'});
 }
@@ -796,8 +796,8 @@ function protectCard({m, p}) {
 function camerasCard({m, p}) {
   const ids = arranged(p, 'cameras', m.cameras.filter(id => m.entities[id])), live = p.liveCameras || [];
   if (!ids.length) return '';
-  return setCard('Cameras', `<p class="set-note">On: a moving picture on the Security page. Off: a snapshot that refreshes every 10 seconds, lighter on slower displays and the network. Either way, a tap opens the live video.</p>
-        <div class="set-row" data-key="cam-cols"><div><b>Camera columns</b><span>On the Security page · Automatic fits them to the screen once the cameras have the page to themselves</span></div>${seg('camCols', p.camCols || 'auto', [['auto', 'Automatic'], ['2', '2'], ['3', '3'], ['4', '4']])}</div>
+  return setCard('Cameras', `<p class="set-note">On: moving · Off: snapshot every 10 s, lighter on slow displays · a tap opens live video</p>
+        <div class="set-row" data-key="cam-cols"><div><b>Camera columns</b><span>Automatic fits the screen once cameras have the page</span></div>${seg('camCols', p.camCols || 'auto', [['auto', 'Automatic'], ['2', '2'], ['3', '3'], ['4', '4']])}</div>
         <div class="page-list cols">${ids.map(id => showRow(`data-act="cam-live" data-id="${esc(id)}" data-key="scl-${esc(id)}"`, live.includes(id), itemName(m, id), {ic: 'camera', label: `Live view: ${itemName(m, id)}`})).join('')}</div>`,
   {sub: `${ids.filter(id => live.includes(id)).length} of ${ids.length} in live view`, key: 'cameras-card'});
 }
@@ -820,7 +820,7 @@ function calendarPage(ctx) {
         }).join('')}</div>
         ${hasService(p, 'calendar') ? '' : '<p class="set-note">The Calendar page is off on this display, so Home shows no events either. These choices apply when it’s back on.</p>'}`
       : '<div class="empty">Home Assistant has no calendars yet.</div>', {sub: m.calendars.length ? `${shown} of ${m.calendars.length} on this display` : ''})
-    + (m.calendars.length ? setCard('Colors', `<p class="set-note">Each calendar’s color on the Calendar page, Home and the screen saver, the same on every display. Automatic gives calendars different colors in order of name.</p>
+    + (m.calendars.length ? setCard('Colors', `<p class="set-note">Every display · Automatic: different colors by name</p>
         ${m.calendars.map(c => calColorRow(c, household?.calColors?.[c.id])).join('')}`, {key: 'cal-colors'}) : '')
     + (m.calendars.length ? calPageCard(p) + calPeopleCard(ctx) : '')
     + (m.calendars.length ? setCard('', `<div class="set-row"><div><b>Date on Home</b><span>${p.upNextDate === 'off' ? 'The weekday alone within the week, as Sun · All day' : `After the weekday, as Sun ${p.upNextDate === 'md' ? '12/27' : '27/12'} · All day`} · Home and its tile</span></div>
@@ -834,9 +834,9 @@ function calPageCard(p) {
   const x = p.calExtras || {};
   const row = (k, name, on, sub) => `<div class="set-row inline"><div><b>${name}</b><span>${sub}</span></div>
     <button class="set-switch" data-act="cal-extra" data-k="${k}" role="switch" aria-checked="${!!on}" aria-label="${name}"><span class="switch ${on ? 'on' : ''}"><i></i></span></button></div>`;
-  return setCard('On the Calendar page', row('todos', 'To-dos with a due date', x.todos, 'On their days, from the lists on this display · tap one to mark it done')
-    + row('wx', 'Forecast beside each day', x.wx, 'The icon and high, as far ahead as the forecast goes')
-    + '<p class="set-note">The chips over the page show or hide each calendar there only; Home’s Calendar card keeps them.</p>', {key: 'cal-page'});
+  return setCard('On the Calendar page', row('todos', 'To-dos with a due date', x.todos, 'On their days · tap to mark done')
+    + row('wx', 'Forecast beside each day', x.wx, 'Icon and high, as far as the forecast goes')
+    + '<p class="set-note">Chips hide a calendar here only · Home keeps it</p>', {key: 'cal-page'});
 }
 
 // A person's photo for a calendar (item 85), on every display, in place of its color dot.
@@ -848,13 +848,13 @@ function calPeopleCard(ctx) {
     return `<div class="set-row cal-color" data-key="calp-${esc(c.id)}"><div><b><i class="cal-dot" style="--c:${c.color}"></i>${esc(c.name)}</b><span>${now ? esc(m.people.find(x => x.id === now)?.name || 'Someone') : 'Its color'}</span></div>
       <div class="cal-sws">${chip('', 'None')}${m.people.map(x => chip(x.id, x.name)).join('')}</div></div>`;
   }).join('');
-  return setCard('Photos', `<p class="set-note">Whose calendar it is: their photo shows in place of its color on the Calendar page, the same on every display.</p>${rows}`, {key: 'cal-people'});
+  return setCard('Photos', `<p class="set-note">Their photo in place of its color · every display</p>${rows}`, {key: 'cal-people'});
 }
 
 // The calendar ticker (3.0.0): a strip along the bottom with what's coming up; Up next's calendars, or its own.
 function tickerCard(m, p) {
   const t = p.ticker || {}, own = Array.isArray(t.cals);
-  const sw = `<div class="set-row inline"><div><b>Calendar ticker</b><span>${t.on ? 'Upcoming events along the bottom of the screen, never on the screen saver' : 'Off · upcoming events along the bottom of the screen'}</span></div>
+  const sw = `<div class="set-row inline"><div><b>Calendar ticker</b><span>${t.on ? 'Upcoming events along the bottom of the screen, never on the screen saver' : 'Off · events along the bottom'}</span></div>
           <button class="set-switch" data-act="ticker-on" data-v="${!t.on}" role="switch" aria-checked="${!!t.on}" aria-label="Calendar ticker"><span class="switch ${t.on ? 'on' : ''}"><i></i></span></button></div>`;
   if (!t.on) return setCard('', sw, {key: 'ticker'});
   const choice = `<div class="set-row"><div><b>Ticker calendars</b><span>${own ? 'Its own choice, even calendars that are off on this display' : 'The ones on for this display, as on Home'}</span></div>
@@ -878,9 +878,9 @@ function coversPage(ctx) {
   const {m, p} = ctx, [, name] = pageEntry('covers', p), shades = Object.values(m.entities).filter(e => e.kind === 'cover' && !e.access);
   const names = Object.entries(COVER_NAMES).map(([k, [n, ic]]) => `<button data-act="set" data-k="coversName" data-v="${k}" aria-pressed="${p.coversName === k}">${icon(ic)}${n}</button>`).join('');
   return pageCard(ctx, 'covers')
-    + setCard('', `<div class="set-row"><div><b>Page name</b><span>What your household calls them · the dock’s name and icon change to match</span></div><div class="seg names">${names}</div></div>
-      <div class="set-row"><div><b>Swipe direction</b><span>${p.coverSwipe === 'updown' ? 'Drag a tile up to open, down to close' : 'Drag a tile to the right to open, to the left to close'} · on this page and on Home · a tap still opens or closes it</span></div>${seg('coverSwipe', p.coverSwipe, [['across', `${icon('swap')}Left and right`], ['updown', `${icon('updown')}Up and down`]])}</div>`)
-    + setCard(name, shades.length ? `<div class="set-row inline"><div><b>${shades.length} found</b><span>Each one is on Home in its room, like a light · hide or rename one by holding it, or find a missing one in <b>Find a Device</b></span></div></div>`
+    + setCard('', `<div class="set-row"><div><b>Page name</b><span>What you call them · the dock follows</span></div><div class="seg names">${names}</div></div>
+      <div class="set-row"><div><b>Swipe direction</b><span>${p.coverSwipe === 'updown' ? 'Up opens, down closes' : 'Right opens, left closes'} · here and on Home · a tap still works</span></div>${seg('coverSwipe', p.coverSwipe, [['across', `${icon('swap')}Left and right`], ['updown', `${icon('updown')}Up and down`]])}</div>`)
+    + setCard(name, shades.length ? `<div class="set-row inline"><div><b>${shades.length} found</b><span>On Home in their rooms · hold to hide or rename · missing? <b>Find a Device</b></span></div></div>`
       : '<div class="empty">Home Assistant has no shades, blinds or curtains yet. The page shows up in the dock once it has some.</div>');
 }
 
@@ -892,8 +892,8 @@ function vehiclesPage(ctx) {
   const statRow = ([k, name]) => { const on = !p.carHide.includes(k); return showRow(`data-act="car-stat" data-v="${k}"`, on, name); };
   return pageCard(ctx, 'vehicles')
     + setCard('Cars', cars.length ? cars.map(carRow).join('')
-      + (shown > 1 ? `<div class="set-row inline"><div><b>Order</b><span>Drag the cards into the order you like · or hold a car and choose Reorder</span></div><button class="chip" data-act="car-arrange">${icon('grip')}Arrange</button></div>` : '')
-      + '<p class="set-note">Hold a car’s card to rename it or change its photo. Something missing, or a device that isn’t a car? Find it in <b>Find a Device</b> and say what it is.</p>'
+      + (shown > 1 ? `<div class="set-row inline"><div><b>Order</b><span>Drag to reorder · or hold a car</span></div><button class="chip" data-act="car-arrange">${icon('grip')}Arrange</button></div>` : '')
+      + '<p class="set-note">Hold a car to rename or change its photo · wrong or missing? <b>Find a Device</b></p>'
       : '<div class="empty">No cars found in Home Assistant. A car shows up once its integration is set up, or when you mark a device as part of a car in Find a Device.</div>', {sub: cars.length ? `${shown} of ${cars.length} on this display` : ''})
     + (cars.length ? setCard('On each card', `<div class="page-list">${CAR_STATS.map(statRow).join('')}</div>
       <div class="set-row"><div><b>Low fuel or battery</b><span>Below ${p.carLow}% the level turns red</span></div>${seg('carLow', p.carLow, [10, 15, 20, 25].map(v => [v, `${v}%`]))}</div>`) : '')
@@ -916,7 +916,7 @@ function alertsPage(ctx) {
   const {p} = ctx;
   const n = p.ignored.length;
   return pageCard(ctx, 'alerts')
-    + setCard('', `<div class="set-row inline"><div><b>Ignored issues</b><span>${n ? `${itemCount(n)} on this display` : 'None · hold an issue on the Alerts page to ignore it'}</span></div>${n ? '<button class="chip" data-act="show-ignored">Review</button>' : ''}</div>`);
+    + setCard('', `<div class="set-row inline"><div><b>Ignored issues</b><span>${n ? `${itemCount(n)} on this display` : 'None · hold an issue to ignore it'}</span></div>${n ? '<button class="chip" data-act="show-ignored">Review</button>' : ''}</div>`);
 }
 
 // What the Around the house switch does here, including the two cases where it's on and Home still doesn't show the card.
@@ -924,7 +924,7 @@ function statusNote(p, layout) {
   if (!p.statusCard) return 'Off · turn it on and it comes back the way you left it, open or collapsed';
   if (!showsStatus(p)) return 'Security, Rooms and Media are all off on this display, so it has nothing to show';
   if (layout.name === 'compact' || layout.name === 'mini') return `The ${LAYOUT_NAMES[layout.name]} layout has no room for it · other layouts show it`;
-  return 'What needs attention, lights on and what’s playing · its chevron collapses it';
+  return 'Needs attention, lights on, what’s playing';
 }
 
 // ── the overview ──

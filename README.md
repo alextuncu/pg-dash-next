@@ -94,6 +94,12 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.11.0
+
+- ⚙️ **A roomier Settings**: shorter explanations everywhere, two columns on big screens, and tighter spacing on small ones.
+- 🧭 **The Dock**: the page buttons have a name, and on a phone they glide a little when you swipe, then settle on a button.
+- 💛 **About, tidied up**: Review Changes, a Help card that's just the Dashboard Tutorial, and Ko-fi and Patreon buttons that stand out.
+
 ## What's new in 3.10.2
 
 - 💾 **Save file works again** in Export settings, in every browser.

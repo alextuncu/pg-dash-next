@@ -83,6 +83,6 @@ test('Settings → Climate & Weather says how to get warnings only when no alert
   const {defaultProfile, normalizeProfile} = await import('../src/core/profiles.js');
   const p = normalizeProfile(defaultProfile('t', 'den')), m = buildModel(ha);
   const html = src => section({m, p, alertSource: () => src}, 'climate');
-  assert.match(html(false), /install <a href="https:\/\/github\.com\/seevee\/cap_alerts"[^>]*>CAP Alerts<\/a> from the Home Assistant Marketplace/);
+  assert.match(html(false), /install <a href="https:\/\/github\.com\/seevee\/cap_alerts"[^>]*>CAP Alerts<\/a> from the Marketplace/);
   assert.doesNotMatch(html(true), /CAP Alerts/);
 });

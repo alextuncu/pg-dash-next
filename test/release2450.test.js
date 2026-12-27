@@ -26,7 +26,7 @@ test('the Software update card', () => {
   assert.match(card(ent({latest_version: 'v2.44.0'}, 'off'), {updCheck: {busy: true}}), /Checking…/);
   assert.match(card(ent({in_progress: true, update_percentage: 40})), /Installing PG Dash 2.45.0… 40%/);
   assert.doesNotMatch(card(ent(), {admin: false}), /update-check|update-notes/);
-  assert.match(card({}), /wasn’t installed from the Marketplace/);
+  assert.match(card({}), /Not installed from the Marketplace/);
   assert.match(card(ent()), /data-k="updateNotice"/);
 });
 

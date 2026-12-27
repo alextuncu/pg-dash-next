@@ -16,7 +16,7 @@ const pickRow = (attrs, on, ic, name, sub, say = false, eid = '') => `<button cl
 
 /** The section of Settings: a search over everything Home Assistant has. */
 export function findPage(ctx) {
-  return `<section class="card" data-key="find-card"><p class="set-note">Search for a device to see where it is on this display, or why it isn’t. You can add it to a room or to Home from here. <b>Searching finds much more than the list below:</b> everything in Home Assistant, including what’s already on this display. Nothing in Home Assistant changes.</p>
+  return `<section class="card" data-key="find-card"><p class="set-note">Find where a device is, or why it’s missing · add it to a room or Home · <b>searches all of Home Assistant</b> · changes nothing there</p>
       <label class="search find-box">${icon('search')}<input data-find-search type="search" placeholder="Device, room or entity ID" aria-label="Find a device" autocomplete="off" value="${esc(ctx.findQ || '')}"></label>
       <div class="find-list" data-find-list>${findList(ctx, ctx.findQ)}</div></section>`;
 }
@@ -64,7 +64,7 @@ export function findList(ctx, query) {
   const {groups, rows, total} = often.length ? {groups: often, rows: 0, total: 0} : findDevices(ctx.find, q, {f});
   if (!groups.length && f) return `${tools}${browse}<div class="empty">${f.fresh && !f.on && !f.kinds?.length && !q ? 'Nothing new since you last looked.' : `Nothing${q ? ` matching “${esc(q)}”` : ''} with these filters.`}</div>${selectBar(sel)}`;
   if (!groups.length) return `${tools}${browse}<div class="empty">${q ? `Nothing in Home Assistant matches “${esc(q)}”. If the device is new, check that it’s set up in Home Assistant first.` : 'Every light, fan, switch, shade, lock and thermostat is on this display. Search to see where something is.'}</div>`;
-  return `${tools}${browse}${q ? '' : f ? `<div class="sect-t">${rows < total ? `${rows} of ${total}` : total} found</div>` : often.length ? '<div class="sect-t">Frequently Used</div><p class="set-note find-often">Used often in your home, by anyone, a remote or an automation, and not on this display.</p>' : '<div class="sect-t">Not on this display</div>'}${groups.map(g => `<div class="find-dev" data-key="fg-${esc(g.key)}">${g.items.length > 1 || g.name !== g.items[0].name ? `<div class="sect-t">${esc(g.name)}${g.room ? `<span class="n">${esc(g.room)}</span>` : ''}</div>` : ''}<div class="players-pick">${g.items.map(row).join('')}</div></div>`).join('')}
+  return `${tools}${browse}${q ? '' : f ? `<div class="sect-t">${rows < total ? `${rows} of ${total}` : total} found</div>` : often.length ? '<div class="sect-t">Frequently Used</div><p class="set-note find-often">Used often, not on this display</p>' : '<div class="sect-t">Not on this display</div>'}${groups.map(g => `<div class="find-dev" data-key="fg-${esc(g.key)}">${g.items.length > 1 || g.name !== g.items[0].name ? `<div class="sect-t">${esc(g.name)}${g.room ? `<span class="n">${esc(g.room)}</span>` : ''}</div>` : ''}<div class="players-pick">${g.items.map(row).join('')}</div></div>`).join('')}
     ${total > rows ? `<p class="set-note">${total - rows} more. ${f && !q ? 'Search, or pick another filter, to narrow it down.' : 'Type a little more of the name to narrow it down.'}</p>` : ''}${selectBar(sel)}`;
 }
 

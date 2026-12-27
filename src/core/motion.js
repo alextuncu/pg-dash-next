@@ -8,5 +8,5 @@
 export function motionState({animations = true, reduced = false} = {}) {
   if (!animations) return {mode: 'static', why: 'Off · everything holds still: themes, weather, panels and cards'};
   if (reduced) return {mode: 'off', why: 'Still · this device asks for reduced motion in its own settings'};
-  return {mode: 'on', why: 'On · themes, weather, panels and cards move · turn off on older or slower displays'};
+  return {mode: 'on', why: 'On · turn off on older or slower displays'};
 }

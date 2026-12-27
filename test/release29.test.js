@@ -81,7 +81,7 @@ test('a wall display’s own switches and buttons, and scripts only automations 
 });
 test('the page says searching finds more, and falls back when history has nothing', () => {
   const c = ctxOf(), ok = {status: 'ok', uses: USES};
-  assert.match(findPage({...c, usage: ok}), /Searching finds much more than the list below/);
+  assert.match(findPage({...c, usage: ok}), /searches all of Home Assistant/);
   const often = findList({...c, usage: ok}, '');
   assert.match(often, /Frequently Used/); assert.match(often, /used 9 times in 7 days/); assert.match(often, /Shed &lt;Light&gt;/); assert.match(often, /data-act="find-open"/);
   assert.match(findList({...c, usage: {status: 'loading'}}, ''), /Checking/);

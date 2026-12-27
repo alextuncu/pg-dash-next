@@ -67,3 +67,24 @@ test('155: the Dock glides a little on and settles on a button, never thrown to 
   assert.equal(easeOutCubic(0), 0); assert.equal(easeOutCubic(1), 1); assert.ok(easeOutCubic(0.5) > 0.5, 'eases out');
   assert.match(PHONE_CSS, /\.navscroll\[data-glide\]\{scroll-snap-type:none;touch-action:none\}/);
 });
+
+test('157: explanations are shorthand, and the safety points stay', () => {
+  const p = normalizeProfile(defaultProfile('d')), dev = settings(p, 'device'), sec = settings(p, 'security');
+  assert.match(dev, /Stops moving, renaming, hiding and adding · everything still works · isn’t security: anyone can turn it off/);
+  assert.match(dev, /In hold menus and lists, e\.g\. light\.kitchen_island · tap to copy/);
+  assert.doesNotMatch(dev, /to tell devices apart when troubleshooting/);
+  assert.match(sec, /Asks first: unlock, open the garage, arm, disarm/);
+  assert.match(settings(p, 'navigation'), /Drag [\s\S]*to reorder · switch to turn a page on or off · off pages keep their place/);
+  assert.doesNotMatch(settings(p, 'covers'), /\(also Calendar/, 'a note from the proposal never reaches the page');
+});
+
+test('156: two columns on wide panes, tighter on short screens, phone controls beside their names when they fit', () => {
+  assert.match(CSS, /\.set-pane\{container-type:inline-size\}/);
+  assert.match(CSS, /@container \(min-width:1200px\)\{\.set-pane \.set-col\{display:block;columns:2/);
+  assert.match(CSS, /\.set-pane \.set-col>\*\{break-inside:avoid/);
+  assert.match(CSS, /@media \(max-height:820px\)\{\.pg:not\(\[data-layout=phone\]\) \.settings-v \.page-h/);
+  assert.match(PHONE_CSS, /\.pg\[data-layout=phone\] \.set-row>div:first-child\{min-width:0;flex:1 1 110px\}/);
+  const home = settings(normalizeProfile(defaultProfile('d')), 'home');
+  const card = home.slice(home.indexOf('data-key="home-style"'), home.indexOf('</section>', home.indexOf('data-key="home-style"')));
+  assert.match(card, /data-key="layout-home"/, 'Page layout is in the Home style card, not a card of its own');
+});

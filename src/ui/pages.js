@@ -50,7 +50,7 @@ export function pageMenuSheet(ctx, page) {
 }
 
 /** Settings: this page's layout, with Adjust and Reset. `why` says why it can't be adjusted here. */
-export function pageLayoutRow(ctx, page, why = 'There’s only one thing on this page, so there’s nothing to move') {
+export function pageLayoutRow(ctx, page, why = 'One card · nothing to move') {
   const can = canAdjust(ctx, page), moved = can && isAdjusted(ctx, page);
   // GitHub #27: Security's parts hidden with Adjust layout come back from here, where someone looking for them is.
   const gone = page === 'security' ? ((ctx.p.hidden || {})[SEC_CARDS] || []).length : 0;

@@ -58,7 +58,7 @@ test('the page offers the voice with a typed message only; Settings shows it and
   assert.doesNotMatch(voice, /data-act="ann-voice"/);
   const set = annSettings(ctx(), {setCard: (t, b) => `<h3>${t}</h3>${b}`, pageCard: () => '', setRow: (l, v) => `<b>${l}</b>${v}`});
   assert.match(set, /Voice for typed messages.*House voice/);
-  assert.match(set, /Read out by Home Assistant Cloud, in the house voice set in its options/);
+  assert.match(set, /Read by Home Assistant Cloud, in the house voice/);
   assert.match(set, /An administrator changes these/);
 });
 
