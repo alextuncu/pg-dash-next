@@ -485,6 +485,8 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .home.own .col>.card{flex-shrink:0!important}
 /* 2.42.0: with more cards, a standard wide column scrolls too once it's full, instead of drawing one card over another. Shortcuts and the room still give up their space first. */
 .pg[data-layout=wide] .home:not(.own) .col{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:-12px;padding:12px}
+/* GitHub #54: Chrome lets no wheel past a box with overflow:auto and overscroll-behavior:contain, even one with nothing to scroll, so over a card the mouse moved nothing and only the gaps scrolled Home Assistant's page. With a mouse, a page's boxes hand the wheel on; touch screens (no pull-to-refresh behind a list) and popups keep it. */
+@media (hover:hover) and (pointer:fine){.pg #view,.pg #view *{overscroll-behavior:auto!important}}
 .pg[data-layout=wide] .home .col>.a-status{flex-shrink:0}
 /* Classic's chores and to-do cards (3.2.0): at most 360px each, scrolling inside; the room card keeps its full height beside them, and the column scrolls */
 .pg[data-layout=wide] .home .col:has(>.h-fam)>:not(.h-fam){flex-shrink:0}.pg[data-layout=wide] .home .col:has(>.h-fam)>.a-room{flex:1 0 auto}.pg[data-layout=wide] .home .col>.h-fam{flex:0 0 auto;max-height:360px}
