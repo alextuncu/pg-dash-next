@@ -139,8 +139,17 @@ export function fanSheet(e, m, section, {inShortcuts = null, locked = false, ids
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
 
+/**
+ * GitHub #60: whether a garage, gate or door asks before it opens, said where it's opened. With Settings → Security's confirmation on
+ * every one asks; with it off, this display can still make this one ask (askFirst, as a switch's Ask before switching does).
+ */
+function coverAsks(e, asks) {
+  if (asks === 'security') return `<p class="hint cover-asks">${icon('shield')}Open asks first · Settings → Security</p>`;
+  return `<button class="chip ghost cover-asks" data-act="ask-first" data-id="${esc(e.id)}" aria-pressed="${!!asks}">${icon(asks ? 'check' : 'shield')}Ask before opening</button>`;
+}
+
 /** A shade, blind, awning or other cover: only the buttons it supports, and a slider where it can stop part way. Opening a garage, gate or door asks first. */
-export function coverSheet(e, m, section, {locked = false, ids = false, skip = null, pics = ''} = {}) {
+export function coverSheet(e, m, section, {locked = false, ids = false, skip = null, pics = '', asks = 'security'} = {}) {
   const f = e.features || 0, id = esc(e.id), room = m.rooms[e.room]?.name || '', at = e.state === 'closed' ? 0 : e.position ?? (e.state === 'open' ? 100 : 0), slides = (f & COVER.position) && !e.access;
   const btn = (bit, attrs, ic, label, off = false) => (f & bit ? `<button class="btn" ${attrs} ${off ? 'disabled' : ''}>${icon(ic)}${label}</button>` : '');
   const main = [btn(COVER.open, e.access ? `data-act="ask-garage-open" data-id="${id}"` : `data-act="cover" data-id="${id}" data-v="open"`, 'upload', 'Open', e.state === 'open' && (e.position == null || e.position >= 100)),
@@ -151,9 +160,10 @@ export function coverSheet(e, m, section, {locked = false, ids = false, skip = n
       ${slides ? `<div class="vslider" data-vs="${id}" style="--v:${at / 100};--tglow:150,190,235"><i></i>${icon('blinds')}<span class="val num">${at ? `${Math.round(at)}%` : 'Closed'}</span></div>` : '<div></div>'}
       <div class="lpane">
         <div class="cover-btns">${main || '<p class="hint">Home Assistant offers no open or close for this one.</p>'}</div>
+        ${e.access && main && !locked ? coverAsks(e, asks) : ''}
         ${tilt ? `<div class="sect-t">Slats</div><div class="cover-btns">${tilt}</div>` : ''}
         <div class="sheet-actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-act="more" data-id="${id}">More settings</button></div>
-        ${sharedChips(m, e.id, section, null, locked, e.access ? null : skip, e.access ? '' : pics)}
+        ${sharedChips(m, e.id, section, null, locked, e.access ? null : skip, pics)}
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
@@ -207,6 +217,7 @@ function itemActions(ctx, id, section, tile = null) {
   if (e.kind === 'action') out.push(e.domain === 'input_boolean' ? ['toggle', 'power', e.on ? 'Turn off' : 'Turn on', '', idA] : ['run', 'sparkle', 'Run now', '', idA]);
   else if (e.kind === 'switch' || e.kind === 'automation') out.push(['toggle', 'power', e.on ? 'Turn off' : 'Turn on', '', idA]);
   // Ask before running (3.1.0): a script, scene, toggle or switch that shouldn't run at one tap on a wall display asks "Are you sure?" first.
+  if (e.kind === 'cover' && e.access && !asks) out.push(['ask-first', 'shield', 'Ask before opening', 'Are you sure? before it opens, on this display', idA, (ctx.p.askFirst || []).includes(id)]);   // GitHub #60
   if (['action', 'switch', 'automation'].includes(e.kind)) out.push(['ask-first', 'shield', e.kind === 'switch' || e.domain === 'input_boolean' ? 'Ask before switching' : 'Ask before running', 'Are you sure? at every tap, on this display', idA, (ctx.p.askFirst || []).includes(id)]);
   else if (e.kind === 'opening') out.push(['contact-open', 'door', 'Change type', `Now: ${CONTACT_WORDS[e.where]?.[0] || 'Outside door'}`, idA]);
   else if (e.kind === 'light') {

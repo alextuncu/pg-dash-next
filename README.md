@@ -94,6 +94,10 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.12.1
+
+- 🔧 **Fixes**: Group repeats folds a sensor's readings across the day, garage doors and gates get a photo and **Ask before opening**, the phone Dock's scroll bar reaches its end, and Media tiles show a TV for a TV.
+
 ## What's new in 3.12.0
 
 - 🧹 **Dehumidifiers and robot vacuums** in their rooms, each with its own popup: humidity and modes, or Start, Pause and Dock.

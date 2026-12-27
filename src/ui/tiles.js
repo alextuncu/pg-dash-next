@@ -2,6 +2,7 @@
 // The cards come from the register (src/core/cardreg.js); this file draws each kind (TILE_VIEWS) and the screen around them. Taps, slides
 // and holds are PG Dash's own: a light is a `data-tile` like every device tile, anything else names an existing action and menu.
 import {airvacBusy, airvacStatus} from '../core/airvac.js';
+import {devIcon} from './player.js';
 import {icon} from './icons.js';
 import {esc, entityIcon, glowOf, menuSwitch, rowId, choresMineSwitch} from './html.js';
 import {RR, RR_TEMP, RR_HUM, roomReadings, rrSection} from '../core/roomclimate.js';
@@ -297,12 +298,13 @@ export const TILE_VIEWS = {
     const small = z === 's', vp = volumePlayer(ctx.m, e), vol = vp.available && !['off', 'standby'].includes(vp.state) ? volumeControl(vp).kind : null;
     // A slide turns the volume (_volSlide): the bar fills like a light's while it moves, then fades. Behind it, the cover, large and soft.
     // GitHub #53: only Small has the cover behind it (it shows no thumbnail); Wide and Large show the cover as a thumbnail, so behind them a
-    // faint music note (a TV's screen for a TV) instead of the same picture stretched across the tile.
+    // faint music note (a TV's screen for a TV) instead of the same picture stretched across the tile, whether or not there's a cover (3.12.1).
     const shown = ctx.volShow?.id === id, step = ctx.volShow?.step;
+    const tv = devIcon(e) === 'tv', plic = `<span class="tt-bgic tt-plic" aria-hidden="true">${icon(tv ? 'tv' : 'music')}</span>`;   // #53: from its device class, and with no cover too
     const bar = vol ? `<span class="tt-vol${shown ? ' on' : ''}" style="--vol:${vol === 'level' ? vp.volume ?? 0 : 0}" aria-hidden="true"><i></i><b>${vol === 'level' ? `${Math.round((vp.volume ?? 0) * 100)}%` : step > 0 ? 'Volume up' : step < 0 ? 'Volume down' : 'Volume'}</b></span>` : '';
     return {cls: `tt-pl${art ? ' arted' : ''}${paused ? ' paused' : ''}${vol ? ' canvol' : ''}`, style: '', label: `${name}: ${title}${play ? ', playing' : paused ? ', paused' : ''}${vol === 'level' ? `, volume ${Math.round((vp.volume ?? 0) * 100)} percent` : ''}`,
       body: `${art ? small ? `<canvas class="tt-blur" width="${BLUR_PX}" height="${BLUR_PX}" data-blur="${esc(art)}" aria-hidden="true"></canvas>`
-        : `<span class="tt-bgic tt-plic" aria-hidden="true">${icon(/tv/i.test(e.name) ? 'tv' : 'music')}</span>` : ''}${bar}${tlHd(e.app && /tv/i.test(e.name) ? 'tv' : /tv/i.test(e.name) ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
+        : plic : small ? '' : plic}${bar}${tlHd(tv ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
       ${small ? `<div class="tt-row tt-bot"><div class="tt-two">${esc(title)}</div>${btn}</div>`
         : `<div class="tt-row tt-bot">${art ? `<span class="tt-art" style="background-image:url('${esc(art)}')"></span>` : ''}<div class="tt-grow"><div class="tt-n tt-clip">${esc(title)}</div><div class="tt-s tt-clip">${esc(play || paused ? e.artist || '' : '')}</div></div>${btn}</div>`}`};
   },

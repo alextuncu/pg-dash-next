@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.12.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.12.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.12.0';
+const PG_DASH_VERSION = '3.12.1';
 // \u2500\u2500 src/core/airvac.js
 const VAC = {pause: 4, stop: 8, home: 16, fanSpeed: 32, locate: 512, spot: 1024, start: 8192};
 const HUM_MODES = 1;
@@ -5680,18 +5680,18 @@ const PHONE_CSS = `
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn{flex:none}
 .pg[data-layout=phone] .navind{display:none;position:absolute;left:0;right:0;bottom:1px;height:3px;pointer-events:none}
 .pg[data-layout=phone] .navind[data-over]{display:block}
-.pg[data-layout=phone] .navind>b{position:absolute;left:30%;right:30%;top:0;bottom:0}
+.pg[data-layout=phone] .navind>b{position:absolute;left:16px;right:16px;top:0;bottom:0}   /* GitHub #61: the whole bar, so its end is the dock's end (it was the middle 40%, and looked stuck) */
 .pg[data-layout=phone] .navind>b>s{position:absolute;top:0;bottom:0;left:calc(var(--a,0) * 100%);width:calc(var(--w,1) * 100%);border-radius:2px;background:var(--ink3,var(--ink2));opacity:.55}
 .pg[data-layout=phone] .navind::before,.pg[data-layout=phone] .navind::after{content:'';display:none;position:absolute;top:-1px;width:5px;height:5px;border-radius:50%;background:var(--bad)}
-.pg[data-layout=phone] .navind::before{left:24px}
-.pg[data-layout=phone] .navind::after{right:24px}
+.pg[data-layout=phone] .navind::before{left:5px}
+.pg[data-layout=phone] .navind::after{right:5px}
 .pg[data-layout=phone] .navind:is([data-flag=start],[data-flag=both])::before,.pg[data-layout=phone] .navind:is([data-flag=end],[data-flag=both])::after{display:block}
 .pg[data-layout=phone]:not([data-bar]) .navind{left:auto;right:2px;top:0;bottom:0;width:3px;height:auto}
 .pg[data-layout=phone][data-dock=left] .navind{right:auto;left:calc(2px + var(--sal))}
-.pg[data-layout=phone]:not([data-bar]) .navind>b{left:0;right:0;top:30%;bottom:30%}
+.pg[data-layout=phone]:not([data-bar]) .navind>b{left:0;right:0;top:16px;bottom:16px}
 .pg[data-layout=phone]:not([data-bar]) .navind>b>s{left:0;right:0;width:auto;top:calc(var(--a,0) * 100%);height:calc(var(--w,1) * 100%)}
-.pg[data-layout=phone]:not([data-bar]) .navind::before{left:-1px;top:14px}
-.pg[data-layout=phone]:not([data-bar]) .navind::after{left:-1px;right:auto;top:auto;bottom:14px}
+.pg[data-layout=phone]:not([data-bar]) .navind::before{left:-1px;top:5px}
+.pg[data-layout=phone]:not([data-bar]) .navind::after{left:-1px;right:auto;top:auto;bottom:5px}
 .pg[data-layout=phone] #toasts{bottom:calc(84px + var(--sab));width:calc(100% - 24px)}
 .pg[data-layout=phone] .toast{max-width:100%}
 .pg[data-layout=phone] .arrange-bar{bottom:calc(84px + var(--sab))}
@@ -10278,7 +10278,11 @@ return `<div class="sheet-h"><span class="iconbtn fanic ${e.on ? 'on' : ''}" sty
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
-function coverSheet(e, m, section, {locked = false, ids = false, skip = null, pics = ''} = {}) {
+function coverAsks(e, asks) {
+if (asks === 'security') return `<p class="hint cover-asks">${icon('shield')}Open asks first \u00b7 Settings \u2192 Security</p>`;
+return `<button class="chip ghost cover-asks" data-act="ask-first" data-id="${esc(e.id)}" aria-pressed="${!!asks}">${icon(asks ? 'check' : 'shield')}Ask before opening</button>`;
+}
+function coverSheet(e, m, section, {locked = false, ids = false, skip = null, pics = '', asks = 'security'} = {}) {
 const f = e.features || 0, id = esc(e.id), room = m.rooms[e.room]?.name || '', at = e.state === 'closed' ? 0 : e.position ?? (e.state === 'open' ? 100 : 0), slides = (f & COVER.position) && !e.access;
 const btn = (bit, attrs, ic, label, off = false) => (f & bit ? `<button class="btn" ${attrs} ${off ? 'disabled' : ''}>${icon(ic)}${label}</button>` : '');
 const main = [btn(COVER.open, e.access ? `data-act="ask-garage-open" data-id="${id}"` : `data-act="cover" data-id="${id}" data-v="open"`, 'upload', 'Open', e.state === 'open' && (e.position == null || e.position >= 100)),
@@ -10289,9 +10293,10 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track
       ${slides ? `<div class="vslider" data-vs="${id}" style="--v:${at / 100};--tglow:150,190,235"><i></i>${icon('blinds')}<span class="val num">${at ? `${Math.round(at)}%` : 'Closed'}</span></div>` : '<div></div>'}
       <div class="lpane">
         <div class="cover-btns">${main || '<p class="hint">Home Assistant offers no open or close for this one.</p>'}</div>
+        ${e.access && main && !locked ? coverAsks(e, asks) : ''}
         ${tilt ? `<div class="sect-t">Slats</div><div class="cover-btns">${tilt}</div>` : ''}
         <div class="sheet-actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-act="more" data-id="${id}">More settings</button></div>
-        ${sharedChips(m, e.id, section, null, locked, e.access ? null : skip, e.access ? '' : pics)}
+        ${sharedChips(m, e.id, section, null, locked, e.access ? null : skip, pics)}
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
@@ -10336,6 +10341,7 @@ if (!e.available) return [sc, rm].filter(Boolean);
 const asks = ctx.p.confirmSecurity === false ? '' : 'Asks first';
 if (e.kind === 'action') out.push(e.domain === 'input_boolean' ? ['toggle', 'power', e.on ? 'Turn off' : 'Turn on', '', idA] : ['run', 'sparkle', 'Run now', '', idA]);
 else if (e.kind === 'switch' || e.kind === 'automation') out.push(['toggle', 'power', e.on ? 'Turn off' : 'Turn on', '', idA]);
+if (e.kind === 'cover' && e.access && !asks) out.push(['ask-first', 'shield', 'Ask before opening', 'Are you sure? before it opens, on this display', idA, (ctx.p.askFirst || []).includes(id)]);
 if (['action', 'switch', 'automation'].includes(e.kind)) out.push(['ask-first', 'shield', e.kind === 'switch' || e.domain === 'input_boolean' ? 'Ask before switching' : 'Ask before running', 'Are you sure? at every tap, on this display', idA, (ctx.p.askFirst || []).includes(id)]);
 else if (e.kind === 'opening') out.push(['contact-open', 'door', 'Change type', `Now: ${CONTACT_WORDS[e.where]?.[0] || 'Outside door'}`, idA]);
 else if (e.kind === 'light') {
@@ -13313,6 +13319,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .rs-lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:8px}.rs-lines .page-row{position:relative;min-width:0}.rs-lines .page-row small{color:var(--ink2);font-size:14px}.rs-lines .page-row.lit small{color:var(--accent);font-weight:600}
 .vslider[data-vs^='cover.'] .val{font-size:21px}
 .cover-btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.cover-btns .btn[disabled]{opacity:.4}
+.cover-asks{margin:0 0 10px}p.cover-asks{display:flex;align-items:center;gap:6px;color:var(--ink2)}p.cover-asks svg.i{width:15px;height:15px;flex:none}
 /* Interface lock: ways into adding and arranging aren't shown */
 .pg[data-locked] [data-act=add-sc],.pg[data-locked] [data-act=home-add],.pg[data-locked] [data-act=home-room-open],.pg[data-locked] [data-act=space-add],.pg[data-locked] [data-act=show-hidden],.pg[data-locked] [data-act=show-ignored]{display:none}
 .lock-on{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}.lock-on .ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(var(--glow),.16);color:var(--accent)}.lock-on b{display:block;font-size:17px}.lock-on div>span{font-size:14px;line-height:1.45;color:var(--ink2)}
@@ -14619,10 +14626,11 @@ const title = play || paused ? e.title || e.app || (play ? 'Playing' : 'Paused')
 const btn = play || paused ? `<button class="tt-rnd on" data-act="media" data-cmd="toggle" data-id="${esc(id)}" aria-label="${play ? 'Pause' : 'Play'} ${esc(name)}">${icon(play ? 'pause' : 'play')}</button>` : '';
 const small = z === 's', vp = volumePlayer(ctx.m, e), vol = vp.available && !['off', 'standby'].includes(vp.state) ? volumeControl(vp).kind : null;
 const shown = ctx.volShow?.id === id, step = ctx.volShow?.step;
+const tv = devIcon(e) === 'tv', plic = `<span class="tt-bgic tt-plic" aria-hidden="true">${icon(tv ? 'tv' : 'music')}</span>`;
 const bar = vol ? `<span class="tt-vol${shown ? ' on' : ''}" style="--vol:${vol === 'level' ? vp.volume ?? 0 : 0}" aria-hidden="true"><i></i><b>${vol === 'level' ? `${Math.round((vp.volume ?? 0) * 100)}%` : step > 0 ? 'Volume up' : step < 0 ? 'Volume down' : 'Volume'}</b></span>` : '';
 return {cls: `tt-pl${art ? ' arted' : ''}${paused ? ' paused' : ''}${vol ? ' canvol' : ''}`, style: '', label: `${name}: ${title}${play ? ', playing' : paused ? ', paused' : ''}${vol === 'level' ? `, volume ${Math.round((vp.volume ?? 0) * 100)} percent` : ''}`,
 body: `${art ? small ? `<canvas class="tt-blur" width="${BLUR_PX}" height="${BLUR_PX}" data-blur="${esc(art)}" aria-hidden="true"></canvas>`
-: `<span class="tt-bgic tt-plic" aria-hidden="true">${icon(/tv/i.test(e.name) ? 'tv' : 'music')}</span>` : ''}${bar}${tlHd(e.app && /tv/i.test(e.name) ? 'tv' : /tv/i.test(e.name) ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
+: plic : small ? '' : plic}${bar}${tlHd(tv ? 'tv' : 'speaker', name, play ? tlDoing('eq') : '')}
       ${small ? `<div class="tt-row tt-bot"><div class="tt-two">${esc(title)}</div>${btn}</div>`
 : `<div class="tt-row tt-bot">${art ? `<span class="tt-art" style="background-image:url('${esc(art)}')"></span>` : ''}<div class="tt-grow"><div class="tt-n tt-clip">${esc(title)}</div><div class="tt-s tt-clip">${esc(play || paused ? e.artist || '' : '')}</div></div>${btn}</div>`}`};
 },
@@ -18436,16 +18444,16 @@ for (const r of rows) if (r.by) n.set(r.by, (n.get(r.by) || 0) + 1);
 return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max).map(x => x[0]);
 }
 function activityGroup(rows, dayOf) {
-const out = [];
-for (let i = 0; i < rows.length;) {
-let j = i + 1;
-while (j < rows.length && rows[j].id === rows[i].id && dayOf(rows[j].t) === dayOf(rows[i].t)) j++;
-const run = rows.slice(i, j);
-if (run.length >= RA_RUN && !RA_CONTROLS.has(run[0].kind)) {
-const by = run.every(r => r.by === run[0].by) ? run[0].by : '';
+const key = r => `${r.id}|${dayOf(r.t)}`, runs = new Map();
+for (const r of rows) if (!RA_CONTROLS.has(r.kind)) { const k = key(r); runs.set(k, [...(runs.get(k) || []), r]); }
+const out = [], done = new Set();
+for (const r of rows) {
+const k = key(r), run = RA_CONTROLS.has(r.kind) ? null : runs.get(k);
+if (!run || run.length < RA_RUN) { out.push(r); continue; }
+if (done.has(k)) continue;
+done.add(k);
+const by = run.every(x => x.by === run[0].by) ? run[0].by : '';
 out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes \u00b7 last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length});
-} else out.push(...run);
-i = j;
 }
 return out;
 }
@@ -19928,7 +19936,7 @@ return this._h24.v;
 }
 _navScroll(rail) {
 const row = rail.querySelector('.navscroll') || rail, ind = rail.querySelector('.navind'), own = row === rail;
-if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); }
+if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); row.addEventListener('scrollend', () => this._navInd(row, ind), {passive: true}); }
 const cur = row.querySelector('[aria-current=page]');
 if (cur && this._navAt !== this._view) {
 this._navAt = this._view;
@@ -20297,7 +20305,7 @@ html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, id
 } else if (s.type === 'cover') {
 const e = ctx.m.entities[s.id];
 if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
-html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id)});
+html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id), asks: ctx.p.confirmSecurity ? 'security' : (ctx.p.askFirst || []).includes(s.id)});
 } else if (s.type === 'found' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
 html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
 if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
@@ -21392,7 +21400,7 @@ this._toast('The import couldn\u2019t be saved. Your settings haven\u2019t chang
 _sensitive(e, what, label) {
 if (!e) return;
 const s = sensitiveAction(e, what, label);
-if (this._profile.confirmSecurity) this._sheet = {type: 'confirm', ...s};
+if (this._profile.confirmSecurity || (this._profile.askFirst || []).includes(e.id)) this._sheet = {type: 'confirm', ...s};
 else this._runSensitive(s);
 this._render();
 }
@@ -22656,6 +22664,7 @@ case 'ask-first': {
 if (!e) return;
 const before = this._profile.askFirst || [], on = !before.includes(id);
 await this._save({askFirst: on ? [...before, id] : before.filter(x => x !== id)});
+if (e.kind === 'cover') return this._toast(on ? `${e.name} asks before it opens` : `${e.name} opens without asking`, on ? 'shield' : 'check');
 return this._toast(on ? `${e.name} asks before it runs` : `${e.name} runs at a tap again`, on ? 'shield' : 'check');
 }
 case 'shortcut-toggle': {
