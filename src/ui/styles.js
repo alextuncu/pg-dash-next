@@ -239,6 +239,8 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .ct-sw{grid-template-columns:repeat(5,52px);justify-content:start}
 /* rows size to their content: never squeeze a 2-line shortcut or a tile's status line */
 .sc-card .shortcuts{grid-auto-rows:max-content}
+.ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:8px 2px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;text-align:left;cursor:pointer;flex:none}
+.ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */
 .pg:not([data-layout=mini]):not([data-layout=phone]) .sc-card .sc:not(.add){min-height:100px}
