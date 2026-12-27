@@ -62,7 +62,7 @@ import {renderClimate, dial, dialFrame, dialValue, climatePicker, thermostatCard
 import {renderMedia, pickPlayer, playerOrder, mmss, playerSheet, remoteSheet, artworkSheet, fitPlayerSheet} from './ui/media.js';
 import {renderSecurity, liveCameraCard, protectSheet} from './ui/security.js';
 import {protectPlan, protectChosen, cleanProtect, isSecureNow, sentText, PROTECT_ARM} from './core/protect.js';
-import {renderCalendar, calDaySheet, calEventSheet, calEditSheet, keyDay} from './ui/calendar.js';
+import {renderCalendar, calDaySheet, calEventSheet, calEditSheet, calPickSheet, keyDay} from './ui/calendar.js';
 import {remoteCall} from './core/remote.js';
 import {calWritable, calCan, calDraft, draftOf, draftProblem, calCreateMsg, calUpdateMsg, calDeleteMsg, calError, CAL_CACHE_KEY, calCacheRead, calCacheText, calCacheKey, todoEvents, calPageShown} from './core/calextras.js';
 import {calRange, calStep, cleanCalView} from './core/calmonth.js';
@@ -2422,6 +2422,7 @@ class PgDash extends HTMLElement {
     } else if (s.type === 'timer') html = timerSheet(ctx, s);
     else if (s.type === 'stopwatch') { html = stopwatchSheet(ctx); this._swFast(); }
     else if (s.type === 'cal-day') html = calDaySheet(ctx, s);
+    else if (s.type === 'cal-pick') html = calPickSheet(ctx);
     else if (s.type === 'cal-edit') html = calEditSheet(ctx, s);
     else if (s.type === 'cal-event') {
       html = calEventSheet(ctx, s);
@@ -3960,6 +3961,8 @@ class PgDash extends HTMLElement {
         return this._calSend(calDeleteMsg(e, el.dataset.range || ''), `${e.title} deleted`, 'deleted');
       }
       case 'cal-todo-done': this._sheet = this._sheet?.back || null; return this._famTick(id, el.dataset.uid);   // a to-do on its day: done, as on the Family page
+      case 'cal-pick': this._sheet = {type: 'cal-pick'}; return this._render();   // GitHub #15: many calendars choose in a list
+      case 'cal-page-all': return this._save({calPageOff: []});
       case 'cal-page-cal': {   // the page's chips: this page only (Home's Up next keeps it)
         const off = this._profile.calPageOff || [], v = el.dataset.v;
         return this._save({calPageOff: off.includes(v) ? off.filter(x => x !== v) : [...off, v]});

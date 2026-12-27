@@ -99,7 +99,7 @@ Most homes need no other configuration. If you do, see the [card options](docs/S
 - 🧹 **Dehumidifiers and robot vacuums** in their rooms, each with its own popup: humidity and modes, or Start, Pause and Dock.
 - 🔎 **Room activity search**: find a device, show controls or sensors, see who did it, and fold repeated readings into one line.
 - 🎨 **Change icon** for any device, on this display.
-- 🧒 **A kid's own chores** on their Home, and fixes for the mouse wheel, Compact's Home Assistant cards, washers in any language, the Month tile and the Media tile.
+- 🧒 **A kid's own chores** on their Home, and fixes for the mouse wheel, Compact's Home Assistant cards, washers in any language, the Month tile, the Media tile, and the Calendar page in Safari with many calendars.
 
 ## What's new in 3.11.1
 
