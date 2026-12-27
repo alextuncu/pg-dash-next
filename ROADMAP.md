@@ -28,6 +28,8 @@ Ideas without a date.
 - **Controls for more kinds of device.** 3.12.0 added dehumidifiers, humidifiers and robot vacuums (start, pause, dock, locate, suction); still to come: cleaning chosen rooms where the integration offers them, lawn mowers, valves and water heaters.
 - **Save a chosen icon in Home Assistant.** 3.12.0's *Change icon* is for one display. An administrator could also save it in Home Assistant for every display, once PG Dash draws Home Assistant's own icon on its light and fan tiles too (today it draws its own there).
 
+- **Shutters on the Security page, and in Protect This House** ([issue 62](https://github.com/power-geek-tech/pg-dash-next/issues/62)). A *Shutters* group beside Locks & garage and Outside doors & windows (*5 shutters · 1 open*, each with how far open). Protect This House could close the ones you choose: only ever closing, off by default for each shutter, skipping and naming any that are offline, and listed in its summary (*Closing 2 shutters…*). Perhaps an open shutter could count as needing attention while the alarm is armed or at night, as a choice.
+
 **People and family**
 
 - **Better family location: a mini map on the Family tile** ([issue 30](https://github.com/power-geek-tech/pg-dash-next/issues/30)). A Wide or Large Family tile could draw a small dark map behind the faces, in the person popup's style, with a mockup from the issue: zoomed in on the house when everyone's home; when someone's away, either **Fit everyone** (zoom out just enough, the away person dimmed, with distance or zone) or **House stays fixed** (the away person at the edge with only *Away* or the zone name, so a shared wall screen never shows where exactly). The privacy choice would be the default on shared displays.

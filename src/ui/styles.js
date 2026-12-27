@@ -660,6 +660,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .rs-lines{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:8px}.rs-lines .page-row{position:relative;min-width:0}.rs-lines .page-row small{color:var(--ink2);font-size:14px}.rs-lines .page-row.lit small{color:var(--accent);font-weight:600}
 .vslider[data-vs^='cover.'] .val{font-size:21px}
 .cover-btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.cover-btns .btn[disabled]{opacity:.4}
+.cover-asks{margin:0 0 10px}p.cover-asks{display:flex;align-items:center;gap:6px;color:var(--ink2)}p.cover-asks svg.i{width:15px;height:15px;flex:none}
 /* Interface lock: ways into adding and arranging aren't shown */
 .pg[data-locked] [data-act=add-sc],.pg[data-locked] [data-act=home-add],.pg[data-locked] [data-act=home-room-open],.pg[data-locked] [data-act=space-add],.pg[data-locked] [data-act=show-hidden],.pg[data-locked] [data-act=show-ignored]{display:none}
 .lock-on{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}.lock-on .ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(var(--glow),.16);color:var(--accent)}.lock-on b{display:block;font-size:17px}.lock-on div>span{font-size:14px;line-height:1.45;color:var(--ink2)}

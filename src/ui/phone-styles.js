@@ -39,18 +39,18 @@ export const PHONE_CSS = `
 .pg[data-layout=phone][data-navscroll]:not([data-bar]) .navscroll>.navbtn{flex:none}
 .pg[data-layout=phone] .navind{display:none;position:absolute;left:0;right:0;bottom:1px;height:3px;pointer-events:none}
 .pg[data-layout=phone] .navind[data-over]{display:block}
-.pg[data-layout=phone] .navind>b{position:absolute;left:30%;right:30%;top:0;bottom:0}
+.pg[data-layout=phone] .navind>b{position:absolute;left:16px;right:16px;top:0;bottom:0}   /* GitHub #61: the whole bar, so its end is the dock's end (it was the middle 40%, and looked stuck) */
 .pg[data-layout=phone] .navind>b>s{position:absolute;top:0;bottom:0;left:calc(var(--a,0) * 100%);width:calc(var(--w,1) * 100%);border-radius:2px;background:var(--ink3,var(--ink2));opacity:.55}
 .pg[data-layout=phone] .navind::before,.pg[data-layout=phone] .navind::after{content:'';display:none;position:absolute;top:-1px;width:5px;height:5px;border-radius:50%;background:var(--bad)}
-.pg[data-layout=phone] .navind::before{left:24px}
-.pg[data-layout=phone] .navind::after{right:24px}
+.pg[data-layout=phone] .navind::before{left:5px}
+.pg[data-layout=phone] .navind::after{right:5px}
 .pg[data-layout=phone] .navind:is([data-flag=start],[data-flag=both])::before,.pg[data-layout=phone] .navind:is([data-flag=end],[data-flag=both])::after{display:block}
 .pg[data-layout=phone]:not([data-bar]) .navind{left:auto;right:2px;top:0;bottom:0;width:3px;height:auto}
 .pg[data-layout=phone][data-dock=left] .navind{right:auto;left:calc(2px + var(--sal))}
-.pg[data-layout=phone]:not([data-bar]) .navind>b{left:0;right:0;top:30%;bottom:30%}
+.pg[data-layout=phone]:not([data-bar]) .navind>b{left:0;right:0;top:16px;bottom:16px}
 .pg[data-layout=phone]:not([data-bar]) .navind>b>s{left:0;right:0;width:auto;top:calc(var(--a,0) * 100%);height:calc(var(--w,1) * 100%)}
-.pg[data-layout=phone]:not([data-bar]) .navind::before{left:-1px;top:14px}
-.pg[data-layout=phone]:not([data-bar]) .navind::after{left:-1px;right:auto;top:auto;bottom:14px}
+.pg[data-layout=phone]:not([data-bar]) .navind::before{left:-1px;top:5px}
+.pg[data-layout=phone]:not([data-bar]) .navind::after{left:-1px;right:auto;top:auto;bottom:5px}
 .pg[data-layout=phone] #toasts{bottom:calc(84px + var(--sab));width:calc(100% - 24px)}
 .pg[data-layout=phone] .toast{max-width:100%}
 .pg[data-layout=phone] .arrange-bar{bottom:calc(84px + var(--sab))}

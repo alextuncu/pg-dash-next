@@ -1815,7 +1815,7 @@ class PgDash extends HTMLElement {
    */
   _navScroll(rail) {
     const row = rail.querySelector('.navscroll') || rail, ind = rail.querySelector('.navind'), own = row === rail;   // elsewhere the dock itself scrolls (2.26.2)
-    if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); }
+    if (ind && !row._pgScroll) { row._pgScroll = true; row.addEventListener('scroll', () => this._navInd(row, ind), {passive: true}); row.addEventListener('scrollend', () => this._navInd(row, ind), {passive: true}); }   // scrollend: where a swipe settles (GitHub #61)
     const cur = row.querySelector('[aria-current=page]');
     if (cur && this._navAt !== this._view) {
       this._navAt = this._view;
@@ -2264,7 +2264,7 @@ class PgDash extends HTMLElement {
     } else if (s.type === 'cover') {
       const e = ctx.m.entities[s.id];
       if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
-      html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id)});
+      html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id), asks: ctx.p.confirmSecurity ? 'security' : (ctx.p.askFirst || []).includes(s.id)});
     } else if (s.type === 'found' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
       html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
       if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }   // gone from Home Assistant while it was open
@@ -3525,7 +3525,7 @@ class PgDash extends HTMLElement {
   _sensitive(e, what, label) {
     if (!e) return;
     const s = sensitiveAction(e, what, label);
-    if (this._profile.confirmSecurity) this._sheet = {type: 'confirm', ...s};
+    if (this._profile.confirmSecurity || (this._profile.askFirst || []).includes(e.id)) this._sheet = {type: 'confirm', ...s};   // GitHub #60: a garage or gate can ask on its own
     else this._runSensitive(s);
     this._render();
   }
@@ -4839,6 +4839,7 @@ class PgDash extends HTMLElement {
         if (!e) return;
         const before = this._profile.askFirst || [], on = !before.includes(id);
         await this._save({askFirst: on ? [...before, id] : before.filter(x => x !== id)});
+        if (e.kind === 'cover') return this._toast(on ? `${e.name} asks before it opens` : `${e.name} opens without asking`, on ? 'shield' : 'check');
         return this._toast(on ? `${e.name} asks before it runs` : `${e.name} runs at a tap again`, on ? 'shield' : 'check');
       }
       case 'shortcut-toggle': {

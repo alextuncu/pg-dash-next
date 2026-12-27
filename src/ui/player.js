@@ -8,7 +8,7 @@ import {homePlayers, playersOn} from '../core/players.js';
 
 const closePlayerSheet = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
 export const isOff = e => e.state === 'off' || e.state === 'standby';
-const devIcon = e => (e.deviceClass === 'tv' || /tv|shield|roku|canvas/i.test(`${e.id} ${e.name}`) ? 'tv' : 'speaker');
+export const devIcon = e => (e.deviceClass === 'tv' || /tv|shield|roku|canvas/i.test(`${e.id} ${e.name}`) ? 'tv' : 'speaker');   // also the Media tile's (GitHub #53)
 
 /**
  * Volume for one player, from what the entity supports: a slider for players that report a level, −/+ for

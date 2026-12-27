@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.12.1 (2026-12-27)
+
+**Fixed**
+
+- **Group repeats in Room activity** ([#57](https://github.com/power-geek-tech/pg-dash-next/issues/57)): it only folded a sensor's readings that came one right after another, and in a busy room something else nearly always happens in between, so it seemed to do nothing. Now all of a sensor's readings on one day fold into one line (*14 changes · last warmed to 70°*), wherever they fall. Anything someone switched still keeps its own line.
+- **Garage doors and gates** ([#60](https://github.com/power-geek-tech/pg-dash-next/issues/60)): their popup now has **Add a photo**, as other devices do. It also says how opening is guarded. With **Settings → Security → Confirm sensitive security actions** on, it says *Open asks first*, as every garage door, gate and door already did. With it off, **Ask before opening** (in the popup and the hold menu) makes this one ask on this display anyway. A tap on their tile still never opens them.
+- **The phone Dock's scroll bar** ([#61](https://github.com/power-geek-tech/pg-dash-next/issues/61)): the little bar above a scrolling Dock ran only across its middle, so even at the end it looked stuck halfway. It now runs the Dock's width, and settles where a swipe ends. The Dock's swipe itself is unchanged.
+- **A Media tile's background** ([#53](https://github.com/power-geek-tech/pg-dash-next/issues/53)): the faint music note showed only while something with a cover was playing, and a TV showed as one only if it had "TV" in its name. Now Wide and Large tiles always have it, and a TV is told by what Home Assistant says it is (or a name like Shield, Roku or Chromecast), as in the media popup. Some integrations don't say, so a TV can still show the note.
+
 ## 3.12.0 (2026-12-27)
 
 Dehumidifiers and robot vacuums join their rooms, Room activity gets a search, any device can wear the icon you pick, and a kid's display shows their own chores. Almost all of it comes from @dalmax61 and @GobraKi.

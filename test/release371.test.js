@@ -43,7 +43,7 @@ test('3.7.1: the light, fan and shade panels carry the chips', () => {
   assert.match(lightSheet(m.entities['light.den'], m, 'room:den', {pics}), /<i class="pics"><\/i><\/div>/);
   assert.match(fanSheet(m.entities['fan.den'], m, 'room:den', {pics}), /<i class="pics"><\/i><\/div>/);
   assert.match(coverSheet(m.entities['cover.den'], m, 'room:den', {pics}), /<i class="pics"><\/i><\/div>/);
-  assert.doesNotMatch(coverSheet({...m.entities['cover.den'], access: true}, m, 'room:den', {pics}), /pics/, 'not a garage door');
+  assert.match(coverSheet({...m.entities['cover.den'], access: true}, m, 'room:den', {pics}), /pics/, 'a garage door too, since 3.12.1 (GitHub #60)');
 });
 
 // Round by default, Classic Home's Inside room photo, shortcut photos, and photo rows for scenes and scripts.
