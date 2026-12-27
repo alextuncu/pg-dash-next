@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.12.2 (unreleased)
+## 3.12.2 (2026-12-27)
 
 **Fixed**
 
