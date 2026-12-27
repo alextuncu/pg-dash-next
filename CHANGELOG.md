@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.11.1 (2026-12-27)
+
+**Fixed**
+
+- **The Dock's swipe on a phone** works as it did before 3.11.0. 3.11.0's glide broke it, so it's gone.
+
 ## 3.11.0 (2026-12-27)
 
 Settings gets more room, the page buttons get their proper name, and the Dock's swipe gets some finesse.

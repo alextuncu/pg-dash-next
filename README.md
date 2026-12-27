@@ -94,6 +94,10 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.11.1
+
+- 🧭 **The Dock's swipe on a phone** works as before again.
+
 ## What's new in 3.11.0
 
 - ⚙️ **A roomier Settings**: shorter explanations everywhere, two columns on big screens, and tighter spacing on small ones.
