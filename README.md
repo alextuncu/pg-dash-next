@@ -94,6 +94,12 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.10.2
+
+- 💾 **Save file works again** in Export settings, in every browser.
+- ⚡ **The Energy tile's graph reaches the bottom** of the tile again, under its span and peak.
+- 🖼️ **Photos on toggle and button tiles**, with a toggle's photo gray while it's off.
+
 ## What's new in 3.10.1
 
 - 💛 **Support PG Dash**, at the bottom of Settings → About, with Ko-fi and Patreon.

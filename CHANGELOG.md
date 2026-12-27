@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.10.2 (2026-12-27)
+
+A small one, and it's almost entirely @cinedrone's. Three days after 3.9.0 shipped, they were back with a follow-up on each of their issues: what worked, what broke, and in one case a regression narrowed down to the version range where it started. Thank you, @cinedrone. #48 had stopped working in every browser, not just Chrome; #47's graph had shrunk to a strip; and #50 was missing toggles. All three are fixed below. Thanks too to @GobraKi for the Safari screenshots on #15, which are why the Calendar was checked again at a MacBook's size.
+
+If PG Dash is running on a screen in your home, thank you for giving it the spot. And if you'd like to help it keep improving, Settings → About has links to [Ko-fi](https://ko-fi.com/powergeektech) and [Patreon](https://www.patreon.com/c/powergeektech). Only if you want to. A bug report like these does just as much.
+
+**Fixed**
+
+- **Save file works again** ([#48](https://github.com/power-geek-tech/pg-dash-next/issues/48)): since 3.9.0, **Export settings → Save file** did nothing in any browser, over http:// or https://, and didn't even say *Saving*. A name in 3.9.0's tile-photo code hid the browser's own web-address tools from the rest of PG Dash. That also stopped theme files from loading from their usual place. Fixed, and a test now stops it from happening again.
+- **The Energy tile's graph reaches the bottom** ([#47](https://github.com/power-geek-tech/pg-dash-next/issues/47)): 3.9.0's *6 h · Peak … Now* line pushed the graph up into a thin strip, which flattened its peaks. The graph fills the bottom of the tile again, at its full height, with the span and peak written over it.
+- **Photos for toggle helpers and buttons** ([#50](https://github.com/power-geek-tech/pg-dash-next/issues/50)): a toggle (`input_boolean`) or a button now takes a photo like a script or a switch, from its hold menu or with **Photo** (Default, Off, Custom) and **Framing** in a tile's menu on Tile Home. A toggle's photo is gray while it's off and full while it's on. Scene, script and switch tiles get that **Photo** row too.
+
+**For maintainers**
+
+- A reporter's comment on their own closed issue now reopens it (`.github/workflows/reopen.yml`), since only maintainers can reopen an issue they closed.
+
 ## 3.10.1 (2026-12-27)
 
 This one is light on code and heavy on gratitude. A lot of what PG Dash does well today started as someone on GitHub taking a minute to say *this isn't right*, and a few of you have never had a proper thank-you for it. Overdue, so here goes.

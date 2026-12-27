@@ -381,7 +381,11 @@ export const TILE_VIEWS = {
     return {cls: `tt-act${running ? ' on' : ''}${e.available ? '' : ' unavail'}${ph.cls}`, label: `${name}, ${say.toLowerCase()}`,
       body: `${ph.pic}<span class="tt-bgic" aria-hidden="true">${entityIcon(e)}</span><div class="tt-row"><span class="tt-ic">${icon('play')}</span></div><div><div class="tt-n tt-clip">${esc(name)}</div><div class="tt-s">${esc(say)}</div></div>`};
   },
-  'helper-toggle': (ctx, id) => TILE_VIEWS.automation(ctx, id),
+  /** A toggle helper: as an automation, with its photo in gray while it's off, as a switch's (GitHub #50). */
+  'helper-toggle': (ctx, id) => {
+    const v = TILE_VIEWS.plain(ctx, id), e = ctx.m.entities[id], ph = v ? devicePhoto(ctx, e, e.on) : null;
+    return v && {...v, tile: true, cls: `${v.cls} tt-auto${ph.cls}`, label: `${v.label}, toggle`, body: ph.pic + v.body};
+  },
   'helper-button': (ctx, id, z) => TILE_VIEWS.action(ctx, id, z),
   /** A number, choice list, counter, text or date: what it says now; a wide number or counter has − and + too. */
   helper: (ctx, id, z) => {
@@ -534,7 +538,7 @@ export const TILE_VIEWS = {
     const e = ctx.m.entities[id];
     if (!e) return null;
     const name = tlDev(ctx, e), st = !e.available ? 'Offline' : e.on === true ? 'On' : e.on === false ? 'Off' : String(ctx.states[id]?.state || '').replace(/_/g, ' ');
-    const safe = e.kind === 'switch', ph = safe ? devicePhoto(ctx, e, e.on) : {pic: '', cls: ''};   // an automation adds its own photo
+    const safe = e.kind === 'switch', ph = safe ? devicePhoto(ctx, e, e.on) : e.domain === 'button' ? shortcutPhoto(ctx, id) : {pic: '', cls: ''};   // an automation adds its own photo; a button has one too (GitHub #50)
     return {tile: safe, cls: `tt-plain onoff${e.on ? ' on' : ''}${e.available ? '' : ' unavail'}${ph.cls}`, style: '--v:0;--c:56,189,248', label: `${name}: ${st}`, body: `${ph.pic}<div class="tt-row"><span class="tt-ic">${entityIcon(e)}</span><span class="pct"></span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(st)}</div></div>`};
   },
 };
@@ -656,7 +660,7 @@ export function renderTiles(ctx) {
 }
 
 /** The tiles that can show a picture (GitHub #50): a room's, a reading's, a thermostat's, a device's or a shortcut's. */
-const PIC_TILES = new Set(['action', 'alarm', 'appliance', 'automation', 'climate', 'fan', 'light', 'plain', 'reading', 'room', 'roomclimate', 'shade']);
+const PIC_TILES = new Set(['action', 'alarm', 'appliance', 'automation', 'climate', 'fan', 'helper-button', 'helper-toggle', 'light', 'plain', 'reading', 'room', 'roomclimate', 'scene', 'script', 'shade', 'switch']);
 
 /**
  * This tile's photo (GitHub #50): Default follows the display's settings, Off is plain, and Custom is a picture for this tile alone
