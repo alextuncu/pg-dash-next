@@ -8,7 +8,8 @@
 - **A centered Now playing look:** the Media page's large player, and the popup for a speaker or TV, now put the artwork on top, large, with the title, the buttons, the position bar, the controls and the volume centered under it, like the Now playing screens of music apps. On a phone the artwork fills the card's width. On Mini displays the artwork stays beside the title, so the controls still fit on the screen. Home's small player rows are unchanged.
 - **Popups keep their size:** a room's popup grew when a light came on, because the room's name (on a phone, a long one) had to make room for **All off**. The space for All off is now kept while everything is off, with nothing shown in it, so the popup stays put. A light's popup no longer jumps from Color to White when the light turns off, a small room tile is the same height on and off, and while any popup is open it doesn't get shorter as things in it turn off. Tapping a tab or *Show offline* still resizes it.
 - **PG Dash on GitHub, from About:** Settings → About now ends with a card that opens the PG Dash repository, and *Found a bug? Let us know*, which goes straight to a new issue on GitHub.
-- **No + on a phone's Speakers & TVs:** on a phone's Home, the Speakers & TVs card's title line no longer has a **+**. To add another speaker or TV, press and hold the card and choose **Add a media player**. Tablets and wall displays keep the **+**.
+- **No + on a phone's Media card:** on a phone's Home, the Media card's title line no longer has a **+**. To add another speaker or TV, press and hold the card and choose **Add a media player**. Tablets and wall displays keep the **+**.
+- **Speakers & TVs is now Media on Home:** Home's card for this display's speakers and TVs is called **Media**, the same as the Media page, on every layout. Its press-and-hold menu says **Choose media players** and **Move media players**. The Media page's own list of speakers and TVs keeps its name.
 
 ## 3.9.1 (2026-12-26)
 

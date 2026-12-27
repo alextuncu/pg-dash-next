@@ -119,7 +119,7 @@ export function addPlayerButton(count) {
 /** The slim heading over Home's players, with "+ Add" while there's room for another. */
 export function homeMediaHeading(count) {
   if (!count) return '';
-  return `<div class="hm-h"><span>Speakers &amp; TVs</span>${count < MAX_HOME_PLAYERS ? `<button class="chip ghost" data-act="home-add" aria-label="Add a speaker or TV">${icon('plus')}Add</button>` : ''}</div>`;
+  return `<div class="hm-h"><span>Media</span>${count < MAX_HOME_PLAYERS ? `<button class="chip ghost" data-act="home-add" aria-label="Add a speaker or TV">${icon('plus')}Add</button>` : ''}</div>`;
 }
 
 /**
@@ -140,7 +140,7 @@ export function playerPickerSheet(ctx, s) {
   const full = !change && chosen.length >= MAX_HOME_PLAYERS;
   const replacing = change && m.entities[s.replace];
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon(change ? 'swap' : 'plus')}</span>
-      <div><h2>${change ? 'Change media player' : 'Speakers & TVs on Home'}</h2><span>${replacing ? `Instead of ${esc(replacing.name)}` : home ? `For ${esc(home)} · ${auto && ctx.layout?.name !== 'phone' ? 'automatic' : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS}`}` : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS} on this display`}</span></div>
+      <div><h2>${change ? 'Change media player' : 'Media on Home'}</h2><span>${replacing ? `Instead of ${esc(replacing.name)}` : home ? `For ${esc(home)} · ${auto && ctx.layout?.name !== 'phone' ? 'automatic' : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS}`}` : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS} on this display`}</span></div>
       <span class="end">${change ? closePlayerSheet : `<button class="btn primary" data-act="close-sheet" style="height:44px">Done</button>`}</span></div>
     <div class="picker players-pick">${groups.map(([title, list]) => `<div class="sect-t">${esc(title)}</div>${list.map(e => {
       const on = change ? e.id === s.replace : chosen.includes(e.id);

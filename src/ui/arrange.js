@@ -40,7 +40,7 @@ export function sectionLabel(m, section) {
   if (kind === 'camsc') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} shortcuts`;
   if (kind === 'climate') return `Climate · ${m.floors.find(f => f.id === arg)?.name || 'Other rooms'}`;
   return {players: 'Speakers & TVs', locks: 'Locks & garage', 'doors-out': 'Outside doors & windows', 'doors-in': 'Inside doors',
-    cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home speakers & TVs', 'home-ha': 'Home Assistant cards'}[kind] || section;
+    cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home media', 'home-ha': 'Home Assistant cards'}[kind] || section;
 }
 
 /** Security's lists can be hidden whole too (3.1.0), so the cameras can have the page: kept beside its summary in `hidden.security`. */

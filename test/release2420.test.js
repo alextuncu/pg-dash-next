@@ -60,7 +60,7 @@ test('Speakers & TVs: the room’s players on a card of their own, below the roo
   const shut = mediaCard(ctx({mediaOpen: false}));
   assert.match(shut, /a-media folded[\s\S]*2 playing/);
   assert.doesNotMatch(shut, /np-add|class="np /);
-  assert.match(homeCardSheet(ctx(), 'media'), /home-add[\s\S]*Move speakers & TVs[\s\S]*home-arrange[\s\S]*mediaOpen[\s\S]*They go back in the room card/);
+  assert.match(homeCardSheet(ctx(), 'media'), /home-add[\s\S]*Move media players[\s\S]*home-arrange[\s\S]*mediaOpen[\s\S]*They go back in the room card/);
   assert.deepEqual(pauseAllCalls([m.entities['media_player.den_tv'], m.entities['media_player.den_radio'], null]).map(c => c.service), ['media_pause', 'media_pause']);
 });
 
