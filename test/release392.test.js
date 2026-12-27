@@ -1,6 +1,6 @@
 // 3.9.2: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
 // playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138);
-// popups keep their size while Home Assistant changes things (140); a phone adds speakers from the Speakers & TVs hold menu (142); Home calls the Speakers & TVs card Media (143).
+// popups keep their size while Home Assistant changes things (140); a phone adds speakers from the Speakers & TVs hold menu (142); Home calls the Speakers & TVs card Media (143); the Rooms page line as text or icons, with no door badge on photos (145).
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -137,4 +137,34 @@ test('144: Home’s Up next is called Calendar: the card, its tile and popup, th
   assert.match(settings, /<b>Date on Home<\/b>/);
   assert.match(settings, /'Same as Home'/, 'the ticker');
   for (const f of ['../src/ui/home.js', '../src/ui/tiles.js', '../src/core/cardreg.js', '../src/ui/settings.js']) assert.doesNotMatch(strip(f), /Up next/, `${f}: no old name in its text`);
+});
+
+import {roomLine, roomLineHtml} from '../src/ui/rooms.js';
+import {normalizeProfile} from '../src/core/profiles.js';
+
+test('145: photo tiles have no door badge; the line still says the door is open', () => {
+  const src = readFileSync(new URL('../src/ui/rooms.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /photoDoor|rc-door/);
+  assert.doesNotMatch(DEMO_CSS, /rc-door/);
+  assert.match(roomLineHtml({doorsOpen: 1, doorOut: true, things: 1}), /rc-open bad.*Door open/);
+});
+
+test('145: Room line is Text unless Icons is chosen, for every display', () => {
+  assert.equal(normalizeProfile({}).roomIcons, 'text');
+  assert.equal(normalizeProfile({roomIcons: 'icons'}).roomIcons, 'icons');
+  assert.equal(normalizeProfile({roomIcons: 'nonsense'}).roomIcons, 'text');
+});
+
+test('145: Icons shows every part with its icon and count, in the text’s colors, and nothing for All off', () => {
+  const c = {doorsOpen: 2, doorOut: false, windowsOpen: 1, on: 3, fansOn: 1, switchesOn: 2, playing: true, offline: 1, things: 5, tip: {icon: 'windowopen', short: 'Stuffy: air it'}};
+  assert.deepEqual(roomLine(c, true).map(x => [x.ic, x.n]), [['dooropen', 2], ['window', 1], ['windowopen', undefined], ['bulb', 3], ['fan', 1], ['plug', 2], ['speaker', undefined], ['alert', 1]]);
+  assert.equal(roomLine(c).at(-1).text, '+6 more', 'Text still cuts at three');
+  const html = roomLineHtml(c, true);
+  assert.match(html, /class="rc-ic rc-open warn" role="img" aria-label="2 doors open" title="2 doors open">.*<i class="num">2<\/i>/);
+  assert.match(html, /class="rc-ic rc-open bad" role="img" aria-label="Window open"/);
+  assert.match(html, /aria-label="3 lights on"[^>]*>.*<i class="num">3<\/i>/);
+  assert.match(html, /aria-label="Playing" title="Playing"><svg[^]*?<\/svg><\/span>/, 'Playing has no count');
+  assert.doesNotMatch(html, / · /);
+  assert.equal(roomLineHtml({things: 3}, true), '', 'All off says nothing');
+  assert.equal(roomLineHtml({things: 3}), '<span>All off</span>');
 });

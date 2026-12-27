@@ -654,6 +654,7 @@ function roomsPage(ctx) {
   const {m, p} = ctx;
   return pageCard(ctx, 'rooms')
     + setCard('', `<div class="set-row"><div><b>Room tiles</b><span>${ROOM_TILE_NOTES[p.roomTiles]}</span></div>${seg('roomTiles', p.roomTiles, [['large', 'Large'], ['short', 'Short'], ['photos', 'Photos']])}</div>`)
+    + setCard('', `<div class="set-row"><div><b>Room line</b><span>${p.roomIcons === 'icons' ? 'Icons with a count · a bulb for lights on, a plug for switches, a door for a door open, a speaker while playing · on every room tile' : 'Words · Door open, 3 lights on, Playing…'}</span></div>${seg('roomIcons', p.roomIcons, [['text', 'Text'], ['icons', 'Icons']])}</div>`, {key: 'room-line'})
     + (p.roomTiles === 'photos' ? setCard('', setToggle('roomsGray', p.roomsGray, 'Gray when the lights are off', p.roomsGray ? `A room’s photo is in gray while all its lights are off, in color once one is on · ${keptColor(p, m) ? `${keptColor(p, m)} kept in color` : 'rooms with no lights stay in color'} · hold a room to change it` : 'Off · every photo in color'), {key: 'rooms-gray'}) : '')
     + (p.roomTiles === 'photos' ? noNameCard(m, p) : '')
     + setCard('', `<div class="set-row"><div><b>Device tiles</b><span>${DEVICE_TILE_NOTES[p.deviceTiles] || DEVICE_TILE_NOTES.large} · hold a light, switch, fan or shade to give it a photo</span></div>${seg('deviceTiles', p.deviceTiles, [['auto', 'Auto'], ['large', 'Large'], ['small', 'Small'], ['smallphoto', 'Round'], ['photo', 'Photo']])}</div>`, {key: 'device-tiles'})

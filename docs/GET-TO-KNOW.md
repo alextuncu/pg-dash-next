@@ -91,7 +91,7 @@ Home is the page a display opens on. It's built around **this display's room**, 
 
 ## Rooms and lights
 
-**Rooms** shows every room, grouped by floor, with what's on in each. Tap one to open it. With photo tiles, an open door shows in the corner of a room whose door is open.
+**Rooms** shows every room, grouped by floor, with what's on in each. Tap one to open it. Each room's line says what's on and open; Settings → Rooms → **Room line** shows it as words or as icons with counts *(3.9.2)*.
 
 <table>
 <tr>

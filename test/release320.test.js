@@ -53,20 +53,6 @@ test('95: players under their rooms, in the list’s order, no room last', () =>
   assert.equal(playersByRoom(m, p, [{id: 'b', room: null}]), null, 'nothing to group');
 });
 
-import {photoDoor} from '../src/ui/rooms.js';
-
-test('96: a photo tile shows an open door, not the room icon; nothing while closed', () => {
-  assert.equal(photoDoor({doorsOpen: 0}), '');
-  const one = photoDoor({doorsOpen: 1, doorOut: false});
-  assert.match(one, /rc-door warn/);
-  assert.match(one, /aria-label="Door open"/);
-  assert.doesNotMatch(one, /<i class="num">/);
-  const two = photoDoor({doorsOpen: 2, doorOut: true});
-  assert.match(two, /rc-door bad/, 'an outside door is red');
-  assert.match(two, /<i class="num">2<\/i>/);
-  assert.match(readFileSync(new URL('../src/ui/rooms.js', import.meta.url), 'utf8'), /tile === 'photo' \? photoDoor\(c\) : `<span class="ric">/);
-});
-
 import {personRingDevices} from '../src/core/ringdevice.js';
 
 test('97: a person’s popup lists only their own phones, never a watch, never someone else’s by a shared name', () => {

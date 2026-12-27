@@ -42,25 +42,35 @@ const several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /**
  * What a room card says, in order: what's open (in Security's colors), lights, fans and switches on, Playing, offline. With
  * nothing on or open, "All off" for a room that has lights, fans or switches, and nothing for one that has none. At most
- * three parts: past that, what's open and the lights stay, and the rest becomes "+2 more".
+ * three parts: past that, what's open and the lights stay, and the rest becomes "+2 more". Each part also carries its icon
+ * and count (item 145) for Settings → Rooms → Room line → Icons; `icons` keeps every part and leaves All off out.
  */
-export function roomLine(c) {
+export function roomLine(c, icons = false) {
   const open = [
-    c.doorsOpen ? [c.doorOut ? 'bad' : 'warn', 'dooropen', c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`] : null,
-    c.windowsOpen ? ['bad', 'window', c.windowsOpen === 1 ? 'Window open' : `${c.windowsOpen} windows open`] : null,
-    c.garageOpen ? ['bad', 'garage', c.garageOpen === 1 ? 'Garage open' : `${c.garageOpen} garage doors open`] : null,
-  ].filter(Boolean).map(([tone, ic, text]) => ({tone, ic, text}));
+    c.doorsOpen ? [c.doorOut ? 'bad' : 'warn', 'dooropen', c.doorsOpen, c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`] : null,
+    c.windowsOpen ? ['bad', 'window', c.windowsOpen, c.windowsOpen === 1 ? 'Window open' : `${c.windowsOpen} windows open`] : null,
+    c.garageOpen ? ['bad', 'garage', c.garageOpen, c.garageOpen === 1 ? 'Garage open' : `${c.garageOpen} garage doors open`] : null,
+  ].filter(Boolean).map(([tone, ic, n, text]) => ({tone, ic, n, text}));
   // An airing tip (item 123) comes right after what's open, and stays when the line is cut short.
   const first = [...open, ...(c.tip ? [{tone: 'tip', ic: c.tip.icon, text: c.tip.short}] : [])];
-  const lights = c.on ? `${several(c.on, 'light')} on` : '';
-  const rest = [c.fansOn ? `${several(c.fansOn, 'fan')} on` : '', c.switchesOn ? `${several(c.switchesOn, 'switch', 'switches')} on` : '', c.playing ? 'Playing' : '', c.offline ? `${c.offline} offline` : ''].filter(Boolean);
-  let parts = [...first, ...[lights, ...rest].filter(Boolean).map(text => ({text}))];
+  const lights = c.on ? {ic: 'bulb', n: c.on, text: `${several(c.on, 'light')} on`} : null;
+  const rest = [c.fansOn ? {ic: 'fan', n: c.fansOn, text: `${several(c.fansOn, 'fan')} on`} : null, c.switchesOn ? {ic: 'plug', n: c.switchesOn, text: `${several(c.switchesOn, 'switch', 'switches')} on`} : null,
+    c.playing ? {ic: 'speaker', text: 'Playing'} : null, c.offline ? {ic: 'alert', n: c.offline, text: `${c.offline} offline`} : null].filter(Boolean);
+  let parts = [...first, ...[lights, ...rest].filter(Boolean)];
+  if (icons) return parts;
   if (parts.length > 3) {
-    const keep = [...first, ...(lights ? [{text: lights}] : [])].slice(0, 2);
+    const keep = [...first, ...(lights ? [lights] : [])].slice(0, 2);
     parts = [...keep, {text: `+${parts.length - keep.length} more`}];
   }
   if (!parts.some(x => x.tone !== 'tip') && c.things) parts = [...parts, {text: 'All off'}];
   return parts;
+}
+
+/** The room line's HTML: words (with icons only on what's open and the tip, as before), or icons with their counts (item 145). */
+export function roomLineHtml(c, icons = false) {
+  const parts = roomLine(c, icons);
+  if (icons) return parts.map(x => `<span class="rc-ic${x.tone ? ` rc-open ${x.tone}` : ''}" role="img" aria-label="${esc(x.text)}" title="${esc(x.text)}">${icon(x.ic)}${x.n ? `<i class="num">${x.n}</i>` : ''}</span>`).join('');
+  return parts.map(x => (x.tone ? `<span class="rc-open ${x.tone}">${icon(x.ic)}${esc(x.text)}</span>` : `<span>${esc(x.text)}</span>`)).join('<i> · </i>');
 }
 
 const floorId = fid => `floor.${String(fid).replace(/[^\w-]/g, '_')}`;
@@ -81,7 +91,7 @@ export function renderRooms(ctx) {
     const temps = rs.map(id => m.rooms[id].temperature).filter(t => t != null);
     const fOn = counts.reduce((n, c) => n + c.on, 0);
     return `<div class="floor" data-key="floor-${esc(fid)}"><div class="floor-h"><h2>${esc(fname)}</h2><span>${fOn} on${temps.length > 1 ? ` · ${Math.round(Math.min(...temps))}–${Math.round(Math.max(...temps))}°` : ''}</span></div>
-      <div class="rooms" data-tiles="${p.roomTiles}"${p.roomsGray ? ' data-gray' : ''} ${sectionAttr(sec)}>${rs.map((id, i) => roomCard(m.rooms[id], counts[i], itemBits(ctx, sec, `area.${id}`), roomTile(p, m.rooms[id]), ctx.hassUrl, (p.photoNames === false || p.roomsNoName.includes(id)))).join('')}</div></div>`;
+      <div class="rooms" data-tiles="${p.roomTiles}"${p.roomsGray ? ' data-gray' : ''} ${sectionAttr(sec)}>${rs.map((id, i) => roomCard(m.rooms[id], counts[i], itemBits(ctx, sec, `area.${id}`), roomTile(p, m.rooms[id]), ctx.hassUrl, (p.photoNames === false || p.roomsNoName.includes(id)), p.roomIcons === 'icons')).join('')}</div></div>`;
   };
   const own = pageGrid(ctx, 'rooms', roomsBlocks(ctx), 'floors', ids => ids.map(id => floor(floors.find(([fid]) => floorId(fid) === id))).join(''));
   return `<div class="view scroll" data-key="rooms">
@@ -100,27 +110,16 @@ export function roomTile(p, R) {
   return p.roomTiles === 'short' ? 'short' : 'large';
 }
 
-/**
- * A photo tile has no room icon (3.2.0): its top-left corner shows an open door instead, while one of the room's doors
- * is open (outside and inside doors, as the tile's own line counts them; not windows or garage doors, which the line
- * still names), in Security's colors, with how many when it's more than one. Nothing while they're closed.
- */
-export function photoDoor(c) {
-  if (!c.doorsOpen) return '';
-  const say = c.doorsOpen === 1 ? 'Door open' : `${c.doorsOpen} doors open`;
-  return `<span class="ric rc-door ${c.doorOut ? 'bad' : 'warn'}" role="img" aria-label="${say}">${icon('dooropen')}${c.doorsOpen > 1 ? `<i class="num">${c.doorsOpen}</i>` : ''}</span>`;
-}
-
 /** A photo tile whose name this display hides (3.7.0, the room's hold menu): it comes back while moving tiles, and the tile keeps it for screen readers and as a hover label. */
 export function roomNameShown(tile, noName, moving) { return tile !== 'photo' || !noName || moving; }
 
-function roomCard(R, c, b, tile = 'large', hassUrl = u => u, noName = false) {
+function roomCard(R, c, b, tile = 'large', hassUrl = u => u, noName = false, icons = false) {
   const named = roomNameShown(tile, noName, b.on);
   const bg = tile === 'photo' ? `<span class="rc-ph" style="background-image:url('${esc(hassUrl(R.picture))}')"></span>` : '';
-  const line = roomLine(c).map(x => (x.tone ? `<span class="rc-open ${x.tone}">${icon(x.ic)}${esc(x.text)}</span>` : `<span>${esc(x.text)}</span>`)).join('<i> · </i>');
+  const line = roomLineHtml(c, icons);
   // GitHub #26: with Settings → Rooms → Gray when off, a photo room whose lights are all off shows its photo in gray (rooms with no lights stay in color;
   // GitHub #42: so does one this display keeps in color from its hold menu).
   return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${tile === 'large' ? '' : ` ${tile}`}${b.cls}" ${b.on ? '' : `data-act="open-room" data-room="${esc(R.id)}"`}${named ? '' : ` aria-label="${esc(R.name)}" title="${esc(R.name)}"`} ${b.attrs} data-key="rc-${esc(R.id)}${b.on ? '-mv' : ''}">
-    ${bg}${b.badge}<span class="row">${tile === 'photo' ? photoDoor(c) : `<span class="ric">${icon(roomIcon(R.name))}</span>`}${R.temperature != null ? `<span class="temp num">${Math.round(R.temperature)}°</span>` : ''}</span>
-    ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line">${line}</small>` : ''}</button>`;
+    ${bg}${b.badge}<span class="row">${tile === 'photo' ? '' : `<span class="ric">${icon(roomIcon(R.name))}</span>`}${R.temperature != null ? `<span class="temp num">${Math.round(R.temperature)}°</span>` : ''}</span>
+    ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
