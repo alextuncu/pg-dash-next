@@ -811,6 +811,11 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .ra-row{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--tile)}
 .ra-ic{display:flex;color:var(--ink2)}.ra-ic svg{width:18px;height:18px}
 .ra-t{font-size:13px;color:var(--ink2);white-space:nowrap}
+.ra-run-li{display:flex;flex-direction:column;gap:4px}
+button.ra-run{grid-template-columns:auto auto minmax(0,1fr) auto;width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}
+button.ra-run>svg.i{width:16px;height:16px;color:var(--ink2);transform:rotate(90deg)}button.ra-run.open>svg.i{transform:rotate(-90deg)}
+.ra-sub{list-style:none;margin:0 0 0 34px;padding:2px 0 4px 12px;border-left:2px solid var(--stroke);display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.ra-sub li{display:flex;gap:10px;color:var(--ink2)}.ra-sub li>span:last-child{color:var(--ink)}
 .ra-w{font-size:14px;min-width:0;overflow-wrap:anywhere}.ra-w b{font-weight:650}.ra-w>span{color:var(--ink2)}
 .s-room-activity .more-off{margin-top:10px}
 .tile .ic{flex:none}

@@ -3167,6 +3167,11 @@ class PgDash extends HTMLElement {
   _toggle(e) {
     if (e.laundry) { const a = this._model.laundry?.find(x => x.id === e.laundry); if (a) return this._moreInfo(a.status); }   // a washer's tile never switches it off mid-cycle
     if (e.kind === 'humidifier' || e.kind === 'vacuum') return this._act({dataset: {act: 'airvac', id: e.id}});   // item 164: its popup, never a switch
+    if (e.kind === 'cover' && e.access && e.available) {   // GitHub #60: a garage door or gate, in one tap less, as a lock asks at a tap
+      const f = e.features || 0, asks = this._profile.confirmSecurity || (this._profile.askFirst || []).includes(e.id);
+      if (e.state === 'closed' && f & 1 && asks) return this._sensitive(e, 'open');   // never opens at a tap without asking: then its popup
+      if ((e.state === 'open' || e.state === 'opening') && f & 2) return this._act({dataset: {act: 'garage-close', id: e.id}});   // as its Close does
+    }
     if (e.kind === 'cover' && !tapCalls(e).length) return this._openCover(e);   // nothing safe to do at a tap: its panel has the buttons
     const calls = tapCalls(e);
     if (!calls.length) return;
@@ -4416,6 +4421,7 @@ class PgDash extends HTMLElement {
       case 'ra-filter': {   // item 165: Show, By, Group repeats, or clear them all; for while the popup is open
         if (this._sheet?.type !== 'room-activity') return this._render();
         const k = el.dataset.k, v = el.dataset.v;
+        if (k === 'open') { const o = this._sheet.open || []; this._sheet = {...this._sheet, open: o.includes(v) ? o.filter(x => x !== v) : [...o, v]}; return this._render(); }   // #57: a folded line, open or shut; the page stays
         this._sheet = k === 'clear' ? {...this._sheet, q: '', show: 'all', by: '', more: 0} : {...this._sheet, [k]: k === 'group' ? v === '1' : v, more: 0};
         return this._render();
       }
@@ -5114,7 +5120,10 @@ class PgDash extends HTMLElement {
       const practice = ev.target.closest('[data-lesson]');
       if (practice) return this._setLesson(lessonTap(this._lesson, practice.dataset.lesson));   // a tap on the tutorial's lamp or fan, or Enter
       const el = ev.target.closest('[data-act]');
-      if (!el || (el.closest('.tile[data-tile],.tt[data-tile]') && !el.classList.contains('rm'))) return;   // device tiles handle their own taps; a lock's, a door's or a washer's tile (data-act, no data-tile) acts here
+      const inTile = el?.closest('.tile[data-tile],.tt[data-tile]');
+      // Device tiles handle their own taps; a lock's, a door's or a washer's tile (data-act, no data-tile) acts here. GitHub #64: so does a
+      // button inside a Tiles tile (a garage's Close), which the tile's gestures leave alone (_down).
+      if (!el || (inTile && !el.classList.contains('rm') && !(inTile.matches('.tt') && el !== inTile && el.matches('button')))) return;
       if (ev.target.closest('.vrow') && !el.closest('.vrow')) return;   // a volume slider inside a card that's a button itself
       // A menu row that acts on the item closes the menu (Rename/Move/Hide manage the sheet themselves).
       if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'icon-open', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;

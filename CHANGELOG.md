@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.12.2 (unreleased)
+
+**Fixed**
+
+- **A garage door's Close on Tile Home** ([#64](https://github.com/power-geek-tech/pg-dash-next/issues/64)): the **Close** on an open garage door's tile did nothing, so it took a tap on the tile and then Close. It closes the door now. Other buttons inside a tile work the same way.
+
+**Changed**
+
+- **Garage doors and gates in one tap less** ([#60](https://github.com/power-geek-tech/pg-dash-next/issues/60)): a tap on a closed one goes straight to *Open Garage Door? Are you sure?*, as a lock does, and a tap on an open one closes it, as its Close button does. That happens only when opening asks first anyway (**Confirm sensitive security actions**, or **Ask before opening** for that door). Otherwise a tap opens its popup, as before, so a tap never opens a door without asking. Press and hold for the full popup.
+- **Room activity's grouped lines open** ([#57](https://github.com/power-geek-tech/pg-dash-next/issues/57)): tap a line such as *Motion · 8 changes* to see each reading in it, with its time, and tap again to fold it. No need to search for the sensor and turn off Group repeats.
+
 ## 3.12.1 (2026-12-27)
 
 **Fixed**
