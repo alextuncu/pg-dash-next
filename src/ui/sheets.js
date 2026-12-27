@@ -1,6 +1,6 @@
 // Pop-up sheets: light detail, the whole room, alerts, and the shortcut picker.
 import {airvacBusy, airvacStatus, airvacRoomText, vacuumButtons, VAC} from '../core/airvac.js';
-import {icon} from './icons.js';
+import {icon, guessIcon} from './icons.js';
 import {esc, entityIcon, glowOf, rgbToHs, menuIdLine, rowId, menuSwitch} from './html.js';
 import {roomTiles, roomDeviceIds, roomLaundry, laundryRoomTile, alertRow, sceneChips, fanStatus, coverStatus, speedLabel, presetLabel, micClass, showsCard, homeCamId} from './home.js';
 import {homeKind} from '../core/homelayout.js';
@@ -41,7 +41,7 @@ function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = 
   // Held out of All off (3.0.0): the same toggle as the hold menu's row, worded for what it is.
   const e = m.entities[id], shade = e?.kind === 'cover', out = skip?.includes(id);
   const allOff = skip && e ? `<button class="chip ghost" data-act="alloff-toggle" data-id="${esc(id)}" title="${esc(shade ? 'Open every one and Close every one leave it where it is' : 'All off, All lights off and the screen saver’s Lights off leave it on')}">${icon(out ? 'power' : 'hand')}${out ? (shade ? 'Include in Open all and Close all' : 'Include in All off') : (shade ? 'Exclude from Open all and Close all' : 'Exclude from All off')}</button>` : '';
-  return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In shortcuts' : 'Add to shortcuts'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>
+  return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In shortcuts' : 'Add to shortcuts'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>${e ? `<button class="chip ghost" data-act="icon-open" data-id="${esc(id)}">${icon('brush')}Change icon</button>` : ''}
     ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${pics}</div>`;
 }
 
@@ -289,6 +289,7 @@ export function menuSheet(ctx, s) {
   return `${head}<div class="actions-list">
     ${own.map(a => row(...a)).join('')}${allOffRow(e, p, row)}${pics}${own.length || allOffRow(e, p, row) || pics ? '<div class="menu-gap"></div>' : ''}
     ${row('rename', 'pencil', 'Rename', alias ? 'Alias set · this display only' : 'On this display only', `data-id="${esc(id)}"`)}
+    ${e && !isArea && !sensor && !e.laundry ? row('icon-open', ICON_CHOICES.includes(e.pgIcon) ? e.pgIcon : 'brush', 'Change icon', e.pgIcon ? 'Chosen here · this display only' : 'On this display only', `data-id="${esc(id)}"`) : ''}
     ${!isArea && (PLACEABLE.has(id.split('.')[0]) || id.startsWith('media_player.')) ? row('place-open', 'home', 'Move to another room', roomName ? `Now in ${roomName}` : 'Choose its room', `data-id="${esc(id)}"`) : ''}
     ${camSc ? (ctx.admin ? `${camScIds(ctx, `camera.${sec.slice(6)}`).length > 1 ? row('move', 'grip', 'Reorder', 'In this camera’s shortcuts · every display', `data-sec="${esc(sec)}"`) : ''}${row('hide-item', 'eyeoff', 'Remove from this camera', 'On every display · an admin can add it again', `data-sec="${esc(sec)}" data-id="${esc(id)}"`)}` : '') : sec === 'thermostats' ? row('page-arrange', 'grip', 'Move', 'On the Climate page', 'data-v="climate"') : homeCam ? row('hide-item', 'eyeoff', 'Hide from Home Screen', 'It stays on Security · show it again in Settings → Home Page', `data-sec="${HOME_CARDS}" data-id="card.camera"`) : sec && !(homeMedia && homePlayers(ctx).ids.length < 2) ? row('move', 'grip', 'Reorder', `In ${shortcut ? 'the shortcuts' : sectionLabel(m, sec)}`, `data-sec="${esc(sec)}"`) : ''}
     ${shortcut ? row('add-sc', 'plus', 'Add more shortcuts', 'Scripts, scenes, lights & more') : ''}
@@ -429,6 +430,25 @@ export function airvacSheet(ctx, id) {
     ${e.battery != null ? `<div class="av-batt"><span class="av-bar"><i style="width:${Math.max(0, Math.min(100, e.battery))}%"></i></span><b class="num">${Math.round(e.battery)}%</b></div>` : ''}
     ${e.fanSpeeds.length && (e.features & VAC.fanSpeed) ? `<div class="sect-t">Suction</div>${chips('fan', e.fanSpeeds, e.fanSpeed)}` : ''}
     ${btns.length ? `<div class="sheet-actions av-acts">${btns.map(([w, label, ic], i) => `<button class="btn${i === 0 ? ' primary' : ''}" data-act="airvac-set" data-id="${esc(id)}" data-what="${w}">${icon(ic)}${label}</button>`).join('')}</div>` : '<div class="empty">This vacuum takes no commands from Home Assistant.</div>'}`;
+}
+
+/** PG Dash's line icons that make sense for a device (item 147), in the order the picker shows them. */
+export const ICON_CHOICES = ['bulb', 'lamp', 'desk', 'ceiling', 'chandelier', 'fan', 'plug', 'power', 'tv', 'monitor', 'speaker', 'music', 'radio', 'film', 'game', 'remote',
+  'camera', 'lock', 'unlock', 'door', 'dooropen', 'window', 'garage', 'blinds', 'shade', 'drapes', 'thermo', 'flame', 'snow', 'droplet', 'wind', 'vacuum', 'washer', 'dryer',
+  'bed', 'sofa', 'bath', 'utensils', 'closet', 'stairs', 'tree', 'sun', 'moon', 'sparkles', 'heart', 'bell', 'car', 'bolt', 'battery', 'phone', 'tablet', 'gauge', 'home'];
+
+/**
+ * Change icon (item 147): PG Dash's line icons, and inside Home Assistant any of its own (mdi:), by name. On this display only; Default
+ * goes back to the icon PG Dash would draw. Home Assistant is never changed.
+ */
+export function iconSheet(ctx, s, haIcons = false) {
+  const e = ctx.m.entities[s.id];
+  if (!e) return '';
+  const now = e.pgIcon || '', mdi = now.startsWith('mdi:') ? now : '';
+  const cell = (v, inner, label) => `<button class="ic-pick${now === v ? ' on' : ''}" data-act="icon-set" data-id="${esc(e.id)}" data-v="${esc(v)}" aria-label="${esc(label)}" aria-pressed="${now === v}" title="${esc(label)}">${inner}</button>`;
+  return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${entityIcon(e)}</span><div><h2>Change icon</h2><span>${esc(e.name)} · on this display only</span></div><span class="end">${closeX}</span></div>
+    <div class="ic-grid" role="group" aria-label="Icons">${cell('', icon(guessIcon({...e, pgIcon: null})), 'Default')}${ICON_CHOICES.map(n => cell(n, icon(n), n)).join('')}</div>
+    ${haIcons ? `<div class="sect-t">Home Assistant icon</div><div class="ic-mdi"><label class="search">${mdi ? `<ha-icon icon="${esc(mdi)}"></ha-icon>` : icon('search')}<input data-icon-mdi type="text" placeholder="mdi:lamp" aria-label="Home Assistant icon name" autocomplete="off" spellcheck="false" value="${esc(mdi)}"></label><button class="btn" data-act="icon-set" data-id="${esc(e.id)}" data-v="mdi">Use</button></div>` : ''}`;
 }
 
 /** "Are you sure?" for things that open the house up: unlocking, opening the garage, disarming or arming (see sensitiveAction). */

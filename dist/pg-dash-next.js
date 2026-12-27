@@ -1541,6 +1541,7 @@ item = {...base, kind: 'action', group: deviceButton ? 'Device buttons' : SHORTC
 }
 if (item) entities[id] = item;
 }
+for (const [id, v] of Object.entries(opts.icons || {})) if (entities[id]) entities[id].pgIcon = v;
 if (airvacs.length) {
 const want = new Set(airvacs.map(x => x.device).filter(Boolean)), byDevice = new Map();
 for (const [id, s] of Object.entries(ha.states || {})) { const d = registry.get(id)?.device_id; if (want.has(d)) (byDevice.get(d) || byDevice.set(d, []).get(d)).push([id, s]); }
@@ -4291,7 +4292,7 @@ guest:   {label: 'Guest', services: ['media'], rooms: 'home'},
 };
 function defaultProfile(id, room = null) {
 return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
-hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, choresMine: true, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
+hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], icons: {}, tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, choresMine: true, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
 }
 const DOCKS = ['top', 'bottom', 'left', 'right'];
 const cleanDock = (v, standard) => (DOCKS.includes(v) ? v : standard);
@@ -4478,6 +4479,8 @@ roomsV: 1,
 photoLinkV: 1,
 tilePhotos: cleanTilePhotos(p.tilePhotos),
 roomsNoName: [...new Set((list(p.roomsNoName) || []).filter(s => typeof s === 'string' && s))].slice(0, 300),
+icons: Object.fromEntries(Object.entries(p.icons && typeof p.icons === 'object' && !Array.isArray(p.icons) ? p.icons : {})
+.filter(([id, v]) => /^[a-z_]+\.[\w-]+$/.test(id) && typeof v === 'string' && /^([a-z][A-Za-z0-9]{1,20}|mdi:[a-z0-9-]{1,60})$/.test(v)).slice(0, 500)),
 roomsColor: [...new Set((list(p.roomsColor) || []).filter(s => typeof s === 'string' && s))].slice(0, 300),
 homeStyle: p.homeStyle === 'tiles' ? 'tiles' : 'classic',
 tiles: p.tiles && typeof p.tiles === 'object' && !Array.isArray(p.tiles) ? cleanTiles(p.tiles) : null,
@@ -6525,6 +6528,7 @@ return Math.random() < 0.5 ? 'heads' : 'tails';
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 const haIcons = () => typeof customElements === 'undefined' || !!customElements.get('ha-icon');
 function entityIcon(e, preferHa = true) {
+if (e?.pgIcon) return e.pgIcon.startsWith('mdi:') ? (haIcons() ? `<ha-icon icon="${esc(e.pgIcon)}"></ha-icon>` : icon(guessIcon(e))) : icon(e.pgIcon);
 if (preferHa && e?.icon && /^mdi:[\w-]+$/.test(e.icon) && haIcons()) return `<ha-icon icon="${esc(e.icon)}"></ha-icon>`;
 return icon(guessIcon(e || {}));
 }
@@ -9337,11 +9341,11 @@ return e.speeds > 10 ? `${Math.round(e.percentage ?? 100)}%` : SPEED_WORDS[e.spe
 }
 function presetLabel(p) { return cap(p); }
 function fanTile(e, b = NO_BITS, ph = null) {
-if (!e.available) return `<button class="tile unavail${b.cls}" ${tileAttrs(e, b)}>${b.badge}<span class="top"><span class="ic">${icon('fan')}</span></span><span><b>${esc(e.name)}</b><small>Offline</small></span></button>`;
+if (!e.available) return `<button class="tile unavail${b.cls}" ${tileAttrs(e, b)}>${b.badge}<span class="top"><span class="ic">${e.pgIcon ? entityIcon(e) : icon('fan')}</span></span><span><b>${esc(e.name)}</b><small>Offline</small></span></button>`;
 const step = fanStep(e), n = e.speeds, frac = e.on ? (n ? step / n : 1) : 0, pic = devPic(ph, e.on);
 return `<button class="tile fan ${e.on ? 'on' : ''} ${n ? '' : 'onoff'}${pic.cls}${b.cls}" ${tileAttrs(e, b)} style="--v:${frac};--spd:${e.on ? Math.max(1, Math.round(frac * 4)) : 1};--tglow:120,200,255">
     ${b.badge}${pic.bg}<span class="fill"></span>
-    <span class="top"><span class="ic">${icon('fan')}${pic.ic}</span><span class="pct">${e.on && n ? speedLabel(e, step) : ''}</span></span>
+    <span class="top"><span class="ic">${e.pgIcon ? entityIcon(e) : icon('fan')}${pic.ic}</span><span class="pct">${e.on && n ? speedLabel(e, step) : ''}</span></span>
     <span><b>${esc(e.name)}</b><small>${fanStatus(e)}</small></span></button>`;
 }
 function switchTile(e, b = NO_BITS, ph = null) {
@@ -9977,7 +9981,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -10193,7 +10197,7 @@ function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = 
 if (locked) return '';
 const e = m.entities[id], shade = e?.kind === 'cover', out = skip?.includes(id);
 const allOff = skip && e ? `<button class="chip ghost" data-act="alloff-toggle" data-id="${esc(id)}" title="${esc(shade ? 'Open every one and Close every one leave it where it is' : 'All off, All lights off and the screen saver\u2019s Lights off leave it on')}">${icon(out ? 'power' : 'hand')}${out ? (shade ? 'Include in Open all and Close all' : 'Include in All off') : (shade ? 'Exclude from Open all and Close all' : 'Exclude from All off')}</button>` : '';
-return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In shortcuts' : 'Add to shortcuts'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>
+return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In shortcuts' : 'Add to shortcuts'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>${e ? `<button class="chip ghost" data-act="icon-open" data-id="${esc(id)}">${icon('brush')}Change icon</button>` : ''}
     ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${pics}</div>`;
 }
 function lightTabs(e) {
@@ -10401,6 +10405,7 @@ if (p.locked) return `${head}<div class="actions-list">${own.map(a => row(...a))
 return `${head}<div class="actions-list">
     ${own.map(a => row(...a)).join('')}${allOffRow(e, p, row)}${pics}${own.length || allOffRow(e, p, row) || pics ? '<div class="menu-gap"></div>' : ''}
     ${row('rename', 'pencil', 'Rename', alias ? 'Alias set \u00b7 this display only' : 'On this display only', `data-id="${esc(id)}"`)}
+    ${e && !isArea && !sensor && !e.laundry ? row('icon-open', ICON_CHOICES.includes(e.pgIcon) ? e.pgIcon : 'brush', 'Change icon', e.pgIcon ? 'Chosen here \u00b7 this display only' : 'On this display only', `data-id="${esc(id)}"`) : ''}
     ${!isArea && (PLACEABLE.has(id.split('.')[0]) || id.startsWith('media_player.')) ? row('place-open', 'home', 'Move to another room', roomName ? `Now in ${roomName}` : 'Choose its room', `data-id="${esc(id)}"`) : ''}
     ${camSc ? (ctx.admin ? `${camScIds(ctx, `camera.${sec.slice(6)}`).length > 1 ? row('move', 'grip', 'Reorder', 'In this camera\u2019s shortcuts \u00b7 every display', `data-sec="${esc(sec)}"`) : ''}${row('hide-item', 'eyeoff', 'Remove from this camera', 'On every display \u00b7 an admin can add it again', `data-sec="${esc(sec)}" data-id="${esc(id)}"`)}` : '') : sec === 'thermostats' ? row('page-arrange', 'grip', 'Move', 'On the Climate page', 'data-v="climate"') : homeCam ? row('hide-item', 'eyeoff', 'Hide from Home Screen', 'It stays on Security \u00b7 show it again in Settings \u2192 Home Page', `data-sec="${HOME_CARDS}" data-id="card.camera"`) : sec && !(homeMedia && homePlayers(ctx).ids.length < 2) ? row('move', 'grip', 'Reorder', `In ${shortcut ? 'the shortcuts' : sectionLabel(m, sec)}`, `data-sec="${esc(sec)}"`) : ''}
     ${shortcut ? row('add-sc', 'plus', 'Add more shortcuts', 'Scripts, scenes, lights & more') : ''}
@@ -10508,6 +10513,18 @@ return `${head}
     ${e.battery != null ? `<div class="av-batt"><span class="av-bar"><i style="width:${Math.max(0, Math.min(100, e.battery))}%"></i></span><b class="num">${Math.round(e.battery)}%</b></div>` : ''}
     ${e.fanSpeeds.length && (e.features & VAC.fanSpeed) ? `<div class="sect-t">Suction</div>${chips('fan', e.fanSpeeds, e.fanSpeed)}` : ''}
     ${btns.length ? `<div class="sheet-actions av-acts">${btns.map(([w, label, ic], i) => `<button class="btn${i === 0 ? ' primary' : ''}" data-act="airvac-set" data-id="${esc(id)}" data-what="${w}">${icon(ic)}${label}</button>`).join('')}</div>` : '<div class="empty">This vacuum takes no commands from Home Assistant.</div>'}`;
+}
+const ICON_CHOICES = ['bulb', 'lamp', 'desk', 'ceiling', 'chandelier', 'fan', 'plug', 'power', 'tv', 'monitor', 'speaker', 'music', 'radio', 'film', 'game', 'remote',
+'camera', 'lock', 'unlock', 'door', 'dooropen', 'window', 'garage', 'blinds', 'shade', 'drapes', 'thermo', 'flame', 'snow', 'droplet', 'wind', 'vacuum', 'washer', 'dryer',
+'bed', 'sofa', 'bath', 'utensils', 'closet', 'stairs', 'tree', 'sun', 'moon', 'sparkles', 'heart', 'bell', 'car', 'bolt', 'battery', 'phone', 'tablet', 'gauge', 'home'];
+function iconSheet(ctx, s, haIcons = false) {
+const e = ctx.m.entities[s.id];
+if (!e) return '';
+const now = e.pgIcon || '', mdi = now.startsWith('mdi:') ? now : '';
+const cell = (v, inner, label) => `<button class="ic-pick${now === v ? ' on' : ''}" data-act="icon-set" data-id="${esc(e.id)}" data-v="${esc(v)}" aria-label="${esc(label)}" aria-pressed="${now === v}" title="${esc(label)}">${inner}</button>`;
+return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${entityIcon(e)}</span><div><h2>Change icon</h2><span>${esc(e.name)} \u00b7 on this display only</span></div><span class="end">${closeX}</span></div>
+    <div class="ic-grid" role="group" aria-label="Icons">${cell('', icon(guessIcon({...e, pgIcon: null})), 'Default')}${ICON_CHOICES.map(n => cell(n, icon(n), n)).join('')}</div>
+    ${haIcons ? `<div class="sect-t">Home Assistant icon</div><div class="ic-mdi"><label class="search">${mdi ? `<ha-icon icon="${esc(mdi)}"></ha-icon>` : icon('search')}<input data-icon-mdi type="text" placeholder="mdi:lamp" aria-label="Home Assistant icon name" autocomplete="off" spellcheck="false" value="${esc(mdi)}"></label><button class="btn" data-act="icon-set" data-id="${esc(e.id)}" data-v="mdi">Use</button></div>` : ''}`;
 }
 function confirmSheet({title, detail, ok, ic = 'alert'}) {
 return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon(ic)}</span><div><h2>${esc(title)}</h2><span>${esc(detail || '')}</span></div><span class="end">${closeX}</span></div>
@@ -12856,6 +12873,10 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .av-batt{display:flex;align-items:center;gap:12px;margin-top:16px}.av-bar{flex:1;height:10px;border-radius:5px;background:var(--track);overflow:hidden}.av-bar i{display:block;height:100%;background:var(--good)}
 .av-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.av-acts{flex-wrap:wrap}
 .tile.apl-warn small{color:var(--warn)}
+.ic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px;margin-top:16px;max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.ic-pick{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;border:1px solid var(--stroke);background:var(--tile);color:var(--ink);cursor:pointer;padding:0}
+.ic-pick svg,.ic-pick ha-icon{width:24px;height:24px;--mdc-icon-size:24px}.ic-pick.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.ic-mdi{display:flex;gap:8px;align-items:center;margin-top:8px}.ic-mdi .search{min-width:0}.ic-mdi ha-icon{--mdc-icon-size:20px;flex:none}
 .ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */
@@ -14549,7 +14570,7 @@ const e = ctx.m.entities[id];
 if (!e) return null;
 const step = fanStep(e), n = e.speeds, frac = e.on ? (n ? step / n : 1) : 0, name = tlDev(ctx, e), ph = devicePhoto(ctx, e, e.on);
 return {tile: true, cls: `tt-fan${e.on ? ' on' : ''}${n ? '' : ' onoff'}${e.available ? '' : ' unavail'}${ph.cls}`, style: `--v:${frac};--c:120,200,255;--spd:${e.on ? Math.max(1, Math.round(frac * 3)) : 1}`, label: `${name}, ${fanStatus(e)}`,
-body: `${ph.pic}<span class="fill"></span><div class="tt-row"><span class="tt-ic">${icon('fan')}</span><span class="pct">${e.on && n ? esc(speedLabel(e, step)) : ''}</span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(e.available ? fanStatus(e) : 'Offline')}</div></div>`};
+body: `${ph.pic}<span class="fill"></span><div class="tt-row"><span class="tt-ic">${e.pgIcon ? entityIcon(e) : icon('fan')}</span><span class="pct">${e.on && n ? esc(speedLabel(e, step)) : ''}</span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(e.available ? fanStatus(e) : 'Offline')}</div></div>`};
 },
 shade: (ctx, id) => {
 const e = ctx.m.entities[id];
@@ -17139,7 +17160,7 @@ const aNames = v => isObj(v) && Object.values(v).every(aText);
 const aSections = v => isObj(v) && Object.values(v).every(aList);
 const PORTABLE = {
 name: aText, room: orNull(aText), preset: orNull(aText), rooms: v => v === 'all' || aList(v), roomsOff: aList, askFirst: aList, services: aList, pageOrder: aList, shortcuts: aList, climateShortcuts: aList, allOffSkip: aList, allOffKeep: aList, lightsIgnored: aList, secureIgnored: aList, energy: orNull(aText), homePlayers: orNull(aList), roomPlayers: aSections, mediaAdded: aList, placed: aNames, roomSensors: aNames, contactKinds: aNames, vehicleKinds: aNames, volumeFrom: aNames,
-aliases: aNames, hidden: aSections, order: aSections, liveCameras: aList, ptzPresets: isObj, alarm: orNull(aText), timer: orNull(aText), weather: orNull(aText), inside: orNull(aText), alarmPanel: orNull(aText),
+aliases: aNames, icons: isObj, hidden: aSections, order: aSections, liveCameras: aList, ptzPresets: isObj, alarm: orNull(aText), timer: orNull(aText), weather: orNull(aText), inside: orNull(aText), alarmPanel: orNull(aText),
 protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomIcons: aText, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
 unitTemp: aText, timeFormat: aText, timeZone: aText, unitMeasure: aText, tempStep: aText,
 announceMode: aText, announceVoice: orNull(isObj), announceClear: aNumber, announceDefault: orNull(aText),
@@ -17207,6 +17228,7 @@ if (s.mediaAdded) s.mediaAdded = s.mediaAdded.filter(there);
 if (s.calendarsOff) s.calendarsOff = keep(s.calendarsOff, []);
 if (s.ticker?.cals) s.ticker = {...s.ticker, cals: keep(s.ticker.cals, null)};
 if (s.aliases) s.aliases = Object.fromEntries(Object.entries(s.aliases).filter(([id]) => there(id)));
+if (s.icons) s.icons = Object.fromEntries(Object.entries(s.icons).filter(([id]) => there(id)));
 if (s.placed) s.placed = Object.fromEntries(Object.entries(s.placed).filter(([id]) => there(id)).map(([id, r]) => [id, r && !area(r) ? '' : r]));
 if (s.roomSensors) s.roomSensors = Object.fromEntries(Object.entries(s.roomSensors).filter(([k, id]) => area(k.split('|')[0]) && (id === 'none' || there(id))));
 if (s.contactKinds) s.contactKinds = Object.fromEntries(Object.entries(s.contactKinds).filter(([id]) => there(id)));
@@ -18537,7 +18559,7 @@ return dockBottom != null && y > dockBottom;
 }
 // \u2500\u2500 src/index.js
 const SCRIPT_URL = scriptUrlOf(new Error().stack);
-const MODEL_SETTINGS = ['hidden', 'vehicleKinds', 'volumeFrom', 'mediaAdded', 'aliases', 'placed', 'roomSensors', 'contactKinds', 'inside', 'unitTemp', 'tempStep', 'ptzPresets'];
+const MODEL_SETTINGS = ['hidden', 'vehicleKinds', 'volumeFrom', 'mediaAdded', 'aliases', 'icons', 'placed', 'roomSensors', 'contactKinds', 'inside', 'unitTemp', 'tempStep', 'ptzPresets'];
 const HOLD_MS = 480;
 const PRESS_MS = 180;
 const IDLE_CHECK_MS = 5000;
@@ -18868,7 +18890,7 @@ this._lastRefresh = Date.now();
 this._stale = false;
 const {exclude} = this._config;
 const names = {...this._config.names, ...this._profile.aliases};
-const m = buildModel({states: this._hass.states, ...this._registries}, {exclude, names, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
+const m = buildModel({states: this._hass.states, ...this._registries}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
 contactKinds: this._profile.contactKinds, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
 if (this._store.household().hidden.length && !this._migrating) this._migrateHidden(m);
 const now = Date.now();
@@ -20313,6 +20335,7 @@ else if (s.type === 'picker' && s.target === 'camera') html = pickerSheet(ctx.m,
 else if (s.type === 'picker' && s.target === 'lightmon') html = pickerSheet(ctx.m, ctx.p.lightsIgnored, s.group, s.q, lightMonPicker(ctx.p), ctx.p.showIds);
 else if (s.type === 'picker' && s.target === 'pgbutton') { const pk = pgPicker(ctx, this._tabs()); html = pickerSheet(ctx.m, pk.chosen, s.group, s.q, pk, ctx.p.showIds); }
 else if (s.type === 'picker') html = s.target === 'clock' ? pickerSheet(ctx.m, clockActions(ctx.p.clock), s.group, s.q, clockPicker(ctx.m, ctx.p), ctx.p.showIds) : pickerSheet(ctx.m, ctx.p.shortcuts, s.group, s.q, null, ctx.p.showIds);
+else if (s.type === 'icon-pick') html = iconSheet(ctx, s, typeof customElements !== 'undefined' && !!customElements.get('ha-icon'));
 else if (s.type === 'airvac') html = airvacSheet(ctx, s.id);
 else if (s.type === 'homecard') html = homeCardSheet(ctx, s.id);
 else if (s.type === 'tile-card') html = tileCardSheet(ctx, s);
@@ -21943,6 +21966,21 @@ if (host) { host.replaceChildren(); host._failed = false; host._loading = false;
 if (this._camWatch) { clearInterval(this._camWatch.timer); this._camWatch = null; }
 return this._render();
 }
+case 'icon-open': if (!e) return; this._sheet = {type: 'icon-pick', id, back: this._sheet}; return this._render();
+case 'icon-set': {
+if (!e) return;
+let v = el.dataset.v || '';
+if (v === 'mdi') {
+v = (this.shadowRoot.querySelector('[data-icon-mdi]')?.value || '').trim().toLowerCase();
+if (v && !v.startsWith('mdi:')) v = `mdi:${v}`;
+if (v && !/^mdi:[a-z0-9-]{1,60}$/.test(v)) return this._toast('That isn\u2019t an icon name: try one like mdi:lamp', 'alert', null, 4000);
+}
+const {[id]: _old, ...icons} = this._profile.icons || {};
+if (v) icons[id] = v;
+this._sheet = this._sheet?.back || null;
+this._toast(v ? `${e.name} has a new icon` : `${e.name} is back to its usual icon`, 'check', () => this._save({icons: this._profile.icons ? {...this._profile.icons, [id]: _old} : {}}));
+return this._save({icons});
+}
 case 'airvac': if (!e) return; this._sheet = {type: 'airvac', id, back: this._sheet && this._sheet.type !== 'menu' ? this._sheet : null}; return this._render();
 case 'airvac-set': {
 if (!e?.available) return;
@@ -22850,7 +22888,7 @@ if (practice) return this._setLesson(lessonTap(this._lesson, practice.dataset.le
 const el = ev.target.closest('[data-act]');
 if (!el || (el.closest('.tile,.tt[data-tile]') && !el.classList.contains('rm'))) return;
 if (ev.target.closest('.vrow') && !el.closest('.vrow')) return;
-if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
+if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'icon-open', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
 this._act(el);
 });
 root.addEventListener('keydown', ev => {

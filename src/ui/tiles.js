@@ -274,7 +274,7 @@ export const TILE_VIEWS = {
     if (!e) return null;
     const step = fanStep(e), n = e.speeds, frac = e.on ? (n ? step / n : 1) : 0, name = tlDev(ctx, e), ph = devicePhoto(ctx, e, e.on);
     return {tile: true, cls: `tt-fan${e.on ? ' on' : ''}${n ? '' : ' onoff'}${e.available ? '' : ' unavail'}${ph.cls}`, style: `--v:${frac};--c:120,200,255;--spd:${e.on ? Math.max(1, Math.round(frac * 3)) : 1}`, label: `${name}, ${fanStatus(e)}`,
-      body: `${ph.pic}<span class="fill"></span><div class="tt-row"><span class="tt-ic">${icon('fan')}</span><span class="pct">${e.on && n ? esc(speedLabel(e, step)) : ''}</span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(e.available ? fanStatus(e) : 'Offline')}</div></div>`};
+      body: `${ph.pic}<span class="fill"></span><div class="tt-row"><span class="tt-ic">${e.pgIcon ? entityIcon(e) : icon('fan')}</span><span class="pct">${e.on && n ? esc(speedLabel(e, step)) : ''}</span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(e.available ? fanStatus(e) : 'Offline')}</div></div>`};
   },
   shade: (ctx, id) => {
     const e = ctx.m.entities[id];
