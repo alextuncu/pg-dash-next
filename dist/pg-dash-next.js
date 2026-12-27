@@ -8584,7 +8584,7 @@ const e = m.entities[id];
 if (!e) return '';
 const out = (p.lightsIgnored || []).includes(id);
 return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${entityIcon(e)}</span><div><h2>${esc(e.name)}</h2><span>${esc(m.rooms[e.room]?.name || 'Light')}</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
-    <div class="actions-list"><button class="gn" data-act="lon-exclude" data-id="${esc(id)}"><span class="st" style="background:var(--track)">${icon(out ? 'bulb' : 'eyeoff')}</span>${out ? 'Include in Home page monitor' : 'Exclude from Home page monitor'}<span>${out ? 'Counted again in Around the house' : 'Around the house stops counting it as on'}</span></button></div>`;
+    <div class="actions-list"><button class="gn" data-act="lon-exclude" data-id="${esc(id)}"><span class="st" style="background:var(--track)">${icon(out ? 'bulb' : 'eyeoff')}</span>${out ? 'Include in Home page monitor' : 'Exclude from Home page monitor'}<span>${out ? 'Counted again in Around the house' : 'Around the house stops counting it as on'}</span></button></div>${p.showIds ? menuIdLine(id) : ''}`;
 }
 const lightMonPicker = p => ({title: 'Not counted on Home', note: `<b>${(p.lightsIgnored || []).length}</b> left out of Around the house\u2019s lights on`, source: 'lightmon'});
 function secureOn({m, p, issues}) {
@@ -8629,7 +8629,8 @@ const out = (p.secureIgnored || []).includes(id), lock = e.kind === 'lock';
 const row = (attrs, ic, label, sub) => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${label}<span>${sub}</span></button>`;
 return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon(lock ? 'lock' : 'garage')}</span><div><h2>${esc(e.fullName || e.name)}</h2><span>${lock ? 'Lock' : 'Garage door'}</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="actions-list">${row(`data-act="state-history" data-id="${esc(id)}"`, 'clock', 'History', 'When it was locked, opened and by whom')}
-    ${row(`data-act="son-exclude" data-id="${esc(id)}"`, out ? 'shield' : 'eyeoff', out ? 'Include in Home page monitor' : 'Exclude from Home page monitor', out ? 'Around the house counts it again' : `Around the house stops saying when it\u2019s ${lock ? 'unlocked' : 'open'}`)}</div>`;
+    ${row(`data-act="son-exclude" data-id="${esc(id)}"`, out ? 'shield' : 'eyeoff', out ? 'Include in Home page monitor' : 'Exclude from Home page monitor', out ? 'Around the house counts it again' : `Around the house stops saying when it\u2019s ${lock ? 'unlocked' : 'open'}`)}</div>
+    ${p.showIds ? menuIdLine(id) : ''}`;
 }
 // \u2500\u2500 src/core/sports.js
 const isTeamTracker = (id, s) => id.startsWith('sensor.') && !!s?.attributes && typeof s.attributes.team_abbr === 'string' && 'opponent_abbr' in s.attributes && 'league' in s.attributes;

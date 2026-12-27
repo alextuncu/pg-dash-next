@@ -279,7 +279,7 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 
 **136 to 141** (added 2026-12-26, from your notes after 3.9.1; details under *136 to 141* below)
 
-- [ ] 136. Home's press-and-hold menu: show each device's entity ID, as elsewhere, or a switch to show it · *Sonnet*
+- [x] 136. Home's press-and-hold menu: show each device's entity ID, as elsewhere, or a switch to show it · *Sonnet* (3.9.2, built in an Opus session; the only Home hold menus without the ID line were `lightsOnMenu()` and `secureOnMenu()` in src/ui/house.js (holding a tile in Around the house's Lights on and Locks & garage popups); both now end with `menuIdLine(id)` under `p.showIds`. The popups' tiles stay without IDs: they're small, and the menu is the hold option the note asked for. Checked in the demo on a phone)
 - [ ] 137. Media player: picking an app or source (Browse → Apps) closes the room popup and drops back to the room page; it should stay put, wherever the player was opened from · *Opus*
 - [ ] 138. Media player: a centered *Now playing* look (art, title, transport, volume), like Apple Music and Spotify, wherever a full player shows · *Opus*
 - [x] 139. Rooms page: with names hidden on photo tiles, the room line (lights on, fan…) rises up the photo; keep it at the bottom · *Sonnet* (3.9.2, built in an Opus session; cause: the name `.rc b` carried `margin-top:auto`, so without it nothing pushed the line down. `.rc.photo>.row+.rc-line{margin-top:auto}` in src/ui/demo-styles.js. Checked in the demo with `tiles=photos` and Names on photos off at phone 390×844, Mini, compact and wide: the line ends at the tile's padding; named tiles unchanged. Not yet on the real phone)

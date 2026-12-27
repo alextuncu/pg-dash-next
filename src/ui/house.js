@@ -1,6 +1,6 @@
 // Around the house: the lines of the whole-house summary on Home. The card itself is statusCard in home.js.
 import {icon} from './icons.js';
-import {esc, entityIcon} from './html.js';
+import {esc, entityIcon, menuIdLine} from './html.js';
 import {floorRooms} from '../core/quick.js';
 import {settingsLink} from './arrange.js';
 import {hasService, canReachRoom} from '../core/profiles.js';
@@ -68,7 +68,7 @@ export function lightsOnMenu({m, p}, id) {
   if (!e) return '';
   const out = (p.lightsIgnored || []).includes(id);
   return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${entityIcon(e)}</span><div><h2>${esc(e.name)}</h2><span>${esc(m.rooms[e.room]?.name || 'Light')}</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
-    <div class="actions-list"><button class="gn" data-act="lon-exclude" data-id="${esc(id)}"><span class="st" style="background:var(--track)">${icon(out ? 'bulb' : 'eyeoff')}</span>${out ? 'Include in Home page monitor' : 'Exclude from Home page monitor'}<span>${out ? 'Counted again in Around the house' : 'Around the house stops counting it as on'}</span></button></div>`;
+    <div class="actions-list"><button class="gn" data-act="lon-exclude" data-id="${esc(id)}"><span class="st" style="background:var(--track)">${icon(out ? 'bulb' : 'eyeoff')}</span>${out ? 'Include in Home page monitor' : 'Exclude from Home page monitor'}<span>${out ? 'Counted again in Around the house' : 'Around the house stops counting it as on'}</span></button></div>${p.showIds ? menuIdLine(id) : ''}`;
 }
 
 /** Settings → Rooms → Lights' picker: every light, those left out of the count marked. */
@@ -132,5 +132,6 @@ export function secureOnMenu({m, p}, id) {
   const row = (attrs, ic, label, sub) => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${label}<span>${sub}</span></button>`;
   return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon(lock ? 'lock' : 'garage')}</span><div><h2>${esc(e.fullName || e.name)}</h2><span>${lock ? 'Lock' : 'Garage door'}</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="actions-list">${row(`data-act="state-history" data-id="${esc(id)}"`, 'clock', 'History', 'When it was locked, opened and by whom')}
-    ${row(`data-act="son-exclude" data-id="${esc(id)}"`, out ? 'shield' : 'eyeoff', out ? 'Include in Home page monitor' : 'Exclude from Home page monitor', out ? 'Around the house counts it again' : `Around the house stops saying when it’s ${lock ? 'unlocked' : 'open'}`)}</div>`;
+    ${row(`data-act="son-exclude" data-id="${esc(id)}"`, out ? 'shield' : 'eyeoff', out ? 'Include in Home page monitor' : 'Exclude from Home page monitor', out ? 'Around the house counts it again' : `Around the house stops saying when it’s ${lock ? 'unlocked' : 'open'}`)}</div>
+    ${p.showIds ? menuIdLine(id) : ''}`;
 }
