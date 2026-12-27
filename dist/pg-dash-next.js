@@ -16266,7 +16266,7 @@ return `${updateCard(ctx)}<section class="card about" data-key="about">
 ...(d ? [['Orientation', d.width > d.height ? 'Landscape' : 'Portrait']] : []), ['Browser', browser ? `${browser.name}${browser.version ? ` ${browser.version}` : ''}` : 'Unknown']])}
         <div class="sect-t">This dashboard</div>
         ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms \u00b7 ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights \u00b7 ${m.players.length} players \u00b7 ${m.shortcuts.length} shortcuts`], ['Made by', '\u00a9 2026 Power Geek Technologies \u00b7 MIT license']])}
-      </section>${haCard(ctx)}${githubCard()}`;
+      </section>${haCard(ctx)}${githubCard()}${supportCard()}`;
 }
 function haCard({haInfo, admin}) {
 const rows = haInfo?.length ? haInfo : [['Core', 'Unknown']], kv = `<div class="kv">${rows.map(([k, v]) => `<span>${k}</span><b>${esc(v)}</b>`).join('')}</div>`;
@@ -16282,6 +16282,13 @@ const githubCard = () => `<section class="card" data-key="github-card">
         <div class="card-h"><h3>PG Dash on GitHub</h3></div>
         <div class="set-row inline"><div><b>The PG Dash repository</b><span>The code, the changelog and the guides</span></div><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a></div>
         <div class="set-row inline"><div><b>Found a bug? Let us know</b><span>Tell us what happened on GitHub, with a screenshot of Support information above if you can</span></div><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a></div>
+      </section>`;
+const KOFI_URL = 'https://ko-fi.com/powergeektech', PATREON_URL = 'https://www.patreon.com/c/powergeektech';
+const supportCard = () => `<section class="card" data-key="support-card">
+        <div class="card-h"><h3>Support PG Dash</h3></div>
+        <p class="set-note">PG Dash is free, and it\u2019ll stay that way. If it has earned a spot on your wall and you\u2019d like to help keep new features coming, a coffee on Ko-fi or a Patreon membership goes a long way. Either way, thanks for using it.</p>
+        <div class="set-row inline"><div><b>Ko-fi</b><span>A one-off thank-you, any amount</span></div><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a></div>
+        <div class="set-row inline"><div><b>Patreon</b><span>A monthly membership, for ongoing support</span></div><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
       </section>`;
 const setCard = (title, body, {sub = '', key = '', end = ''} = {}) => `<section class="card"${key ? ` data-key="${key}"` : ''}>
         ${title ? `<div class="card-h"><h3>${title}</h3>${sub ? `<span class="sub">${sub}</span>` : ''}${end ? `<span class="end">${end}</span>` : ''}</div>` : ''}
