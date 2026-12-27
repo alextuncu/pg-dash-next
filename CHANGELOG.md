@@ -18,6 +18,10 @@ If PG Dash has earned its place on your wall and you'd like to give something ba
 - **Support PG Dash** at the very bottom of Settings → About: a short thank-you, with links to [Ko-fi](https://ko-fi.com/powergeektech) and [Patreon](https://www.patreon.com/c/powergeektech) for anyone who'd like to help keep PG Dash going.
 - **Power Geek Tech on GitHub** in About is now one tidy card: *PG Dash on GitHub*, with three buttons side by side: **Open on GitHub**, **Report a bug** and **Other Apps**, which opens Power Geek Tech's other projects.
 
+**Fixed**
+
+- **The player popup fits the screen:** since 3.10.0's centered Now playing look, tapping a speaker or TV on a tablet's Home opened a popup taller than the screen, so you had to scroll to reach the volume. The artwork now takes whatever height is left once the title, buttons, position, controls and volume are in place: smaller on a short screen, larger on a tall one. The popup fills the screen and never scrolls, on every layout. Mini keeps its artwork beside the title, as before.
+
 ## 3.10.0 (2026-12-27)
 
 A round of polish from living with PG Dash on real screens: a new Now playing look for the large player, a choice of icons for the Rooms page, plainer names on Home, and popups that sit still. Thank you to everyone who has tried PG Dash and said what felt off; nobody reported these on GitHub this time, but issues and ideas are always welcome there, and Settings → About now links straight to a new one.

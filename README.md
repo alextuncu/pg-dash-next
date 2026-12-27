@@ -98,6 +98,7 @@ Most homes need no other configuration. If you do, see the [card options](docs/S
 
 - 💛 **Support PG Dash**, at the bottom of Settings → About, with Ko-fi and Patreon.
 - 🐙 **Power Geek Tech on GitHub**: Open on GitHub, Report a bug and Other Apps, side by side.
+- 🎵 **The player popup fits the screen**: no more scrolling to reach the volume on a tablet.
 
 ## What's new in 3.10.0
 

@@ -58,7 +58,7 @@ import {hasDevice, detectDevice, screenPixels, uiScale, densityFor, startSetup, 
 import {quickPatch, quickTap, withDraft, shownRooms} from './core/quick.js';
 import {renderRooms} from './ui/rooms.js';
 import {renderClimate, dial, dialFrame, dialValue, climatePicker, thermostatCard} from './ui/climate.js';
-import {renderMedia, pickPlayer, playerOrder, mmss, playerSheet, remoteSheet, artworkSheet} from './ui/media.js';
+import {renderMedia, pickPlayer, playerOrder, mmss, playerSheet, remoteSheet, artworkSheet, fitPlayerSheet} from './ui/media.js';
 import {renderSecurity, liveCameraCard, protectSheet} from './ui/security.js';
 import {protectPlan, protectChosen, cleanProtect, isSecureNow, sentText, PROTECT_ARM} from './core/protect.js';
 import {renderCalendar, calDaySheet, calEventSheet, calEditSheet, keyDay} from './ui/calendar.js';
@@ -307,7 +307,7 @@ class PgDash extends HTMLElement {
         </div>`;
       this._bindEvents();
     }
-    this._onResize = () => { this._layout(); fitRoomChips(this.shadowRoot.getElementById('view')); };
+    this._onResize = () => { this._layout(); fitRoomChips(this.shadowRoot.getElementById('view')); fitPlayerSheet(this.shadowRoot.querySelector('.sheet.s-player')); };
     this._ro = new ResizeObserver(this._onResize);
     this._ro.observe(this);
     addEventListener('resize', this._onResize);
@@ -2449,13 +2449,14 @@ class PgDash extends HTMLElement {
     html = sheetFloatX + html;   // GitHub #41
     if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
     sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
+    if (s.type === 'player' && sheet.style.getPropertyValue('--sp-art')) sheet.classList.add('sp-fit');   // 3.10.1: keep the fitted artwork between redraws
     // Item 140: an open popup doesn't get shorter when Home Assistant changes (a light going off, a TV turning off, a list
     // emptying): it keeps the tallest height it has had for this same popup. Anything that changes the popup itself (a tab, Show
     // offline, another device, arranging, the layout) starts over at its own height. Capped by the popup's own max-height.
     const keep = `${ctx.layout?.name}|${ctx.arrange || ''}|${keepKey(s)}`;
     if (fresh || keep !== this._keepKey) { this._keepKey = keep; this._keepH = 0; sheet.style.minHeight = ''; }
     if (html !== this._sheetHtml || !this._keepH) {
-      if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; sheetScrolled(sheet); }
+      if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; fitPlayerSheet(sheet); sheetScrolled(sheet); }
       const h = sheet.offsetHeight;
       if (h > this._keepH) { this._keepH = h; const mx = getComputedStyle(sheet).maxHeight; sheet.style.minHeight = mx && mx !== 'none' ? `min(${h}px, ${mx})` : `${h}px`; }
     }

@@ -89,6 +89,24 @@ export function playerSheet(e, ctx) {
 }
 
 /**
+ * The player popup never scrolls (3.10.1): its artwork takes the height that's left once the title, buttons, position, transport
+ * and volume are laid out, from FIT_ART_MIN up to FIT_ART_MAX or the popup's width. Tried at its largest, then shrunk by however
+ * much the popup would scroll. Saved on the popup itself (`--sp-art`, class `sp-fit`), which outlives a redraw. Not on Mini,
+ * where the artwork sits beside the title.
+ */
+export const FIT_ART_MIN = 72, FIT_ART_MAX = 360;
+export function fitPlayerSheet(sheet) {
+  const sp = sheet?.querySelector('.sheet-player'), art = sp?.querySelector('.bp-top .art'), pg = sheet?.closest('.pg');
+  if (!art || pg?.dataset.layout === 'mini') { sheet?.classList.remove('sp-fit'); sheet?.style.removeProperty('--sp-art'); return; }
+  const pad = parseFloat(getComputedStyle(sp).paddingLeft) + parseFloat(getComputedStyle(sp).paddingRight) || 0;
+  const top = Math.max(FIT_ART_MIN, Math.min(FIT_ART_MAX, Math.floor(sp.clientWidth - pad)));
+  sheet.classList.add('sp-fit');
+  sheet.style.setProperty('--sp-art', `${top}px`);
+  const over = sheet.scrollHeight - sheet.clientHeight;
+  if (over > 0) sheet.style.setProperty('--sp-art', `${Math.max(FIT_ART_MIN, top - over)}px`);
+}
+
+/**
  * The remote (3.1.0, GitHub #10): arrows round OK, then Back and Home, and play or pause and the volume where the player has them.
  * Keys go to the TV's or box's own remote (core/remote.js). Big targets, so it works by thumb on a phone.
  */

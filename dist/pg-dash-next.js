@@ -8952,6 +8952,17 @@ function playerSheet(e, ctx) {
 return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon(e.deviceClass === 'tv' ? 'tv' : 'speaker')}</span><div><h2>${esc(e.name)}</h2><span>${esc(ctx.m.rooms[e.room]?.name || 'Speakers & TVs')}</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="bigplayer sheet-player" data-key="sp-${esc(e.id)}">${bigPlayer(e, ctx)}</div>`;
 }
+const FIT_ART_MIN = 72, FIT_ART_MAX = 360;
+function fitPlayerSheet(sheet) {
+const sp = sheet?.querySelector('.sheet-player'), art = sp?.querySelector('.bp-top .art'), pg = sheet?.closest('.pg');
+if (!art || pg?.dataset.layout === 'mini') { sheet?.classList.remove('sp-fit'); sheet?.style.removeProperty('--sp-art'); return; }
+const pad = parseFloat(getComputedStyle(sp).paddingLeft) + parseFloat(getComputedStyle(sp).paddingRight) || 0;
+const top = Math.max(FIT_ART_MIN, Math.min(FIT_ART_MAX, Math.floor(sp.clientWidth - pad)));
+sheet.classList.add('sp-fit');
+sheet.style.setProperty('--sp-art', `${top}px`);
+const over = sheet.scrollHeight - sheet.clientHeight;
+if (over > 0) sheet.style.setProperty('--sp-art', `${Math.max(FIT_ART_MIN, top - over)}px`);
+}
 function remoteSheet(e, ctx) {
 const k = (key, ic, label, cls = '') => `<button class="rc-k${cls}" data-act="rc-key" data-id="${esc(e.id)}" data-k="${key}" aria-label="${label}">${ic}</button>`;
 const arrow = deg => `<span style="display:grid;transform:rotate(${deg}deg)">${icon('chev')}</span>`;
@@ -12994,6 +13005,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .pg:not([data-layout=mini]) .bigplayer .scrub{padding-top:18px}
 .pg[data-layout=wide] .bigplayer .art{width:clamp(160px,calc(100vh - 560px),300px);height:clamp(160px,calc(100vh - 560px),300px)} /* wide fills the screen's height: shorter screens get smaller artwork, so the volume stays in the card */
 .pg:is([data-layout=compact],[data-layout=portrait]) .bigplayer .art{width:220px;height:220px;border-radius:24px}
+.pg:not([data-layout=mini]) .sheet.s-player.sp-fit .bigplayer .art{width:var(--sp-art);height:var(--sp-art);aspect-ratio:auto;flex:none} /* 3.10.1: fitPlayerSheet() sizes the popup's artwork so it never scrolls */
 .player{cursor:pointer}
 .player>.vrow{grid-column:2/-1;margin-top:-6px}
 .player>.vrow .chip{height:38px}
@@ -18441,7 +18453,7 @@ this.attachShadow({mode: 'open'}).innerHTML = `<style>${CSS}</style>
         </div>`;
 this._bindEvents();
 }
-this._onResize = () => { this._layout(); fitRoomChips(this.shadowRoot.getElementById('view')); };
+this._onResize = () => { this._layout(); fitRoomChips(this.shadowRoot.getElementById('view')); fitPlayerSheet(this.shadowRoot.querySelector('.sheet.s-player')); };
 this._ro = new ResizeObserver(this._onResize);
 this._ro.observe(this);
 addEventListener('resize', this._onResize);
@@ -20183,10 +20195,11 @@ const sheet = root.querySelector('.sheet');
 html = sheetFloatX + html;
 if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
 sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
+if (s.type === 'player' && sheet.style.getPropertyValue('--sp-art')) sheet.classList.add('sp-fit');
 const keep = `${ctx.layout?.name}|${ctx.arrange || ''}|${keepKey(s)}`;
 if (fresh || keep !== this._keepKey) { this._keepKey = keep; this._keepH = 0; sheet.style.minHeight = ''; }
 if (html !== this._sheetHtml || !this._keepH) {
-if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; sheetScrolled(sheet); }
+if (html !== this._sheetHtml) { morph(sheet, html); this._sheetHtml = html; fitPlayerSheet(sheet); sheetScrolled(sheet); }
 const h = sheet.offsetHeight;
 if (h > this._keepH) { this._keepH = h; const mx = getComputedStyle(sheet).maxHeight; sheet.style.minHeight = mx && mx !== 'none' ? `min(${h}px, ${mx})` : `${h}px`; }
 }
