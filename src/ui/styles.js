@@ -99,7 +99,7 @@ ha-icon{--mdc-icon-size:20px;display:grid;place-items:center}
 .pg[data-tiny] .dial .act{font-size:10px;margin-bottom:2px}
 .pg[data-tiny] .dial .lbl{font-size:11px;margin-top:2px}
 .pg[data-tiny] .tstat .ts-more{margin-top:6px}
-:is([data-layout=mini],[data-layout=compact]) .bigplayer .art{width:120px;height:120px;border-radius:20px}
+[data-layout=mini] .bigplayer .art{width:120px;height:120px;border-radius:20px}
 :is([data-layout=mini],[data-layout=compact]) .bigplayer h2{font-size:20px}
 :is([data-layout=mini],[data-layout=compact]) .bigplayer{min-height:340px}
 .pg:not([data-layout=wide]) .bigplayer{min-height:420px}
@@ -540,6 +540,17 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .mode:active .iconbtn{transform:scale(.9)}
 .groups .pc{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bigplayer{overflow:clip} /* its blurred artwork is larger than the card: hidden would still let focus scroll it */
+/* Now playing, centered (3.9.2, item 138): the Media page's large player and the player popup put the artwork on top, then the
+   title, the buttons, position, transport and volume, all centered. Mini (and tiny) keep the artwork beside the title, so the
+   transport stays on a 480px screen. */
+.pg:not([data-layout=mini]) .bp-top{flex-direction:column;align-items:center;text-align:center;gap:18px}
+.pg:not([data-layout=mini]) .bp-top .meta{width:100%;padding-bottom:0;display:flex;flex-direction:column;align-items:center}
+.pg:not([data-layout=mini]) .bp-top .meta .eyebrow,.pg:not([data-layout=mini]) .bigplayer>.eyebrow{align-self:center}
+.pg:not([data-layout=mini]) .bigplayer h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%}
+.pg:not([data-layout=mini]) .bigplayer .groups{justify-content:center}
+.pg:not([data-layout=mini]) .bigplayer .scrub{padding-top:18px}
+.pg[data-layout=wide] .bigplayer .art{width:clamp(160px,calc(100vh - 560px),300px);height:clamp(160px,calc(100vh - 560px),300px)} /* wide fills the screen's height: shorter screens get smaller artwork, so the volume stays in the card */
+.pg:is([data-layout=compact],[data-layout=portrait]) .bigplayer .art{width:220px;height:220px;border-radius:24px}
 .player{cursor:pointer}
 .player>.vrow{grid-column:2/-1;margin-top:-6px}
 .player>.vrow .chip{height:38px}

@@ -168,7 +168,7 @@ export const PHONE_CSS = `
 .pg[data-layout=phone] .sh-row{grid-template-columns:auto minmax(0,1fr);row-gap:2px}.pg[data-layout=phone] .sh-row span{grid-column:2;white-space:normal}
 .pg[data-layout=phone] .floor-h{flex-wrap:wrap}
 .pg[data-layout=phone] .tstat .dial{width:min(250px,100%);margin-left:auto;margin-right:auto}
-.pg[data-layout=phone] .bigplayer .art{width:150px;height:150px}
+.pg[data-layout=phone] .bigplayer .art{width:min(100%,300px);height:auto;aspect-ratio:1}
 .pg[data-layout=phone] .cam:first-child{min-height:220px}
 .pg[data-layout=phone] .lockrow .chip{flex:none}
 

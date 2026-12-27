@@ -168,6 +168,8 @@ Every speaker and TV, with artwork, progress, volume and a media browser, groupe
 
 <img src="screenshots/media.webp" alt="Media: every speaker and TV" width="100%">
 
+The large player, and a speaker's or TV's own popup, are laid out like a phone's *Now playing* screen: the artwork on top, then the title, the buttons, the position, the controls and the volume, all centered *(3.9.2)*. On Mini displays the artwork stays beside the title, so the controls fit on the screen.
+
 **Tap the artwork** of what's playing to see it full screen. The album, label and year show under the artist when the player sends them, and a radio station's *Song - Artist* title is split into the two *(3.7.0)*.
 
 **All media off**, at the top of the page while something's on, turns off every speaker and TV the page lists. One that can't be turned off is stopped or paused instead. To keep one on, such as a TV that doubles as a picture frame, press and hold it and choose **Exclude from All media off**.
