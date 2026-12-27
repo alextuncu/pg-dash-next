@@ -94,6 +94,13 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.12.0
+
+- 🧹 **Dehumidifiers and robot vacuums** in their rooms, each with its own popup: humidity and modes, or Start, Pause and Dock.
+- 🔎 **Room activity search**: find a device, show controls or sensors, see who did it, and fold repeated readings into one line.
+- 🎨 **Change icon** for any device, on this display.
+- 🧒 **A kid's own chores** on their Home, and fixes for the mouse wheel, Compact's Home Assistant cards, washers in any language, the Month tile and the Media tile.
+
 ## What's new in 3.11.1
 
 - 🧭 **The Dock's swipe on a phone** works as before again.

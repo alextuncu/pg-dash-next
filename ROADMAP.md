@@ -25,8 +25,8 @@ Ideas without a date.
 
 **Devices and rooms**
 
-- **Controls for more kinds of device,** starting with vacuums (start, pause, send home, and rooms where the integration offers them).
-- **Change an item's icon.** Press and hold a light, switch, fan or other item and choose *Change icon*, on this display only by default, from PG Dash's line icons or Home Assistant's. Admins could also save it in Home Assistant itself.
+- **Controls for more kinds of device.** 3.12.0 added dehumidifiers, humidifiers and robot vacuums (start, pause, dock, locate, suction); still to come: cleaning chosen rooms where the integration offers them, lawn mowers, valves and water heaters.
+- **Save a chosen icon in Home Assistant.** 3.12.0's *Change icon* is for one display. An administrator could also save it in Home Assistant for every display, once PG Dash draws Home Assistant's own icon on its light and fan tiles too (today it draws its own there).
 
 **People and family**
 

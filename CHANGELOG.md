@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.12.0 (unreleased)
+
+Dehumidifiers and robot vacuums join their rooms, Room activity gets a search, any device can wear the icon you pick, and a kid's display shows their own chores. Almost all of it comes from @dalmax61 and @GobraKi.
+
+**New**
+
+- **Dehumidifiers, humidifiers and robot vacuums in Rooms** ([#56](https://github.com/power-geek-tech/pg-dash-next/issues/56)): each shows in its room's popup under **Appliances**, saying what it's doing (*Drying · 58% now*, *Tank full*, *Cleaning · 80%*, *Docked · 100%*). A tap opens its own popup. A dehumidifier's has the humidity now, its target with − and +, its modes and **Turn on/off**. A vacuum's has its battery, its suction, and **Start**, **Pause**, **Dock** and **Locate**, as far as the vacuum allows. All off never touches either. A vacuum out cleaning shows on its room's line, and either can be a tile on Tile Home (*Humidifier or vacuum*). A vacuum's battery is read from its battery sensor, which is where Home Assistant puts it now. Put one on Home's room card, or in another room, with **Move to another room** in its hold menu.
+- **Searching Room activity** ([#57](https://github.com/power-geek-tech/pg-dash-next/issues/57)): a search box (a device, what happened, or who did it), **Everything / Controls / Sensors**, a choice of who or which automation did it, and **Group repeats**, which folds three or more readings in a row from one sensor into one line (*14 changes · last warmed to 70°*). Anything someone switched keeps its own line, with their name. The filters work on what's already loaded and reset when the popup closes.
+- **Change icon**: press and hold a light, switch, fan, shade or other device (or open a light's, fan's or shade's popup) and choose **Change icon**. Pick one of PG Dash's line icons, or, inside Home Assistant, type one of its own (`mdi:lamp`). The choice is for this display only, it goes into Export settings, and **Default** puts back the usual icon. A device photo still shows in place of the icon.
+- **A kid's own chores on their Home**: on a display whose Primary user is set to a person (or a phone signed in as one), Home's Today's chores card and the Tiles chores tile show that person's chores and Anyone's, titled with their name (*Mia's chores*). **Show everyone's chores** in the card's hold menu, or **Settings → Family → Chores → Everyone's chores on Home**, shows everyone's again. The Family page always shows everyone.
+
+**Fixed**
+
+- **The mouse wheel scrolls over cards** ([#54](https://github.com/power-geek-tech/pg-dash-next/issues/54)): in Chrome on a computer, the wheel only scrolled Home in the narrow gaps between cards, so cards below the bottom of the window could be out of reach. Chrome won't let the wheel pass through a box that can scroll by itself, even one with nothing to scroll, and Home's columns and several cards were such boxes. With a mouse, the wheel now carries on to the page. Touch screens and popups are unchanged.
+- **Home Assistant cards on Compact and Mini** ([#55](https://github.com/power-geek-tech/pg-dash-next/issues/55)): those layouts have no room for them, and they disappeared without a word, for example when the Home Assistant sidebar opened on a tablet. Now the Shortcuts card ends with a line such as *2 Home Assistant cards not shown in Compact*, which opens Layout & Pages. No update between 3.7.5 and 3.10.1 hides Home cards; a test now checks that a display saved by 3.7.5 keeps them shown.
+- **Washers and dryers in any language** ([#58](https://github.com/power-geek-tech/pg-dash-next/issues/58)): an LG ThinQ washer named in Italian (*Lavatrice*, *Stato attuale*) wasn't recognized, so only its Power switch showed. Washers and dryers are now found by what their sensors are (LG ThinQ, SmartThings, Home Connect), whatever their names. A running one also shows on its room, so the room no longer says *Everything is off* in the middle of a wash.
+- **The Month tile fills a Large tile** ([#59](https://github.com/power-geek-tech/pg-dash-next/issues/59)): it drew a shrunken calendar at the bottom of the tile. Now the days grow to fill it.
+- **A Media tile's cover isn't stretched** ([#53](https://github.com/power-geek-tech/pg-dash-next/issues/53)): only a Small tile has the soft cover behind it, cropped rather than stretched. Wide and Large tiles, which already show the cover, get a faint music note (or a TV) behind them instead.
+- **A phone's Home** could break when Today's chores or a to-do list was shown on it again.
+
 ## 3.11.1 (2026-12-27)
 
 **Fixed**
