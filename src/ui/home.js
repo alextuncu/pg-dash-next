@@ -2,7 +2,7 @@
 // Every room uses the same layout. Returns HTML; index.js binds the events.
 import {homeTimers} from './timers.js';
 import {icon} from './icons.js';
-import {esc, entityIcon, glowOf, rowId, menuSwitch} from './html.js';
+import {esc, entityIcon, glowOf, rowId, menuSwitch, choresMineSwitch} from './html.js';
 import {bdPhotos, bdGreeting, bdWhen} from './birthday.js';
 import {greetingFor, clockParts, whenText, timeText, alarmWhen, untilText, usDate} from '../core/time.js';
 import {fanStep} from '../core/actions.js';
@@ -735,6 +735,7 @@ export function homeCardSheet(ctx, id) {
       ${id === 'camera' ? camMenuRows(ctx, row) : ''}
       ${id === 'sports' && hasService(p, 'sports') ? row('data-act="nav" data-v="sports"', 'trophy', 'Open the Sports page', 'Every team, live scores and the schedule') : ''}
       ${id === 'sports' ? row('data-act="set-open" data-v="sports"', 'settings', 'Choose teams', 'Which TeamTracker teams show here') : ''}
+      ${id === 'chores' ? choresMineSwitch(ctx) : ''}
       ${id === 'room' ? row('data-act="home-room-open"', 'home', 'Change Home room', esc(ctx.m.rooms[p.room]?.name || 'Custom now')) : ''}
       ${fixed ? '' : row('data-act="home-arrange"', 'grip', id === 'sc' ? 'Move this card' : 'Move', 'On Home')}
       ${foldable && !fixed ? row(`data-act="set" data-k="${foldable}" data-v="${p[foldable] === false}"`, p[foldable] === false ? 'down' : 'up', p[foldable] === false ? 'Expand' : 'Collapse', 'On this display') : ''}

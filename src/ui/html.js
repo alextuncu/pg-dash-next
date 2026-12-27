@@ -1,6 +1,7 @@
 // Small rendering helpers: escaping, entity icons, light colors, and a DOM morph so updates don't
 // rebuild (and re-animate) the page — tiles under a finger stay the same element.
 import {icon, guessIcon} from './icons.js';
+import {displayPerson} from '../core/family.js';
 
 export function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 
@@ -91,6 +92,11 @@ export function rowId(id, show = true) {
  */
 export function menuSwitch(act, ic, label, note, on, attrs = '') {
   return `<button class="gn gsw" data-act="${act}" ${attrs} role="switch" aria-checked="${on}"><span class="st" style="background:var(--track)">${icon(ic)}</span><span class="gsw-t"><b>${esc(label)}</b><small>${esc(note)}</small></span><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;
+}
+/** Item 146: in the hold menu of Home's chores card and tile, on a display set to a person, whether Home shows everyone's chores. */
+export function choresMineSwitch(ctx) {
+  const who = displayPerson(ctx), all = ctx.p.choresMine === false;
+  return who ? menuSwitch('set', 'people', 'Show everyone’s chores', all ? 'Every person’s' : `Only ${who.short}’s and Anyone’s`, all, `data-k="choresMine" data-v="${all}"`) : '';
 }
 
 // Numbers the dock's buttons by where they sit (data-n, 0 to 5, then again), in the order they're drawn, so a theme can color by

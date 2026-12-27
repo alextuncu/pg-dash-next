@@ -2,7 +2,7 @@
 // The cards come from the register (src/core/cardreg.js); this file draws each kind (TILE_VIEWS) and the screen around them. Taps, slides
 // and holds are PG Dash's own: a light is a `data-tile` like every device tile, anything else names an existing action and menu.
 import {icon} from './icons.js';
-import {esc, entityIcon, glowOf, menuSwitch, rowId} from './html.js';
+import {esc, entityIcon, glowOf, menuSwitch, rowId, choresMineSwitch} from './html.js';
 import {RR, RR_TEMP, RR_HUM, roomReadings, rrSection} from '../core/roomclimate.js';
 import {swActive, swElapsed, swText} from '../core/stopwatch.js';
 import {clockParts, greetingFor, whenText, timeText, agoText, alarmWhen, untilText, usDate} from '../core/time.js';
@@ -32,7 +32,7 @@ import {analogFace} from './analog.js';
 import {shownTiles, suggestSwap, tileFits, placeTiles, tileDims, dimAxis, tilesFit, TILE_SCREENS_MAX} from '../core/tiles.js';
 import {dockOf} from '../core/profiles.js';
 import {watchingNow} from '../core/watching.js';
-import {choreBoard, choresListId, familyPeople} from '../core/family.js';
+import {choreBoard, choresListId, familyPeople, homeChoresPerson, mineBoard} from '../core/family.js';
 import {comingsText} from '../core/comings.js';
 import {lightsOn} from './house.js';
 import {isHidden} from '../core/arrange.js';
@@ -453,11 +453,12 @@ export const TILE_VIEWS = {
   chores: (ctx, id, z) => {
     const people = familyPeople(ctx.states || {}), list = choresListId(ctx.m, ctx.p), items = list ? ctx.todo?.[list] : null;
     const e = list && ctx.m.entities[list], can = !!e && !!(e.features & 4);
-    const rows = choreBoard(items || [], ctx.now, people).flatMap(g => g.rows.map(r => ({...r, who: g.person}))).sort((a, b) => a.done - b.done);
+    const mine = homeChoresPerson(ctx), title = mine ? `${mine.short}’s chores` : 'Today’s chores';   // item 146: a display set to a person
+    const rows = mineBoard(choreBoard(items || [], ctx.now, people), mine).flatMap(g => g.rows.map(r => ({...r, who: mine ? null : g.person}))).sort((a, b) => a.done - b.done);
     const left = rows.filter(r => !r.done).length;
     const row = r => `<button class="tt-tk${r.done ? ' done' : ''}" ${can ? `data-act="fam-tick" data-id="${esc(list)}" data-uid="${esc(r.uid)}"` : 'disabled'} aria-pressed="${r.done}"><i>${icon('check')}</i><span>${esc(r.summary)}</span>${r.who ? `<em>${esc(r.who.short)}</em>` : ''}</button>`;
-    return {cls: 'tt-chores', label: `Today’s chores: ${rows.length ? `${left} of ${rows.length} left` : 'none'}`, body: `${tlHd('tasks', 'Today’s chores', rows.length ? `<small class="tt-badge">${rows.length - left}/${rows.length}</small>` : '')}
-      <div class="tt-tasks">${!items ? '<div class="tt-s">Loading…</div>' : rows.length ? rows.slice(0, z === 'l' ? 7 : 3).map(row).join('') : '<div class="tt-s">Nothing to do today</div>'}</div>`};
+    return {cls: 'tt-chores', label: `${title}: ${rows.length ? `${left} of ${rows.length} left` : 'none'}`, body: `${tlHd('tasks', title, rows.length ? `<small class="tt-badge">${rows.length - left}/${rows.length}</small>` : '')}
+      <div class="tt-tasks">${!items ? '<div class="tt-s">Loading…</div>' : rows.length ? rows.slice(0, z === 'l' ? 7 : 3).map(row).join('') : `<div class="tt-s">${mine ? esc(`Nothing for ${mine.short} today`) : 'Nothing to do today'}</div>`}</div>`};
   },
   comings: (ctx, id, z) => {
     const list = ctx.comings, who = c => ctx.m.people.find(x => x.id === c.id);
@@ -780,6 +781,7 @@ export function tileCardSheet(ctx, s) {
   const own = {
     clock: row('data-act="timer-open"', 'clock', 'Start a timer', 'Timers & watching') + row('data-act="alarms-open"', 'bell', 'Alarms', 'Set one for anyone in the house') + row('data-act="clock"', 'clockmode', 'Screen saver', 'Night Clock or another'),
     sc: row('data-act="add-sc"', 'plus', 'Add shortcuts', 'Scripts, scenes, lights & more'),
+    chores: choresMineSwitch(ctx),
     status: row('data-act="alerts"', 'alert', 'Everything that needs attention', ''),
     energy: row('data-act="tiles-open" data-id="energy"', 'bolt', 'Energy now', 'The last six hours'),
     'lights-on': row('data-act="tiles-open" data-id="lights-on"', 'bulb', 'Every light', 'And All off'),
