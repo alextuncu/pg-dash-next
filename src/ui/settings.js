@@ -807,10 +807,10 @@ function calendarPage(ctx) {
         }).join('')}</div>
         ${hasService(p, 'calendar') ? '' : '<p class="set-note">The Calendar page is off on this display, so Home shows no events either. These choices apply when it’s back on.</p>'}`
       : '<div class="empty">Home Assistant has no calendars yet.</div>', {sub: m.calendars.length ? `${shown} of ${m.calendars.length} on this display` : ''})
-    + (m.calendars.length ? setCard('Colors', `<p class="set-note">Each calendar’s color on the Calendar page, Up next and the screen saver, the same on every display. Automatic gives calendars different colors in order of name.</p>
+    + (m.calendars.length ? setCard('Colors', `<p class="set-note">Each calendar’s color on the Calendar page, Home and the screen saver, the same on every display. Automatic gives calendars different colors in order of name.</p>
         ${m.calendars.map(c => calColorRow(c, household?.calColors?.[c.id])).join('')}`, {key: 'cal-colors'}) : '')
     + (m.calendars.length ? calPageCard(p) + calPeopleCard(ctx) : '')
-    + (m.calendars.length ? setCard('', `<div class="set-row"><div><b>Date in Up next</b><span>${p.upNextDate === 'off' ? 'The weekday alone within the week, as Sun · All day' : `After the weekday, as Sun ${p.upNextDate === 'md' ? '12/27' : '27/12'} · All day`} · Home and its tile</span></div>
+    + (m.calendars.length ? setCard('', `<div class="set-row"><div><b>Date on Home</b><span>${p.upNextDate === 'off' ? 'The weekday alone within the week, as Sun · All day' : `After the weekday, as Sun ${p.upNextDate === 'md' ? '12/27' : '27/12'} · All day`} · Home and its tile</span></div>
         ${seg('upNextDate', p.upNextDate, [['off', 'Off'], ['md', '12/27'], ['dm', '27/12']])}</div>`, {key: 'cal-upnext'}) : '')
     + setCard('', clockSwitch('events', p.clock.events, 'Upcoming events on the screen saver', 'From the calendars on for this display'))
     + (m.calendars.length ? tickerCard(m, p) : '');
@@ -823,7 +823,7 @@ function calPageCard(p) {
     <button class="set-switch" data-act="cal-extra" data-k="${k}" role="switch" aria-checked="${!!on}" aria-label="${name}"><span class="switch ${on ? 'on' : ''}"><i></i></span></button></div>`;
   return setCard('On the Calendar page', row('todos', 'To-dos with a due date', x.todos, 'On their days, from the lists on this display · tap one to mark it done')
     + row('wx', 'Forecast beside each day', x.wx, 'The icon and high, as far ahead as the forecast goes')
-    + '<p class="set-note">The chips over the page show or hide each calendar there only; Home’s Up next keeps them.</p>', {key: 'cal-page'});
+    + '<p class="set-note">The chips over the page show or hide each calendar there only; Home’s Calendar card keeps them.</p>', {key: 'cal-page'});
 }
 
 // A person's photo for a calendar (item 85), on every display, in place of its color dot.
@@ -844,8 +844,8 @@ function tickerCard(m, p) {
   const sw = `<div class="set-row inline"><div><b>Calendar ticker</b><span>${t.on ? 'Upcoming events along the bottom of the screen, never on the screen saver' : 'Off · upcoming events along the bottom of the screen'}</span></div>
           <button class="set-switch" data-act="ticker-on" data-v="${!t.on}" role="switch" aria-checked="${!!t.on}" aria-label="Calendar ticker"><span class="switch ${t.on ? 'on' : ''}"><i></i></span></button></div>`;
   if (!t.on) return setCard('', sw, {key: 'ticker'});
-  const choice = `<div class="set-row"><div><b>Ticker calendars</b><span>${own ? 'Its own choice, even calendars that are off on this display' : 'The ones on for this display, as in Up next'}</span></div>
-    <div class="seg">${[['same', 'Same as Up next'], ['choose', 'Choose']].map(([v, n]) => `<button data-act="ticker-cals" data-v="${v}" aria-pressed="${own === (v === 'choose')}">${n}</button>`).join('')}</div></div>`;
+  const choice = `<div class="set-row"><div><b>Ticker calendars</b><span>${own ? 'Its own choice, even calendars that are off on this display' : 'The ones on for this display, as on Home'}</span></div>
+    <div class="seg">${[['same', 'Same as Home'], ['choose', 'Choose']].map(([v, n]) => `<button data-act="ticker-cals" data-v="${v}" aria-pressed="${own === (v === 'choose')}">${n}</button>`).join('')}</div></div>`;
   const rows = own ? `<div class="page-list cols">${m.calendars.map(c => {
       const on = t.cals.includes(c.id);
       return `<button class="page-row cal-row" data-act="ticker-cal" data-v="${esc(c.id)}" role="switch" aria-checked="${on}" aria-label="${esc(c.name)} in the ticker" style="--c:${c.color || colorFor(c.id)}"><span class="ic"><i></i></span><b>${esc(c.name)}</b><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;

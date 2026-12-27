@@ -485,7 +485,7 @@ export const TILE_VIEWS = {
   },
   agenda: (ctx, id, z) => {
     const evs = (ctx.events || []).filter(e => e.end > ctx.now).slice(0, 8);   // as many as the tile has room for (CSS keeps the whole rows)
-    return {cls: 'tt-ag', label: evs.length ? `Up next: ${evs[0].title}, ${whenText(evs[0], ctx.now, ctx.use24, ctx.p.upNextDate)}` : 'Up next: nothing', body: `${evs[0] ? tlBg(ctx, 'tt-wash', `--c:${evs[0].color}`) : ''}${tlHd('calendar', 'Up next')}
+    return {cls: 'tt-ag', label: evs.length ? `Calendar: ${evs[0].title}, ${whenText(evs[0], ctx.now, ctx.use24, ctx.p.upNextDate)}` : 'Calendar: nothing', body: `${evs[0] ? tlBg(ctx, 'tt-wash', `--c:${evs[0].color}`) : ''}${tlHd('calendar', 'Calendar')}
       <div class="tt-evs">${evs.length ? evs.map(e => `<div class="tt-ev" style="--c:${esc(e.color)}"><span>${esc(e.title)}</span><em>${esc(whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate))}</em></div>`).join('') : '<div class="tt-s">Nothing on the calendar this week</div>'}</div>`};
   },
   month: ctx => {
@@ -920,7 +920,7 @@ export function tilePopSheet(ctx, s, extra = {}) {
   }
   if (id === 'agenda') {
     const evs = (ctx.events || []).filter(e => e.end > ctx.now).slice(0, 20);
-    return `${head('calendar', 'Up next', `${evs.length} event${evs.length === 1 ? '' : 's'}`)}<div class="tt-list">${evs.map(e => li(`data-act="cal-event" data-v="${esc(e.key)}" role="button" tabindex="0" style="--c:${esc(e.color)}"`, '<i class="tt-evbar"></i>', e.title, `${whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate)}${e.where ? ` · ${e.where}` : ''}`)).join('') || '<p class="hint">Nothing on the calendar this week.</p>'}</div>`;
+    return `${head('calendar', 'Calendar', `${evs.length} event${evs.length === 1 ? '' : 's'}`)}<div class="tt-list">${evs.map(e => li(`data-act="cal-event" data-v="${esc(e.key)}" role="button" tabindex="0" style="--c:${esc(e.color)}"`, '<i class="tt-evbar"></i>', e.title, `${whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate)}${e.where ? ` · ${e.where}` : ''}`)).join('') || '<p class="hint">Nothing on the calendar this week.</p>'}</div>`;
   }
   if (id === 'people') return `${head('people', 'Family', `${m.people.filter(x => x.home).length} of ${m.people.length} home`)}<div class="tt-list">${m.people.map(x => `<button class="tt-li2" data-act="person" data-id="${esc(x.id)}">${avatar(x, ctx.hassUrl)}<div><b>${esc(x.name)}</b><small>${esc(x.label)}${x.battery != null ? ` · phone ${tlR(x.battery)}%` : ''}</small></div></button>`).join('')}</div>`;
   if (id === 'sc') return `${head('grid', 'Shortcuts', `${ctx.p.shortcuts.length}`)}<div class="tt-scg big">${ctx.p.shortcuts.map(x => shortcutButton(shortcutItem(m, x), {...ctx, arrange: null})).join('')}</div>`;

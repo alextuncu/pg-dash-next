@@ -7922,7 +7922,7 @@ for (const p of points) if (p[1] != null && (!best || Math.abs(p[0] - t) < Math.
 return best;
 }
 // \u2500\u2500 src/ui/cards.js
-const HOME_CARD_INFO = {clock: ['Clock', 'clock'], glance: ['Weather & climate', 'sun'], agenda: ['Up next', 'calendar'], people: ['Family', 'people'], room: ['Room devices', 'sofa'], status: ['Around the house', 'home'], energy: ['Energy', 'bolt'], shades: ['Shades', 'shade'], media: ['Media', 'music'], camera: ['Camera', 'camera'], sports: ['Sports', 'trophy'], sc: ['Shortcuts', 'grid'], hacards: ['Home Assistant cards', 'layout'], chores: ['Today\u2019s chores', 'tasks'], todo: ['To-do list', 'tasks']};
+const HOME_CARD_INFO = {clock: ['Clock', 'clock'], glance: ['Weather & climate', 'sun'], agenda: ['Calendar', 'calendar'], people: ['Family', 'people'], room: ['Room devices', 'sofa'], status: ['Around the house', 'home'], energy: ['Energy', 'bolt'], shades: ['Shades', 'shade'], media: ['Media', 'music'], camera: ['Camera', 'camera'], sports: ['Sports', 'trophy'], sc: ['Shortcuts', 'grid'], hacards: ['Home Assistant cards', 'layout'], chores: ['Today\u2019s chores', 'tasks'], todo: ['To-do list', 'tasks']};
 const cardHold = (ctx, id) => ((homeKind(ctx.layout?.name) || id === 'sc' || id === 'room') && !ctx.arrange ? ` data-hold="card.${id}"` : '');
 const needAttention = n => `${n} need${n === 1 ? 's' : ''} attention`;
 function foldCount(p, k, count, counted = needAttention) {
@@ -9464,7 +9464,7 @@ const {p, events, now, use24} = ctx, open = p.agendaOpen !== false, when = e => 
 const evs = (events || []).filter(e => e.end > now).slice(0, limit);
 const line = e => `<div class="ev" style="--c:${e.color}" data-key="ev-${esc(e.key)}"><span class="bar"></span><div><b>${esc(e.title)}</b><span>${esc(e.where || e.calendar)}</span></div><div class="when ${when(e) === 'Now' ? 'now' : ''}">${esc(when(e))}</div></div>`;
 return `<section class="card a-agenda${open ? '' : ' folded'}" style="flex:${open ? '1' : 'none'};display:flex;flex-direction:column" data-key="agenda"${cardHold(ctx, 'agenda')}>
-    ${foldHead(p, 'agendaOpen', 'Up next', {count: evs.length, counted: n => `${n} event${n === 1 ? '' : 's'}`})}
+    ${foldHead(p, 'agendaOpen', 'Calendar', {count: evs.length, counted: n => `${n} event${n === 1 ? '' : 's'}`})}
     ${open ? `<div class="agenda">${evs.length ? evs.map(line).join('') : '<div class="empty">Nothing on the calendar this week.</div>'}</div>` : ''}
   </section>`;
 }
@@ -13995,7 +13995,7 @@ return [{id: `find~${x.id}`, name: `Find ${first}`, sub: `Rings ${r.pick?.name |
 {id: 'message', name: 'Message the family', icon: 'talk', sizes: 'wl', kind: 'People', open: 'nav', page: 'tasks', menu: 'tile-card', match: id => id === 'message', available: ({m, ringFor}) => !!ringFor && m.people.some(x => (r => r?.can && r.list.length)(ringFor(x.id))), items: () => one('message', 'Message the family', 'A note to their phones')},
 {id: 'today', name: 'Today for one person', icon: 'calendar', sizes: 'wl', kind: 'People', open: 'person', menu: 'tile-card', match: id => id.startsWith('today~'), items: ({m}) => m.people.map(x => ({id: `today~${x.id}`, name: `Today for ${x.name.split(' ')[0]}`, sub: 'Their events and chores'}))},
 {id: 'person', name: 'Person', icon: 'people', sizes: 'sw', kind: 'People', open: 'person', menu: 'item', match: id => id.startsWith('person.'), items: ({m}) => m.people.map(x => ({id: x.id, name: x.name, sub: x.label || ''}))},
-{id: 'agenda', name: 'Up next', icon: 'calendar', sizes: 'swl', kind: 'Calendar & to-dos', open: 'tiles-open', menu: 'tile-card', match: id => id === 'agenda', available: ({m, p}) => hasService(p, 'calendar') && m.calendars.length > 0, items: () => one('agenda', 'Up next', 'The next events')},
+{id: 'agenda', name: 'Calendar', icon: 'calendar', sizes: 'swl', kind: 'Calendar & to-dos', open: 'tiles-open', menu: 'tile-card', match: id => id === 'agenda', available: ({m, p}) => hasService(p, 'calendar') && m.calendars.length > 0, items: () => one('agenda', 'Calendar', 'The next events')},
 {id: 'month', name: 'Month', icon: 'calendar', sizes: 'l', kind: 'Calendar & to-dos', open: 'nav', page: 'calendar', menu: 'tile-card', match: id => id === 'month', available: ({m, p}) => hasService(p, 'calendar') && m.calendars.length > 0, items: () => one('month', 'Month', 'This month, with its events')},
 {id: 'quickadd', name: 'Quick add to a list', icon: 'plus', sizes: 'wl', kind: 'Calendar & to-dos', open: 'nav', page: 'tasks', menu: 'tile-card', match: id => id.startsWith('add~'), available: ({p}) => hasService(p, 'tasks'), items: ({m}) => ents(m, e => e.kind === 'todo' && e.features & 1).map(e => ({id: `add~${e.id}`, name: `Add to ${e.fullName || e.name}`, sub: 'Type and add, in one step'}))},
 {id: 'todo', name: 'To-do list', icon: 'tasks', sizes: 'swl', kind: 'Calendar & to-dos', open: 'nav', page: 'tasks', menu: 'item', match: id => id.startsWith('todo.'), available: ({p}) => hasService(p, 'tasks'), items: ({m}) => ents(m, ofKind('todo')).map(thing(m))},
@@ -14552,7 +14552,7 @@ return {cls: 'tt-today tt-chores', label: `Today for ${first}: ${evs.length} eve
 },
 agenda: (ctx, id, z) => {
 const evs = (ctx.events || []).filter(e => e.end > ctx.now).slice(0, 8);
-return {cls: 'tt-ag', label: evs.length ? `Up next: ${evs[0].title}, ${whenText(evs[0], ctx.now, ctx.use24, ctx.p.upNextDate)}` : 'Up next: nothing', body: `${evs[0] ? tlBg(ctx, 'tt-wash', `--c:${evs[0].color}`) : ''}${tlHd('calendar', 'Up next')}
+return {cls: 'tt-ag', label: evs.length ? `Calendar: ${evs[0].title}, ${whenText(evs[0], ctx.now, ctx.use24, ctx.p.upNextDate)}` : 'Calendar: nothing', body: `${evs[0] ? tlBg(ctx, 'tt-wash', `--c:${evs[0].color}`) : ''}${tlHd('calendar', 'Calendar')}
       <div class="tt-evs">${evs.length ? evs.map(e => `<div class="tt-ev" style="--c:${esc(e.color)}"><span>${esc(e.title)}</span><em>${esc(whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate))}</em></div>`).join('') : '<div class="tt-s">Nothing on the calendar this week</div>'}</div>`};
 },
 month: ctx => {
@@ -14916,7 +14916,7 @@ return `${head(k === 'lock' ? 'lock' : k === 'safety' ? 'droplet' : 'door', k ==
 }
 if (id === 'agenda') {
 const evs = (ctx.events || []).filter(e => e.end > ctx.now).slice(0, 20);
-return `${head('calendar', 'Up next', `${evs.length} event${evs.length === 1 ? '' : 's'}`)}<div class="tt-list">${evs.map(e => li(`data-act="cal-event" data-v="${esc(e.key)}" role="button" tabindex="0" style="--c:${esc(e.color)}"`, '<i class="tt-evbar"></i>', e.title, `${whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate)}${e.where ? ` \u00b7 ${e.where}` : ''}`)).join('') || '<p class="hint">Nothing on the calendar this week.</p>'}</div>`;
+return `${head('calendar', 'Calendar', `${evs.length} event${evs.length === 1 ? '' : 's'}`)}<div class="tt-list">${evs.map(e => li(`data-act="cal-event" data-v="${esc(e.key)}" role="button" tabindex="0" style="--c:${esc(e.color)}"`, '<i class="tt-evbar"></i>', e.title, `${whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate)}${e.where ? ` \u00b7 ${e.where}` : ''}`)).join('') || '<p class="hint">Nothing on the calendar this week.</p>'}</div>`;
 }
 if (id === 'people') return `${head('people', 'Family', `${m.people.filter(x => x.home).length} of ${m.people.length} home`)}<div class="tt-list">${m.people.map(x => `<button class="tt-li2" data-act="person" data-id="${esc(x.id)}">${avatar(x, ctx.hassUrl)}<div><b>${esc(x.name)}</b><small>${esc(x.label)}${x.battery != null ? ` \u00b7 phone ${tlR(x.battery)}%` : ''}</small></div></button>`).join('')}</div>`;
 if (id === 'sc') return `${head('grid', 'Shortcuts', `${ctx.p.shortcuts.length}`)}<div class="tt-scg big">${ctx.p.shortcuts.map(x => shortcutButton(shortcutItem(m, x), {...ctx, arrange: null})).join('')}</div>`;
@@ -16720,10 +16720,10 @@ return `<button class="page-row cal-row" data-act="toggle-cal" data-v="${esc(c.i
 }).join('')}</div>
         ${hasService(p, 'calendar') ? '' : '<p class="set-note">The Calendar page is off on this display, so Home shows no events either. These choices apply when it\u2019s back on.</p>'}`
 : '<div class="empty">Home Assistant has no calendars yet.</div>', {sub: m.calendars.length ? `${shown} of ${m.calendars.length} on this display` : ''})
-+ (m.calendars.length ? setCard('Colors', `<p class="set-note">Each calendar\u2019s color on the Calendar page, Up next and the screen saver, the same on every display. Automatic gives calendars different colors in order of name.</p>
++ (m.calendars.length ? setCard('Colors', `<p class="set-note">Each calendar\u2019s color on the Calendar page, Home and the screen saver, the same on every display. Automatic gives calendars different colors in order of name.</p>
         ${m.calendars.map(c => calColorRow(c, household?.calColors?.[c.id])).join('')}`, {key: 'cal-colors'}) : '')
 + (m.calendars.length ? calPageCard(p) + calPeopleCard(ctx) : '')
-+ (m.calendars.length ? setCard('', `<div class="set-row"><div><b>Date in Up next</b><span>${p.upNextDate === 'off' ? 'The weekday alone within the week, as Sun \u00b7 All day' : `After the weekday, as Sun ${p.upNextDate === 'md' ? '12/27' : '27/12'} \u00b7 All day`} \u00b7 Home and its tile</span></div>
++ (m.calendars.length ? setCard('', `<div class="set-row"><div><b>Date on Home</b><span>${p.upNextDate === 'off' ? 'The weekday alone within the week, as Sun \u00b7 All day' : `After the weekday, as Sun ${p.upNextDate === 'md' ? '12/27' : '27/12'} \u00b7 All day`} \u00b7 Home and its tile</span></div>
         ${seg('upNextDate', p.upNextDate, [['off', 'Off'], ['md', '12/27'], ['dm', '27/12']])}</div>`, {key: 'cal-upnext'}) : '')
 + setCard('', clockSwitch('events', p.clock.events, 'Upcoming events on the screen saver', 'From the calendars on for this display'))
 + (m.calendars.length ? tickerCard(m, p) : '');
@@ -16734,7 +16734,7 @@ const row = (k, name, on, sub) => `<div class="set-row inline"><div><b>${name}</
     <button class="set-switch" data-act="cal-extra" data-k="${k}" role="switch" aria-checked="${!!on}" aria-label="${name}"><span class="switch ${on ? 'on' : ''}"><i></i></span></button></div>`;
 return setCard('On the Calendar page', row('todos', 'To-dos with a due date', x.todos, 'On their days, from the lists on this display \u00b7 tap one to mark it done')
 + row('wx', 'Forecast beside each day', x.wx, 'The icon and high, as far ahead as the forecast goes')
-+ '<p class="set-note">The chips over the page show or hide each calendar there only; Home\u2019s Up next keeps them.</p>', {key: 'cal-page'});
++ '<p class="set-note">The chips over the page show or hide each calendar there only; Home\u2019s Calendar card keeps them.</p>', {key: 'cal-page'});
 }
 function calPeopleCard(ctx) {
 const {m, household} = ctx, who = household?.calPeople || {};
@@ -16751,8 +16751,8 @@ const t = p.ticker || {}, own = Array.isArray(t.cals);
 const sw = `<div class="set-row inline"><div><b>Calendar ticker</b><span>${t.on ? 'Upcoming events along the bottom of the screen, never on the screen saver' : 'Off \u00b7 upcoming events along the bottom of the screen'}</span></div>
           <button class="set-switch" data-act="ticker-on" data-v="${!t.on}" role="switch" aria-checked="${!!t.on}" aria-label="Calendar ticker"><span class="switch ${t.on ? 'on' : ''}"><i></i></span></button></div>`;
 if (!t.on) return setCard('', sw, {key: 'ticker'});
-const choice = `<div class="set-row"><div><b>Ticker calendars</b><span>${own ? 'Its own choice, even calendars that are off on this display' : 'The ones on for this display, as in Up next'}</span></div>
-    <div class="seg">${[['same', 'Same as Up next'], ['choose', 'Choose']].map(([v, n]) => `<button data-act="ticker-cals" data-v="${v}" aria-pressed="${own === (v === 'choose')}">${n}</button>`).join('')}</div></div>`;
+const choice = `<div class="set-row"><div><b>Ticker calendars</b><span>${own ? 'Its own choice, even calendars that are off on this display' : 'The ones on for this display, as on Home'}</span></div>
+    <div class="seg">${[['same', 'Same as Home'], ['choose', 'Choose']].map(([v, n]) => `<button data-act="ticker-cals" data-v="${v}" aria-pressed="${own === (v === 'choose')}">${n}</button>`).join('')}</div></div>`;
 const rows = own ? `<div class="page-list cols">${m.calendars.map(c => {
 const on = t.cals.includes(c.id);
 return `<button class="page-row cal-row" data-act="ticker-cal" data-v="${esc(c.id)}" role="switch" aria-checked="${on}" aria-label="${esc(c.name)} in the ticker" style="--c:${c.color || colorFor(c.id)}"><span class="ic"><i></i></span><b>${esc(c.name)}</b><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;

@@ -70,7 +70,7 @@ Press and hold an empty part of a card on Home and choose **Move**, or open **Se
 
 **Today's chores** and a **To-do list** card *(since 3.2.0)* can sit on Classic Home too: they start hidden on every display, so press and hold an open part of Home, **Add a card**, and pick them under *Hidden from Home*. The to-do card is the first list on that display's Family page. The **Family** card has **Find** when someone can be rung: one popup with a Ring button for each person.
 
-**Around the house**, **Up next**, **Shortcuts**, **Family**, **Shades**, **Energy**, **Media**, **Camera** and **Sports** have a chevron that collapses them. A collapsed card shows only its title and a number: the events in Up next, the shortcuts, or what needs attention in Around the house. A collapsed Family says how many are home, Shades how many are open (its Open and Close buttons stay), Energy the power in use now, Media what's playing, and Sports the score of a game that's on, or when the next one starts.
+**Around the house**, **Calendar**, **Shortcuts**, **Family**, **Shades**, **Energy**, **Media**, **Camera** and **Sports** have a chevron that collapses them. A collapsed card shows only its title and a number: the events in Up next, the shortcuts, or what needs attention in Around the house. A collapsed Family says how many are home, Shades how many are open (its Open and Close buttons stay), Energy the power in use now, Media what's playing, and Sports the score of a game that's on, or when the next one starts.
 
 To hide a card, press and hold it and choose **Hide**, or switch it off in **Settings → Home Page → Cards on Home**. Its place is kept for when you show it again.
 

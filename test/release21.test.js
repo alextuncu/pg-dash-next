@@ -67,7 +67,7 @@ test('collapsed: Around the house says how many need attention, Up next keeps th
     for (const h of [open, shut]) assert.match(h, /class="people"[^>]*><button/, 'people stay');
     assert.match(open, /ph-row-media/);
     assert.doesNotMatch(shut, /ph-row-media/);
-    for (const t of ['Up next', 'Around the house']) assert.match(shut, new RegExp(`aria-label="Expand ${t}"`), `${name} ${t}`);
+    for (const t of ['Calendar', 'Around the house']) assert.match(shut, new RegExp(`aria-label="Expand ${t}"`), `${name} ${t}`);
   }
   assert.match(renderHome(ctx({statusOpen: false})), /fold-n num" hidden/, 'nothing to count, no number');
   const none = ctx({services: ['media'], agendaOpen: false});

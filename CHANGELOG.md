@@ -10,6 +10,7 @@
 - **PG Dash on GitHub, from About:** Settings → About now ends with a card that opens the PG Dash repository, and *Found a bug? Let us know*, which goes straight to a new issue on GitHub.
 - **No + on a phone's Media card:** on a phone's Home, the Media card's title line no longer has a **+**. To add another speaker or TV, press and hold the card and choose **Add a media player**. Tablets and wall displays keep the **+**.
 - **Speakers & TVs is now Media on Home:** Home's card for this display's speakers and TVs is called **Media**, the same as the Media page, on every layout. Its press-and-hold menu says **Choose media players** and **Move media players**. The Media page's own list of speakers and TVs keeps its name.
+- **Up next is now Calendar on Home:** Home's card with the next events, its tile and its popup are called **Calendar**, like the Calendar page. In Settings → Calendar, *Date in Up next* is now **Date on Home**, and the ticker's *Same as Up next* is **Same as Home**. Nothing else about the card changes.
 
 ## 3.9.1 (2026-12-26)
 

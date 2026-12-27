@@ -123,3 +123,18 @@ test('143: Home calls its speakers and TVs Media, on every layout; the Media pag
   const media = readFileSync(new URL('../src/ui/media.js', import.meta.url), 'utf8');
   assert.match(media, /<h3>Speakers &amp; TVs<\/h3>/, 'the Media page’s list keeps its name');
 });
+
+test('144: Home’s Up next is called Calendar: the card, its tile and popup, the card picker and Settings', async () => {
+  const {HOME_CARD_INFO} = await import('../src/ui/cards.js');
+  assert.equal(HOME_CARD_INFO.agenda[0], 'Calendar');
+  const strip = f => readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
+  assert.match(strip('../src/ui/home.js'), /foldHead\(p, 'agendaOpen', 'Calendar'/, 'the card’s title');
+  const tiles = strip('../src/ui/tiles.js');
+  assert.match(tiles, /tlHd\('calendar', 'Calendar'\)/, 'the tile');
+  assert.match(tiles, /head\('calendar', 'Calendar'/, 'the tile’s popup');
+  assert.match(strip('../src/core/cardreg.js'), /\{id: 'agenda', name: 'Calendar'/, 'the card picker');
+  const settings = strip('../src/ui/settings.js');
+  assert.match(settings, /<b>Date on Home<\/b>/);
+  assert.match(settings, /'Same as Home'/, 'the ticker');
+  for (const f of ['../src/ui/home.js', '../src/ui/tiles.js', '../src/core/cardreg.js', '../src/ui/settings.js']) assert.doesNotMatch(strip(f), /Up next/, `${f}: no old name in its text`);
+});

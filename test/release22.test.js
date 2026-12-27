@@ -75,11 +75,11 @@ test('a collapsed Up next shows no event at all, only how many there are; open, 
   for (const [name, render] of [['wide', renderHome], ['phone', renderPhoneHome]]) {
     const shut = render(ctx({agendaOpen: false}, name, {events})), open = render(ctx({}, name, {events}));
     assert.doesNotMatch(shut, /class="ev"|Winter break|Kids pickup|Dinner/, name);
-    assert.match(shut, /<h3>Up next<\/h3><span class="fold-n num" aria-label="3 events">3</, name);
+    assert.match(shut, /<h3>Calendar<\/h3><span class="fold-n num" aria-label="3 events">3</, name);
     assert.equal((open.match(/class="ev"/g) || []).length, 3, 'the same three');
-    assert.match(open, /<h3>Up next<\/h3><span class="fold-n num" hidden>/, name);
+    assert.match(open, /<h3>Calendar<\/h3><span class="fold-n num" hidden>/, name);
     assert.match(render(ctx({agendaOpen: false}, name, {events: events.slice(1, 2)})), /aria-label="1 event">1</);
-    assert.match(render(ctx({agendaOpen: false}, name)), /<h3>Up next<\/h3><span class="fold-n num" hidden>/, 'nothing coming up, no number');
+    assert.match(render(ctx({agendaOpen: false}, name)), /<h3>Calendar<\/h3><span class="fold-n num" hidden>/, 'nothing coming up, no number');
   }
 });
 
