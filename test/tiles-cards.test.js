@@ -259,10 +259,13 @@ test('a tile’s hold has what Classic offers where the thing lives: Live view, 
   assert.ok(INDEX.includes("case 'tile-change'") && INDEX.includes("case 'tile-change-do'"));
 });
 
-test('a speaker’s tile: a slide turns the volume, its cover soft behind it; the clock shows the alarms coming', async () => {
+test('a speaker’s tile: a slide turns the volume, its cover soft behind it on Small, a music note on Wide and Large; the clock shows the alarms coming', async () => {
   const h = await demo(), ctx = ctxOf(h, prof({homeStyle: 'tiles'})), id = 'media_player.kitchen_speaker';
   const v = TILE_VIEWS.player(ctx, id, 'w');
-  assert.match(v.cls, /canvol/); assert.match(v.body, /<canvas class="tt-blur"[^>]*data-blur=/); assert.match(v.body, /class="tt-vol"/);
+  assert.match(v.cls, /canvol/); assert.match(v.body, /class="tt-vol"/);
+  // GitHub #53: Wide and Large show the cover as a thumbnail and a faint music note behind; only Small has the soft cover behind it
+  for (const z of ['w', 'l']) { const b = TILE_VIEWS.player(ctx, id, z).body; assert.ok(!b.includes('tt-blur') && /tt-plic/.test(b) && /tt-art/.test(b), z); }
+  assert.match(TILE_VIEWS.player(ctx, id, 's').body, /<canvas class="tt-blur"[^>]*data-blur=/); assert.doesNotMatch(TILE_VIEWS.player(ctx, id, 's').body, /tt-plic/);
   assert.match(TILE_VIEWS.player({...ctx, volShow: {id}}, id, 'w').body, /class="tt-vol on"/, 'shown a moment after the slide');
   assert.ok(INDEX.includes('_volSlide(g, ev)') && /volumeStepCalls\(V\.e, up\)/.test(INDEX), 'a slider where it has one, else up and down');
   const later = new Date(+T0 + 3600e3).toISOString(), states = {...h.states, 'sensor.kids_tablet_next_alarm': {state: later, attributes: {friendly_name: 'Kids Tablet Next alarm', device_class: 'timestamp'}}};
