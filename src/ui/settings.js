@@ -244,10 +244,11 @@ export function haCard({haInfo, admin}) {
 
 /** Last in About (item 141): PG Dash's repository, and a way to report a bug as a new GitHub issue. */
 export const REPO_URL = ISSUES_URL.replace(/\/issues$/, '');
+export const ORG_URL = REPO_URL.replace(/\/[^/]+$/, '');
 export const githubCard = () => `<section class="card" data-key="github-card">
-        <div class="card-h"><h3>PG Dash on GitHub</h3></div>
-        <div class="set-row inline"><div><b>The PG Dash repository</b><span>The code, the changelog and the guides</span></div><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a></div>
-        <div class="set-row inline"><div><b>Found a bug? Let us know</b><span>Tell us what happened on GitHub, with a screenshot of Support information above if you can</span></div><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a></div>
+        <div class="card-h"><h3>Power Geek Tech on GitHub</h3></div>
+        <div class="set-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div></div>
+        <div class="set-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}Other Apps</a></div>
       </section>`;
 
 /** The very bottom of About: a thank-you, and Ko-fi and Patreon for anyone who'd like to support PG Dash. */
@@ -255,8 +256,7 @@ export const KOFI_URL = 'https://ko-fi.com/powergeektech', PATREON_URL = 'https:
 export const supportCard = () => `<section class="card" data-key="support-card">
         <div class="card-h"><h3>Support PG Dash</h3></div>
         <p class="set-note">PG Dash is free, and it’ll stay that way. If it has earned a spot on your wall and you’d like to help keep new features coming, a coffee on Ko-fi or a Patreon membership goes a long way. Either way, thanks for using it.</p>
-        <div class="set-row inline"><div><b>Ko-fi</b><span>A one-off thank-you, any amount</span></div><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a></div>
-        <div class="set-row inline"><div><b>Patreon</b><span>A monthly membership, for ongoing support</span></div><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
+        <div class="set-links"><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
       </section>`;
 
 // ── building blocks ──

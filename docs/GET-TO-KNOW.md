@@ -280,7 +280,7 @@ Everything in **Settings** is for **this display**. The most useful places to st
 
 **Can I open a page from an automation?** Yes, for example showing Security on the wall tablet when the alarm goes off. See [Opening a page from an automation](CLOCK-AND-KIOSK.md#opening-a-page-from-an-automation).
 
-**Still stuck?** See [Questions](FAQ.md), or open an [issue on GitHub](https://github.com/power-geek-tech/pg-dash-next/issues) with a screenshot of **Settings → About**. The last card in About, *PG Dash on GitHub*, opens both the repository and a new issue.
+**Still stuck?** See [Questions](FAQ.md), or open an [issue on GitHub](https://github.com/power-geek-tech/pg-dash-next/issues) with a screenshot of **Settings → About**. Near the bottom of About, *Power Geek Tech on GitHub* opens the repository, a new issue, or Power Geek Tech's other apps; *Support PG Dash*, last, links to Ko-fi and Patreon.
 
 ---
 
