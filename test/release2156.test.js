@@ -30,8 +30,8 @@ test('item 46: the switch is in Settings → Layout & Pages (This Device until p
   assert.match(settings(on, 'navigation'), /Scrolling dock/);
   assert.match(settings(off, 'navigation'), /rest are under More/);
   assert.doesNotMatch(settings(on, 'device'), /navScroll/);
-  assert.match(settings(on, 'navigation'), /slide the bar to see the rest/);
-  assert.match(settings(off, 'navigation'), /first four stay in the bar/);
+  assert.doesNotMatch(settings(on, 'navigation'), /under More/);
+  assert.match(settings(off, 'navigation'), /over five, the rest go under More/);
 });
 
 test('item 46: the indicator: length is how much fits, place is where you are', () => {

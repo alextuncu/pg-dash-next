@@ -112,7 +112,7 @@ export function clockHeadAction(ctx) {
 export function clockCard(ctx) {
   const {m, p, kiosk, use24, motion} = ctx, c = p.clock, acts = clockActionItems(ctx), tc = tapCloses(c), sv = cleanSaver(p.saver), edit = optionsSaver(ctx);
   const idle = c.idle ? `After ${idleWords(c.idle)} without a tap${kiosk ? ' · this display’s kiosk app keeps its own screensaver away while PG Dash is open' : ''}`
-    : kiosk ? 'Off · this display’s kiosk app shows its own screensaver, as set there' : 'Off · for displays without a screensaver of their own';
+    : kiosk ? 'Off · this display’s kiosk app shows its own screensaver, as set there' : 'Off · for displays without their own';
   const calOff = !hasService(p, 'calendar') || !m.calendars.length;
   const picks = `<div class="sv-picks" role="group" aria-label="Screen saver">${SAVERS.map(k => `<button class="sv-pick" data-act="saver" data-op="kind" data-v="${k}" aria-pressed="${sv.kind === k}">${SV_THUMB[k]}<b>${SAVER_NAMES[k]}</b><small>${SAVER_NOTES[k]}</small></button>`).join('')}</div>`;
   const rules = sv.rules.map((r, i) => `<div class="set-row sv-rule">${timeSelect(`${i}:from`, r.from, 'Start', use24, 'data-saver-rule')}${timeSelect(`${i}:to`, r.to, 'End', use24, 'data-saver-rule')}
@@ -128,7 +128,7 @@ export function clockCard(ctx) {
       </section>` : ''}
       <section class="card" data-key="saver-rules">
         <div class="card-h"><h3>Schedule</h3></div>
-        <div class="set-row inline"><div><b>Times</b><span>${sv.rules.length ? `Each starts its screen saver by itself, and closes it at its end · ${esc(rest)} the rest of the time` : `${esc(rest)} all day · add a time to start another by itself, such as Night Clock from 9 PM`}</span></div>${sv.rules.length < SAVER_RULES_MAX ? `<button class="chip" data-act="saver" data-op="add">${icon('plus')}Add a time</button>` : ''}</div>
+        <div class="set-row inline"><div><b>Times</b><span>${sv.rules.length ? `Each starts its screen saver by itself, and closes it at its end · ${esc(rest)} the rest of the time` : `${esc(rest)} all day · add times, e.g. Night Clock from 9 PM`}</span></div>${sv.rules.length < SAVER_RULES_MAX ? `<button class="chip" data-act="saver" data-op="add">${icon('plus')}Add a time</button>` : ''}</div>
         ${rules}
         ${sv.rules.length ? '<p class="set-note">If you close it early, it comes back after 5 minutes without a tap.</p>' : ''}
       </section>
@@ -141,7 +141,7 @@ export function clockCard(ctx) {
         ${clockSwitch('weather', c.weather, 'Weather', 'The temperature and conditions outside')}
         ${clockSwitch('events', c.events, 'Upcoming events', calOff ? 'None to show · the Calendar page is off, or there are no calendars' : 'From the calendars on for this display')}
         <div class="set-row inline"><div><b>Quick actions</b><span>${acts.length ? esc(acts.map(a => a.name).join(' · ')) : 'None'} · tap the screen saver to show them</span></div><button class="chip" data-act="clock-actions">${icon('plus')}Choose</button></div>
-        ${clockSwitch('tapClose', tc, 'Tap anywhere to close', !tc ? 'Off · close it with Close, under the buttons' : acts.length ? 'The first tap shows the buttons, the next one outside them closes · the buttons never close it' : 'One tap closes it · there are no quick actions to show')}
+        ${clockSwitch('tapClose', tc, 'Tap anywhere to close', !tc ? 'Off · close it with Close, under the buttons' : acts.length ? 'First tap shows buttons · next tap outside closes' : 'One tap closes it · there are no quick actions to show')}
         ${clockSwitch('shift', c.shift, 'Reduce burn-in', burnInWords(c, motion))}
         ${kiosk ? clockSwitch('dim', c.dim, 'Dim the screen', c.dim ? 'Night Clock lowers it to its lowest level · a tap brightens it for a moment' : 'Off · the screen keeps its brightness') : ''}
       </section>`;
@@ -160,7 +160,7 @@ function timeRows(l, faces, set, motion) {
         ${t && dial ? sw('seconds', l.seconds === true, 'Seconds hand', !l.seconds ? 'Off · the hands move once a minute' : motion?.mode === 'on' ? 'Sweeps round the dial' : 'Hidden while animations are off or reduced on this display') : ''}
         ${t ? seg('timeSize', l.timeSize, 'Time size', 'How large the time is', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Largest']]) : ''}
         ${seg('textOpacity', l.textOpacity, 'Text strength', l.textOpacity === 100 ? 'Full · the time and everything with it' : 'Fainter, so more of the background shows through', TEXT_OPACITY.map(v => [v, `${v}%`]))}
-        <div class="set-row"><div><b>Position</b><span>${POS_WORDS[l.pos] || 'The middle'} of the screen · Reduce burn-in still moves it a little from there</span></div>
+        <div class="set-row"><div><b>Position</b><span>${POS_WORDS[l.pos] || 'The middle'} · Reduce burn-in still nudges it</span></div>
           <div class="ck-pos" role="group" aria-label="Clock position">${CLOCK_POS.map(v => `<button ${set('pos', v)} aria-pressed="${l.pos === v}" aria-label="${POS_WORDS[v]}"><i></i></button>`).join('')}</div></div>`;
 }
 
@@ -205,7 +205,7 @@ export const clockLook = c => ({pos: c.pos || 'c', scale: TIME_SIZES[c.timeSize]
 function burnInWords(c, motion) {
   if (!c.shift) return 'Off · everything stays in one place';
   if (c.photo && c.shiftWhat === 'photo') return 'Shifts the photo a few pixels every 5 minutes';
-  return ['off', 'static'].includes(motion?.mode) ? 'Moves the clock a little every minute, without animation' : 'Glides the clock to a new spot every minute';
+  return ['off', 'static'].includes(motion?.mode) ? 'Moves the clock a little every minute, without animation' : 'Moves the clock every minute';
 }
 
 // Night Clock's photo (issue 2): since 3.0 a photo is Custom's, so Night Clock can't take a new one. One set before stays, as it was,

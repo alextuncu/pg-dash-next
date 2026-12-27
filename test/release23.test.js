@@ -31,14 +31,11 @@ test('Settings lists every page in order with a grip and says what it does; the 
   const page = (p, name) => SETTINGS_PAGES.navigation[2]({m, p, layout: {name}});
   const p = prof({pageOrder: ['tasks', 'home'], services: ['rooms']}), html = page(p, 'wide');
   assert.deepEqual([...html.matchAll(/data-move="page\.(\w+)"/g)].map(x => x[1]), keys(orderedPages(p)));
-  assert.match(html, /Drag [\s\S]*order you want[\s\S]*keeps its place/);
+  assert.match(html, /Drag [\s\S]*to reorder[\s\S]*keep their place/);
   assert.match(html, /data-act="pages-reset"/);
   assert.doesNotMatch(page(prof(), 'wide'), /pages-reset/);
-  assert.match(page(prof({navScroll: false}), 'phone'), /first four stay in the bar/);
-  assert.match(page(prof(), 'phone'), /slide the bar to see the rest/, 'scrolling navigation, on since 2.15.6');
-  assert.match(page(prof(), 'portrait'), /dock at the bottom, from left to right/);
-  assert.match(page(prof(), 'wide'), /dock on the left, from top to bottom/);
-  assert.match(page(prof({dockWide: 'top'}), 'wide'), /dock at the top, from left to right/);
+  assert.match(page(prof({navScroll: false}), 'phone'), /the rest go under More/);
+  assert.doesNotMatch(page(prof(), 'phone'), /under More/, '3.11.0 (item 157): the note is shorthand; scrolling dock needs no More');
   const next = planImport(readSettings(exportSettings(p)).file, prof(), {entity: () => true, area: () => true, device: () => true}).profile;
   assert.deepEqual(next.pageOrder, p.pageOrder);
 });

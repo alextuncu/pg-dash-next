@@ -278,27 +278,27 @@ export function annSettings(ctx, {setCard, pageCard, setRow}) {
   const why = can === 'voice' ? 'This browser can record' : MIC_WHY[can] || MIC_WHY.nomic;
   const mode = `<div class="set-row"><div><b>Start with</b><span>${can === 'voice' ? 'Which one the page opens in' : 'Voice comes back where the microphone works'}</span></div>
     <div class="seg"><button data-act="set" data-k="announceMode" data-v="voice" aria-pressed="${p.announceMode !== 'text'}">Voice</button><button data-act="set" data-k="announceMode" data-v="text" aria-pressed="${p.announceMode === 'text'}">Text</button></div></div>`;
-  const vrow = `<div class="set-row inline"><div><b>Voice for typed messages</b><span>${esc(voiceWord(p.announceVoice))} · kept on this display until changed here</span></div><button class="chip" data-act="ann-voice" ${info?.tts ? '' : 'disabled'}>${icon('megaphone')}Change</button></div>`;
+  const vrow = `<div class="set-row inline"><div><b>Voice for typed messages</b><span>${esc(voiceWord(p.announceVoice))} · this display</span></div><button class="chip" data-act="ann-voice" ${info?.tts ? '' : 'disabled'}>${icon('megaphone')}Change</button></div>`;
   const sets = ctx.annSets || [], defG = sets.find(g => g.id === p.announceDefault), mins = p.announceClear;
   // Start fresh (3.3.0): the ticked speakers clear, or go back to the default group, once the display is left alone.
-  const fresh = `<div class="set-row"><div><b>Start fresh</b><span>${mins ? `After ${annClearLabel(mins)} without a tap, ${defG ? `the speakers go back to ${esc(defG.name)}` : 'the ticked speakers and a typed message clear'}` : 'The ticked speakers stay until changed'}</span></div>
+  const fresh = `<div class="set-row"><div><b>Start fresh</b><span>${mins ? `After ${annClearLabel(mins)} idle, ${defG ? `the speakers go back to ${esc(defG.name)}` : 'speakers and text clear'}` : 'The ticked speakers stay until changed'}</span></div>
     <div class="seg">${ANN_CLEAR_CHOICES.map(v => `<button data-act="set" data-k="announceClear" data-v="${v}" aria-pressed="${mins === v}">${annClearLabel(v)}</button>`).join('')}</div></div>
-    <div class="set-row inline"><div><b>Default group</b><span>${defG ? `${esc(defG.name)} · ticked again each time it starts fresh` : sets.length ? 'None · hold a group on the page and choose Default group' : 'None · save a speaker group first, then hold it on the page'}</span></div>${defG ? `<button class="chip" data-act="ann-default" data-id="${esc(defG.id)}">${icon('trash')}Remove</button>` : ''}</div>`;
+    <div class="set-row inline"><div><b>Default group</b><span>${defG ? `${esc(defG.name)} · ticked again each time it starts fresh` : sets.length ? 'None · hold a group to choose' : 'None · save a speaker group first, then hold it on the page'}</span></div>${defG ? `<button class="chip" data-act="ann-default" data-id="${esc(defG.id)}">${icon('trash')}Remove</button>` : ''}</div>`;
   const here = setCard('On this display', `${setRow('Can send', `${annCanWord(can)} · ${why}`)}${mode}${vrow}${fresh}`, {key: 'ann-here'});
-  const setList = setCard('Speaker groups', `<p class="set-note">Named groups of speakers, shown on top of the page: a tap ticks their speakers. For every display in the house. Save one on the page with <b>Save group</b>, or here.</p>
+  const setList = setCard('Speaker groups', `<p class="set-note">A tap ticks the group’s speakers · every display · <b>Save group</b> on the page, or here</p>
     ${sets.map(s => `<div class="set-row inline"><div><b>${esc(s.name)}</b><span>${s.ids.length === 1 ? '1 speaker' : `${s.ids.length} speakers`}${s.id === p.announceDefault ? ' · default on this display' : ''}</span></div><button class="chip" data-act="ann-set-edit" data-id="${esc(s.id)}">${icon('pencil')}Change</button></div>`).join('')}
     <div class="set-row inline"><div><b>New group</b><span>Choose speakers and give them a name</span></div><button class="chip" data-act="ann-set-edit" ${info ? '' : 'disabled'}>${icon('plus')}New group</button></div>`, {key: 'ann-sets'});
   let theirs;
   if (info) {
     const d = info.defaults, q = info.quiet;
-    theirs = setRow('Volume', d.setVolume && d.volume != null ? `${d.volume}%, set on each speaker and put back after` : 'Each speaker keeps its own volume')
+    theirs = setRow('Volume', d.setVolume && d.volume != null ? `${d.volume}% · restored after` : 'Each speaker keeps its own volume')
       + setRow('Chime', annChimeName(d.chime)) + setRow('Longest recording', annMmss(d.maxDuration))
       + setRow('Quiet hours', !q.enabled ? 'Off' : `${q.start && q.end ? `${q.start}–${q.end}` : 'On a schedule'} · ${q.mode === 'skip' ? 'speakers skipped' : 'volume turned down'}${q.active ? ' · now' : ''}`)
-      + setRow('Typed messages', info.tts ? `Read out by ${esc((ctx.annTts?.engines || []).find(e => e.id === info.ttsEngine)?.name || 'Home Assistant’s text-to-speech')}, in the house voice set in its options` : 'No text-to-speech engine in Home Assistant')
+      + setRow('Typed messages', info.tts ? `Read by ${esc((ctx.annTts?.engines || []).find(e => e.id === info.ttsEngine)?.name || 'HA text-to-speech')}, in the house voice` : 'No text-to-speech engine in Home Assistant')
       + setRow('Speakers it may use', `${info.speakers.length} · chosen in its options`);
   } else theirs = `<div class="empty">${a.status === 'error' ? esc(a.error || 'HA-nnounce didn’t answer.') : 'Asking HA-nnounce…'} <button class="chip" data-act="ann-load">${icon('refresh')}Try again</button></div>`;
   const open = ctx.user?.is_admin ? `<button class="chip" data-act="ha-page" data-path="/config/integrations/integration/hannounce">${icon('settings')}Open HA-nnounce’s options</button>` : '<span class="hint">An administrator changes these in Home Assistant.</span>';
-  const ha = setCard('HA-nnounce’s settings', `<p class="set-note">These belong to HA-nnounce and apply to the whole house. PG Dash only shows them; a message can choose its own chime, volume and voice on the page.</p>${theirs}<div class="ann-links">${open}</div>`, {key: 'ann-theirs'});
+  const ha = setCard('HA-nnounce’s settings', `<p class="set-note">HA-nnounce’s, whole house, shown only · a message can pick its own chime, volume, voice</p>${theirs}<div class="ann-links">${open}</div>`, {key: 'ann-theirs'});
   // The bottom card, a "Good to know" list as Sports and Vehicles end (3.0.0; the same markup as settings.js's infoList).
   const good = `<ul class="set-info"><li><b>Through HA-nnounce.</b> Announcements play your voice or a typed message on your speakers through the free HA-nnounce integration.</li>
     <li><b>PG Dash installs nothing and keeps no recordings.</b> HA-nnounce cleans up the sound, adds its chime, sets each speaker’s volume and puts it back, and follows its quiet hours.</li>

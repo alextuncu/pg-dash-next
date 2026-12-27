@@ -69,7 +69,9 @@ export const PHONE_CSS = `
 .pg[data-layout=phone] .seg{flex-wrap:wrap;max-width:100%}
 .pg[data-layout=phone] .seg:is(.picker-tabs,.ltabs,.bsrc){flex-wrap:nowrap}   /* a popup's tabs slide instead (styles.js) */
 .pg[data-layout=phone] .seg button{height:38px;padding:0 13px}
-.pg[data-layout=phone] .set-row>div:first-child{min-width:0;flex:1 1 100%}
+/* item 156: a control sits beside its name when the name keeps 110 px; wider ones (most segments) go under it */
+.pg[data-layout=phone] .set-row>div:first-child{min-width:0;flex:1 1 110px}
+.pg[data-layout=phone] .settings-v .set-row{padding:10px 0}
 .pg[data-layout=phone] .layout-row .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .pg[data-layout=phone] .layout-row .seg button{justify-content:center;padding:0 6px}
 .pg[data-layout=phone] .set-row.inline>div:first-child{flex:1 1 0}

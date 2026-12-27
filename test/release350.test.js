@@ -88,7 +88,7 @@ test('the setting is saved, checked, exported and shown in Settings', () => {
   assert.deepEqual(away, {device: 'New York', ha: 'Chicago', same: false, server: true});
   assert.match(page({}, away), /Follows your Home Assistant profile: Home Assistant’s \(Chicago\)/);
   assert.match(page({timeZone: 'device'}, away), /This device’s \(New York\) on this display/);
-  assert.match(page({}, zoneNames(hassIn('America/New_York'))), /same time zone \(New York\)/);
+  assert.match(page({}, zoneNames(hassIn('America/New_York'))), /Same as Home Assistant \(New York\)/);
   assert.match(page({}, away), /data-k="timeZone" data-v="auto" aria-pressed="true"/);
 });
 

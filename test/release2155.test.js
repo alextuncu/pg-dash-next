@@ -80,7 +80,7 @@ test('item 6: Settings shows both navigation positions this display uses', () =>
   assert.match(html, /Dock position, upright/);
   assert.match(html, /Dock position, landscape/);
   assert.match(html, /data-k="dockPhoneWide"/);
-  assert.match(html, /the same as upright until you pick one/);
+  assert.match(html, /as upright until you pick one/);
 });
 
 test('item 6: the landscape choice is exported and comes back', () => {

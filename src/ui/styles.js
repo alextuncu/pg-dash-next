@@ -600,6 +600,14 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .split .set-list{grid-template-columns:minmax(0,1fr)}
 .split .set-list,.set-pane{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-bottom:20px;align-content:start}
 .set-pane .set-col{max-width:860px}
+/* item 156: a pane 1200 px or wider (desktops) shows the section's cards in two columns instead of one 860 px column; a card never splits */
+.set-pane{container-type:inline-size}
+@container (min-width:1200px){.set-pane .set-col{display:block;columns:2;column-gap:var(--gap);max-width:none}.set-pane .set-col>*{break-inside:avoid;margin:0 0 var(--gap)}.set-pane .set-col>.set-sect{break-after:avoid}}
+/* item 156: short screens (under 820 px tall, Mini too): a smaller head, tighter rows and cards, so more of each section fits */
+@media (max-height:820px){.pg:not([data-layout=phone]) .settings-v .page-h{margin:0 4px 10px}.pg:not([data-layout=phone]) .settings-v .page-h h1{font-size:26px}
+.pg:not([data-layout=phone]) .set-title{margin:0 6px 8px;font-size:19px}
+.pg:not([data-layout=phone]) .settings-v .set-col{gap:10px}.pg:not([data-layout=phone]) .settings-v .card{padding:14px}
+.pg:not([data-layout=phone]) .settings-v .set-row{padding:9px 0}.pg:not([data-layout=phone]) .settings-v .page-row{min-height:42px;padding-top:3px;padding-bottom:3px}.pg:not([data-layout=phone]) .settings-v .page-list{gap:4px}.pg:not([data-layout=phone]) .settings-v .pg-row{margin-top:4px}.pg:not([data-layout=phone]) .settings-v .set-search{margin-bottom:8px}}
 .set-title{margin:4px 6px 14px;font-size:22px;font-weight:650;letter-spacing:-.02em;line-height:1.1}
 .set-note{margin:10px 4px 2px;font-size:13px;line-height:1.4;color:var(--ink2)}
 .card-h+.set-note{margin:-4px 0 12px}
