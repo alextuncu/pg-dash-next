@@ -420,7 +420,8 @@ main{position:relative;padding:18px 20px 18px 4px;min-height:0;overflow:hidden}
 .cal-h{gap:12px;flex-wrap:wrap}
 .cal-h h1{white-space:nowrap}
 .cal-leg{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
-.cal-month .cal-leg{flex:1 1 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-self:center}
+.cal-page{min-width:0;max-width:100%}
+.cal-month .cal-leg{flex:1 1 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-self:center;contain:inline-size}   /* GitHub #15: Safari let a long chip row widen the whole page; contain gives it no width of its own */
 .cal-month .cal-leg::-webkit-scrollbar{display:none}
 .cal-month .cal-leg span{flex:none}
 .cal-leg span{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--tile);border:1px solid var(--stroke);color:var(--ink2)}

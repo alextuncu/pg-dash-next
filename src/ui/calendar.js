@@ -167,17 +167,40 @@ export function renderCalendar(ctx) {
  * The chips over the page (item 85): each calendar this display has on, and To-dos when they're shown, tapped to hide or show it on
  * this page only (profile calPageOff). Two or more, or none. Under Interface lock they're the legend they were, of those with events.
  */
-function calChips(ctx) {
-  const {m, p, cal} = ctx, off = p.calendarsOff || [], hid = p.calPageOff || [];
+export const CAL_CHIPS_MAX = 4;
+
+/** What the page's chips choose from: each calendar this display has on, and To-dos when they're shown. */
+function calPageItems(ctx) {
+  const {m, p, cal} = ctx, off = p.calendarsOff || [];
   const used = new Set((cal.all || cal.events).map(e => e.calendarId));
   const todoLists = p.calExtras?.todos ? (m.todos || []).filter(id => used.has(id)) : [];
-  const items = [...m.calendars.filter(c => !off.includes(c.id)).map(c => ({id: c.id, name: c.name, color: c.color || colorFor(c.id)})),
-    ...todoLists.map(id => ({id, name: m.entities?.[id]?.name || 'To-dos', color: 'var(--ink3)', todo: true}))];
+  return {used, items: [...m.calendars.filter(c => !off.includes(c.id)).map(c => ({id: c.id, name: c.name, color: c.color || colorFor(c.id)})),
+    ...todoLists.map(id => ({id, name: m.entities?.[id]?.name || 'To-dos', color: 'var(--ink3)', todo: true}))]};
+}
+
+/** The Calendars button's list (GitHub #15): a switch for each, on this page only, and Show all. */
+export function calPickSheet(ctx) {
+  const hid = ctx.p.calPageOff || [], {items} = calPageItems(ctx), shown = items.filter(x => !hid.includes(x.id)).length;
+  return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('calendar')}</span><div><h2>Calendars</h2><span>${shown} of ${items.length} on this page</span></div><span class="end">${calClose}</span></div>
+    <div class="cal-pick">${items.map(x => {
+      const on = !hid.includes(x.id);
+      return `<button class="set-row inline cal-pick-row" style="--c:${x.color}" data-act="cal-page-cal" data-v="${esc(x.id)}" role="switch" aria-checked="${on}"><div class="cal-pick-n">${calFace(ctx, x.id) || `<i class="${x.todo ? 'td' : ''}"></i>`}<b>${esc(x.name)}</b></div><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;
+    }).join('')}</div>
+    ${shown < items.length ? '<div class="sheet-actions"><button class="btn" data-act="cal-page-all">Show all</button></div>' : ''}`;
+}
+
+function calChips(ctx) {
+  const {p} = ctx, hid = p.calPageOff || [], {used, items} = calPageItems(ctx);
   if (p.locked) {
     const legend = items.filter(x => used.has(x.id) && !hid.includes(x.id));
     return legend.length > 1 ? `<div class="cal-leg">${legend.map(x => `<span style="--c:${x.color}">${calFace(ctx, x.id) || '<i></i>'}${esc(x.name)}</span>`).join('')}</div>` : '';
   }
   if (items.length < 2) return '';
+  // GitHub #15: past CAL_CHIPS_MAX, one Calendars button opening the list (calPickSheet), as a row of many chips runs off a laptop's screen.
+  if (items.length > CAL_CHIPS_MAX) {
+    const shown = items.filter(x => !hid.includes(x.id)).length;
+    return `<div class="cal-leg cal-chips" role="group" aria-label="Calendars on this page"><button class="cal-pick-btn" data-act="cal-pick" aria-haspopup="dialog">${icon('calendar')}Calendars<span>${shown === items.length ? 'All' : `${shown} of ${items.length}`}</span>${icon('chev')}</button></div>`;
+  }
   return `<div class="cal-leg cal-chips" role="group" aria-label="Calendars on this page">${items.map(x => {
     const on = !hid.includes(x.id);
     return `<button class="${on ? '' : 'off'}${x.todo ? ' td' : ''}" style="--c:${x.color}" data-act="cal-page-cal" data-v="${esc(x.id)}" aria-pressed="${on}">${calFace(ctx, x.id) || '<i></i>'}${esc(x.name)}</button>`;
@@ -247,6 +270,15 @@ export const CAL_EXTRA_STYLES = `
 .cal-chips button.td i{border-radius:2px}
 .cal-list>.cal-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}
 .cal-list>.cal-chips::-webkit-scrollbar{display:none}
+.cal-chips .cal-pick-btn{gap:6px;color:var(--ink)}
+.cal-chips .cal-pick-btn span{color:var(--ink2);font-weight:500}
+.cal-chips .cal-pick-btn svg.i{width:15px;height:15px;flex:none}
+.cal-pick{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0}
+.cal-pick-row{width:100%;text-align:left;font:inherit;color:inherit}
+.cal-pick-n{display:flex;align-items:center;gap:10px;min-width:0}
+.cal-pick-n b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-pick-n i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.cal-pick-n i.td{border-radius:2px}
 .cal-chips .cal-add-chip{color:var(--accent);border-color:rgba(var(--glow),.45);gap:4px}
 .cal-chips .cal-add-chip svg.i{width:15px;height:15px}
 .cal-face{width:16px;height:16px;font-size:9px;flex:none}

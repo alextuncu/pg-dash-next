@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.12.0 (unreleased)
+## 3.12.0 (2026-12-27)
 
 Dehumidifiers and robot vacuums join their rooms, Room activity gets a search, any device can wear the icon you pick, and a kid's display shows their own chores. Almost all of it comes from @dalmax61 and @GobraKi.
 
@@ -18,6 +18,7 @@ Dehumidifiers and robot vacuums join their rooms, Room activity gets a search, a
 - **Washers and dryers in any language** ([#58](https://github.com/power-geek-tech/pg-dash-next/issues/58)): an LG ThinQ washer named in Italian (*Lavatrice*, *Stato attuale*) wasn't recognized, so only its Power switch showed. Washers and dryers are now found by what their sensors are (LG ThinQ, SmartThings, Home Connect), whatever their names. A running one also shows on its room, so the room no longer says *Everything is off* in the middle of a wash.
 - **The Month tile fills a Large tile** ([#59](https://github.com/power-geek-tech/pg-dash-next/issues/59)): it drew a shrunken calendar at the bottom of the tile. Now the days grow to fill it.
 - **A Media tile's cover isn't stretched** ([#53](https://github.com/power-geek-tech/pg-dash-next/issues/53)): only a Small tile has the soft cover behind it, cropped rather than stretched. Wide and Large tiles, which already show the cover, get a faint music note (or a TV) behind them instead.
+- **The Calendar page in Safari with many calendars** ([#15](https://github.com/power-geek-tech/pg-dash-next/issues/15)): the row of calendar chips widened the whole page, so Saturday and Day / Week / Month went off the right side of a MacBook's screen. The row can't widen the page any more, and with more than four calendars it's one **Calendars** button (*Calendars · 7 of 9*) that opens a list with a switch for each, and **Show all**. As before, it's for this page only.
 - **A phone's Home** could break when Today's chores or a to-do list was shown on it again.
 - **Locks, doors and windows in a Custom Home room respond to a tap again**: a lock asks before it unlocks (or locks), and a door or window opens its history. A washer or dryer with no Power switch, in its room's popup, opens its status in Home Assistant. Each of these did nothing when tapped.
 
