@@ -27,7 +27,7 @@ test('item 46: the choice is exported and comes back', () => {
 test('item 46: the switch is in Settings → Layout & Pages (This Device until punch list 60), and Pages says how the bar behaves', () => {
   const on = normalizeProfile(defaultProfile('d')), off = {...on, navScroll: false};
   assert.match(settings(on, 'navigation'), /data-k="navScroll" data-v="false"[^>]*aria-checked="true"/);
-  assert.match(settings(on, 'navigation'), /Scrolling navigation/);
+  assert.match(settings(on, 'navigation'), /Scrolling dock/);
   assert.match(settings(off, 'navigation'), /rest are under More/);
   assert.doesNotMatch(settings(on, 'device'), /navScroll/);
   assert.match(settings(on, 'navigation'), /slide the bar to see the rest/);

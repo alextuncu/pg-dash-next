@@ -24,7 +24,7 @@ The one **Preview** button, at the top right of the page, shows the saver whose 
 
 All the savers are drawn by PG Dash itself, move only while this display's Animation is on, and look finished as a still picture. Only Night Clock dims its text at night and lowers a kiosk's backlight.
 
-Tap the **PG** logo to start the screen saver due now (unless the display gave the logo another job: press and hold it, or see **Settings → Layout & Pages → PG button**). On a phone it's the button with a screen and a clock at the top of Home, or **Screen saver** under **More** with Scrolling navigation off; everywhere, **Settings → Screen Saver → Preview** shows it. Tap it to show its buttons, then tap anywhere outside them to close it (or, with **Tap anywhere to close** off, tap **Close**). Escape, or Back on a phone, closes it too. The first tap never presses anything, so a tap in the dark is safe.
+Tap the **PG** logo to start the screen saver due now (unless the display gave the logo another job: press and hold it, or see **Settings → Layout & Pages → PG button**). On a phone it's the button with a screen and a clock at the top of Home, or **Screen saver** under **More** with Scrolling dock off; everywhere, **Settings → Screen Saver → Preview** shows it. Tap it to show its buttons, then tap anywhere outside them to close it (or, with **Tap anywhere to close** off, tap **Close**). Escape, or Back on a phone, closes it too. The first tap never presses anything, so a tap in the dark is safe.
 
 ## Night Clock's details
 

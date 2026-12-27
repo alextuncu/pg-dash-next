@@ -77,8 +77,8 @@ test('item 6: Settings shows both navigation positions this display uses', () =>
   const m = buildModel(house());
   const p = normalizeProfile({...defaultProfile('d'), layout: 'phone'});
   const html = renderSettings({m, p, now: new Date(), use24: false, section: 'navigation', layout: {name: 'phone', width: 844, height: 390, zoom: 1}, household: {}, states: {}, issues: [], alerts: {count: 0}, mic: {status: 'none'}, hassUrl: u => u, events: []});
-  assert.match(html, /Navigation position, upright/);
-  assert.match(html, /Navigation position, landscape/);
+  assert.match(html, /Dock position, upright/);
+  assert.match(html, /Dock position, landscape/);
   assert.match(html, /data-k="dockPhoneWide"/);
   assert.match(html, /the same as upright until you pick one/);
 });

@@ -190,7 +190,7 @@ export function updateCard({p, version, updStatus: u, updCheck: c, admin}) {
   const stale = !!u?.installed && !u.installing && compareVersions(version, u.installed) < 0;
   const fresh = stale ? `<div class="set-row inline upd-row"><div><b role="status">PG Dash ${esc(u.installed)} is installed</b><span>This display still runs ${esc(version)} · Refresh now to start the new version</span></div><div class="upd-btns"><button class="chip lit upd-blink" data-act="refresh-page">${icon('refresh')}Refresh now</button></div></div>` : '';
   const ago = c?.at ? Math.floor((Date.now() - c.at) / 60000) : null, checked = ago == null ? '' : ` · checked ${ago < 1 ? 'just now' : ago < 60 ? `${ago} min ago` : ago < 1440 ? `${Math.floor(ago / 60)} h ago` : 'over a day ago'}`;
-  const ha = u ? `<button class="chip" data-act="more" data-id="${esc(u.id)}">${icon('settings')}Open in Home Assistant</button>` : '';
+  const ha = u ? `<button class="chip" data-act="more" data-id="${esc(u.id)}">${icon('info')}Review Changes</button>` : '';
   let row;
   if (!u) row = `<div class="set-row inline"><div><b>PG Dash (Next) ${esc(version)}</b><span>Home Assistant has no update for PG Dash to check, so it wasn’t installed from the Marketplace. Install it there to get updates here</span></div></div>`;
   else if (!admin) row = `<div class="set-row inline"><div><b>${u.ready ? `PG Dash ${esc(u.version)} is ready` : `PG Dash (Next) ${esc(u.installed || version)}`}</b><span>An administrator checks for and installs updates</span></div></div>`;
@@ -201,13 +201,12 @@ export function updateCard({p, version, updStatus: u, updCheck: c, admin}) {
           : ['PG Dash is up to date', `You have ${esc(u.installed || version)}${checked}`];
     const check = `<button class="chip" data-act="update-check"${c?.busy ? ' disabled aria-busy="true"' : ''}>${icon('refresh')}${c?.busy ? 'Checking…' : 'Check now'}</button>`;
     const go = u.ready ? '<button class="chip lit" data-act="update-notes">' + icon('download') + 'Update now</button>' : '';
-    row = `<div class="set-row inline upd-row"><div><b role="status">${b}</b><span>${note}</span></div><div class="upd-btns">${u.installing ? '' : go || check}${ha}</div></div>
-        ${u.ready && !u.installing ? `<div class="set-row inline"><div><b>Look again</b><span>Asks the Marketplace whether there’s anything newer, like its Refresh information</span></div>${check}</div>` : ''}`;
+    row = `<div class="set-row inline upd-row"><div><b role="status">${b}</b><span>${note}</span></div><div class="upd-btns">${u.installing ? '' : go || check}${ha}</div></div>`;
   }
   return `<section class="card" data-key="update-card">
         <div class="card-h"><h3>Software update</h3></div>
         ${fresh}${stale && !u.ready ? '' : row}
-        ${setToggle('updateNotice', p.updateNotice, 'Update notice on Home', 'For administrators: “PG Dash is ready” on Home when the Marketplace has a newer version, with Update now. Later hides it until the next one')}
+        ${setToggle('updateNotice', p.updateNotice, 'Update notice on Home Page', 'For administrators: “PG Dash is ready” on Home when the Marketplace has a newer version, with Update now. Later hides it until the next one')}
       </section>`;
 }
 
@@ -247,16 +246,20 @@ export const REPO_URL = ISSUES_URL.replace(/\/issues$/, '');
 export const ORG_URL = REPO_URL.replace(/\/[^/]+$/, '');
 export const githubCard = () => `<section class="card" data-key="github-card">
         <div class="card-h"><h3>Power Geek Tech on GitHub</h3></div>
-        <div class="set-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div></div>
-        <div class="set-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}Open on GitHub</a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}Report a bug</a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}Other Apps</a></div>
+        <div class="set-row gh-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div>
+          <div class="set-links gh-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}<span><span class="gh-long">Open on </span>GitHub</span></a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}<span>Report<span class="gh-long"> a</span> bug</span></a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}<span>Other Apps</span></a></div></div>
       </section>`;
 
 /** The very bottom of About: a thank-you, and Ko-fi and Patreon for anyone who'd like to support PG Dash. */
 export const KOFI_URL = 'https://ko-fi.com/powergeektech', PATREON_URL = 'https://www.patreon.com/c/powergeektech';
+// Item 154: drawn here in the look of Ko-fi's and Patreon's own buttons (their marks from Simple Icons, CC0), since not every
+// install can load outside pictures. Ko-fi's blue (#72A5F2) and dark (#202020) from its brand palette; Patreon's mark unaltered, in white on black.
+const KOFI_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#202020" d="M11.351 2.715c-2.7 0-4.986 .025-6.83 .26C2.078 3.285 0 5.154 0 8.61c0 3.506 .182 6.13 1.585 8.493c1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87c-1.558-.156-2.65-.208-6.857-.208M11.351 4.662c4.208 0 5.09 .052 6.571 .182c2.624 .311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156 .649c-.208 1.013-.597 1.818-1.039 2.546c-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195c-1.09-2-1.298-4.155-1.298-7.506c0-2.181 .857-3.402 3.012-3.714c1.533-.233 3.559-.26 6.39-.26M17.898 6.949c-.416 0-.65 .234-.65 .546v2.935c0 .311 .234 .545 .65 .545c1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026"/><path fill="#FF5E5B" d="M7.507 7.131c-1.818 0-3.013 1.48-3.013 3.142c0 1.533 .858 2.857 1.949 3.897c.727 .701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896c1.117-1.039 1.974-2.364 1.974-3.897c0-1.662-1.247-3.142-3.039-3.142c-1.065 0-1.792 .545-2.338 1.298c-.493-.753-1.246-1.298-2.312-1.298"/></svg>';
+const PATREON_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46 3.765.047 4.326-4.804 6.068-7.141 1.24-1.662 2.836-2.132 4.801-2.618 3.376-.836 5.678-3.501 5.673-7.031Z"/></svg>';
 export const supportCard = () => `<section class="card" data-key="support-card">
         <div class="card-h"><h3>Support PG Dash</h3></div>
         <p class="set-note">PG Dash is free, and it’ll stay that way. If it has earned a spot on your wall and you’d like to help keep new features coming, a coffee on Ko-fi or a Patreon membership goes a long way. Either way, thanks for using it.</p>
-        <div class="set-links"><a class="chip" href="${KOFI_URL}" target="_blank" rel="noopener">${icon('heart')}Ko-fi</a><a class="chip" href="${PATREON_URL}" target="_blank" rel="noopener">${icon('heart')}Patreon</a></div>
+        <div class="sup-links"><a class="sup-btn kofi" href="${KOFI_URL}" target="_blank" rel="noopener">${KOFI_MARK}Support me on Ko-fi</a><a class="sup-btn patreon" href="${PATREON_URL}" target="_blank" rel="noopener">${PATREON_MARK}Become a member</a></div>
       </section>`;
 
 // ── building blocks ──
@@ -323,7 +326,7 @@ const LOCK_NOTE = 'Lights, locks and everything else still work. Moving, renamin
 const lockCard = p => setCard('Lock & IDs', `${setToggle('locked', p.locked, 'Interface lock', LOCK_NOTE)}
         ${setToggle('showIds', p.showIds, 'Show entity IDs in menus', 'The Home Assistant ID at the bottom of the press-and-hold menu, such as light.kitchen_island, and beside each device in lists, to tell devices apart when troubleshooting. Tap the one in a menu to copy it')}
 `, {key: 'lock-card'});
-const tutorialCard = () => setCard('Help', `<div class="set-row inline"><div><b>Dashboard Tutorial</b><span>How to tap, slide, change colors and hold, with a pretend lamp and fan. Nothing in your home changes</span></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>`, {key: 'help-card'});
+const tutorialCard = () => setCard('Help', `<div class="set-row inline"><div><b>Dashboard Tutorial</b></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>`, {key: 'help-card'});
 
 /** Custom (no single room): its name, and Add devices. Home shows the card once either is set; until then it looks as before. */
 function spaceRows(p) {
@@ -397,11 +400,11 @@ function navigationPage({m, p, layout, states = {}, tabs = enabledPages(p)}) {
   const dockRow = (k, title, when) => `<div class="set-row"><div><b>${title}</b><span>Where the page buttons sit while this ${layout.name === 'phone' ? 'phone' : 'display'} is ${when}${k === now ? ' · now' : ''}${k === 'dockPhoneWide' && !p.dockPhoneWide ? ' · the same as upright until you pick one' : ''}</span></div>
           ${seg(k, k === 'dockPhoneWide' ? dockOf(p, 'phone', true) : p[k], sides)}</div>`;
   return setCard('Layout', `<div class="set-row layout-row"><div><b>Layout</b><span>${p.layout === 'phone' ? 'Phone · one column, five page buttons and back-button support · on this device only' : 'Auto adapts to size and rotation · Phone suits the Home Assistant app'}</span></div>${seg('layout', p.layout, LAYOUT_CHOICES)}</div>
-        ${dockRow(up, 'Navigation position, upright', 'upright')}
-        ${dockRow(side, 'Navigation position, landscape', 'turned sideways')}
+        ${dockRow(up, 'Dock position, upright', 'upright')}
+        ${dockRow(side, 'Dock position, landscape', 'turned sideways')}
         ${pgSettingsRow({m, p}, tabs)}
         ${layout.name === 'phone' ? '' : setToggle('hideSidebar', p.hideSidebar, 'Hide Home Assistant’s sidebar', p.hideSidebar ? 'PG Dash takes the full width · Home Assistant’s ☰ button at the top still opens the sidebar' : 'Home Assistant’s menu down the side stays as it is · on, PG Dash takes the full width')}
-        ${setToggle('navScroll', p.navScroll, 'Scrolling navigation', p.navScroll ? 'On a phone, slide the page buttons sideways when they don’t all fit · a thin bar under them shows there’s more' : 'On a phone, the first four page buttons stay put and the rest are under More')}`,
+        ${setToggle('navScroll', p.navScroll, 'Scrolling dock', p.navScroll ? 'On a phone, slide the page buttons sideways when they don’t all fit · a thin bar under them shows there’s more' : 'On a phone, the first four page buttons stay put and the rest are under More')}`,
   {sub: `now ${layout.width}×${layout.height}, ${layout.name}${layout.zoom === 1 ? '' : ` · enlarged to ${Math.round(layout.zoom * 100)}%`}`})
     + pagesCard(p, layout)
     + haPagesCard(p)
@@ -875,10 +878,10 @@ function coversPage(ctx) {
   const {m, p} = ctx, [, name] = pageEntry('covers', p), shades = Object.values(m.entities).filter(e => e.kind === 'cover' && !e.access);
   const names = Object.entries(COVER_NAMES).map(([k, [n, ic]]) => `<button data-act="set" data-k="coversName" data-v="${k}" aria-pressed="${p.coversName === k}">${icon(ic)}${n}</button>`).join('');
   return pageCard(ctx, 'covers')
-    + setCard('', `<div class="set-row"><div><b>Page name</b><span>What your household calls them · the navigation’s name and icon change to match</span></div><div class="seg names">${names}</div></div>
+    + setCard('', `<div class="set-row"><div><b>Page name</b><span>What your household calls them · the dock’s name and icon change to match</span></div><div class="seg names">${names}</div></div>
       <div class="set-row"><div><b>Swipe direction</b><span>${p.coverSwipe === 'updown' ? 'Drag a tile up to open, down to close' : 'Drag a tile to the right to open, to the left to close'} · on this page and on Home · a tap still opens or closes it</span></div>${seg('coverSwipe', p.coverSwipe, [['across', `${icon('swap')}Left and right`], ['updown', `${icon('updown')}Up and down`]])}</div>`)
     + setCard(name, shades.length ? `<div class="set-row inline"><div><b>${shades.length} found</b><span>Each one is on Home in its room, like a light · hide or rename one by holding it, or find a missing one in <b>Find a Device</b></span></div></div>`
-      : '<div class="empty">Home Assistant has no shades, blinds or curtains yet. The page shows up in the navigation once it has some.</div>');
+      : '<div class="empty">Home Assistant has no shades, blinds or curtains yet. The page shows up in the dock once it has some.</div>');
 }
 
 function vehiclesPage(ctx) {
@@ -1021,7 +1024,7 @@ function lockedSettings(ctx) {
   return `<div class="settings-v view" data-key="settings-locked"><div class="page-h"><h1>Settings</h1><span class="sub">${esc(ctx.p.name)}</span></div>
     <div class="set-col">${setCard('', `<div class="lock-on"><span class="ic">${icon('lock')}</span><div><b>Interface lock is on</b><span>${LOCK_NOTE}</span></div></div>
         <button class="btn primary" data-act="set" data-k="locked" data-v="false">${icon('unlock')}Turn off Interface lock</button>`, {key: 'locked-card'})}
-      ${setCard('', `<div class="set-row inline"><div><b>Dashboard Tutorial</b><span>How to tap, slide, change colors and hold</span></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>
+      ${setCard('', `<div class="set-row inline"><div><b>Dashboard Tutorial</b></div><button class="chip" data-act="lesson-open-again">${icon('hand')}Start</button></div>
         <div class="set-row inline"><div><b>Refresh the dashboard</b><span>Loads the page again</span></div><button class="chip" data-act="refresh-page">${icon('refresh')}Refresh</button></div>`, {key: 'locked-more'})}
       ${aboutCard(ctx)}</div></div>`;
 }

@@ -12,8 +12,8 @@ test('About links to the repository and to a new GitHub issue, each in a new tab
   const html = githubCard();
   assert.equal(REPO_URL, 'https://github.com/power-geek-tech/pg-dash-next');
   assert.match(html, /href="https:\/\/github\.com\/power-geek-tech\/pg-dash-next" target="_blank" rel="noopener"/);
-  assert.match(html, /Open on GitHub[\s\S]*href="https:\/\/github\.com\/power-geek-tech\/pg-dash-next\/issues\/new" target="_blank" rel="noopener"/);
-  assert.ok(html.indexOf('/issues/new') > html.indexOf('Open on GitHub'), 'Report a bug comes after Open on GitHub');
+  assert.match(html, /Open on <\/span>GitHub[\s\S]*href="https:\/\/github\.com\/power-geek-tech\/pg-dash-next\/issues\/new" target="_blank" rel="noopener"/);
+  assert.ok(html.indexOf('/issues/new') > html.indexOf('Open on '), 'Report a bug comes after Open on GitHub');
 });
 
 test('139: a photo tile without its name keeps the room line at the bottom of the picture', () => {
