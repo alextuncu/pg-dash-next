@@ -16484,7 +16484,7 @@ function haPagesCard(p) {
 const pages = p.haPages || [], n = id => pageHaCards(p, id).length;
 const row = pg => `<div class="set-row inline" data-key="hpr-${esc(pg.id)}"><div><b class="hp-rb">${icon(pg.icon)}${esc(pg.name)}</b><span>${n(pg.id) === 1 ? '1 card' : `${n(pg.id)} cards`}${pg.off ? ' \u00b7 off in Pages' : ''}</span></div>
           <span class="hp-acts"><button class="chip" data-act="nav" data-v="${haPageKey(pg.id)}"${pg.off ? ' disabled' : ''}>Open</button><button class="chip" data-act="cpage-edit" data-id="${esc(pg.id)}">${icon('settings')}Settings</button></span></div>`;
-return setCard('Pages of Home Assistant cards', `<p class="set-note">A page of your own for any Lovelace card: from Home Assistant, from an integration or from the Marketplace, in YAML or copied from a dashboard. It sits in the navigation with the other pages, on this display. See Good to know below first.</p>
+return setCard('Pages of Home Assistant cards', `<p class="set-note">A page of your own for any Lovelace card: from Home Assistant, from an integration or from the Marketplace, in YAML or copied from a dashboard. It sits in the dock with the other pages, on this display. See Good to know below first.</p>
         ${pages.map(row).join('')}`,
 {sub: pages.length ? `${pages.length} of ${MAX_HA_PAGES}` : 'None yet', key: 'hapages-card', end: pages.length < MAX_HA_PAGES ? `<button class="chip" data-act="cpage-new">${icon('plus')}Add a page</button>` : ''});
 }
