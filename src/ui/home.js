@@ -618,7 +618,7 @@ export function mediaCard(ctx) {
   const sub = playing.length > 1 ? `${playing.length} playing` : playing.length ? `Playing on ${playing[0].name}` : es.length ? 'Nothing playing' : '';
   const btns = ctx.arrange ? '' : (playing.length > 1 ? `<button class="iconbtn sm" data-act="media-pause-all" title="Pause all" aria-label="Pause all">${icon('pause')}</button>` : '')
     + (open && es.length && es.length < MAX_HOME_PLAYERS && ctx.layout?.name !== 'phone' ? `<button class="iconbtn sm" data-act="home-add" title="Add a speaker or TV" aria-label="Add a speaker or TV">${icon('plus')}</button>` : '');
-  return `<section class="card a-media${open ? '' : ' folded'}" data-key="media"${cardHold(ctx, 'media')}>${foldHead(p, 'mediaOpen', 'Speakers &amp; TVs', {sub, keep: true, extra: btns ? `<span class="end">${btns}</span>` : ''})}${open ? homeMedia(ctx, false) : ''}</section>`;
+  return `<section class="card a-media${open ? '' : ' folded'}" data-key="media"${cardHold(ctx, 'media')}>${foldHead(p, 'mediaOpen', 'Media', {sub, keep: true, extra: btns ? `<span class="end">${btns}</span>` : ''})}${open ? homeMedia(ctx, false) : ''}</section>`;
 }
 
 /** The menu rows a camera on Home adds: watch it, live or snapshot (the same setting as on Security), and another camera. */
@@ -697,7 +697,7 @@ export function renderHome(ctx) {
 }
 
 /** What a Home card is called in its menu and while arranging; the room card goes by its room. */
-export function homeCardName({m, p, layout}, id) { return id === 'shades' ? pageEntry('covers', p)[1] : id === 'camera' ? (c => (c ? itemName(m, c) : 'Camera'))(homeCamId({m, p})) : id === 'room' ? m.rooms[p.room]?.name || (homeSpace({m, p}) ? roomOf({m, p}, homeRoomId({m, p})).name : '') || (houseOnHome({m, p, layout}) ? 'Speakers & TVs' : 'Around the house') : HOME_CARD_INFO[id][0]; }
+export function homeCardName({m, p, layout}, id) { return id === 'shades' ? pageEntry('covers', p)[1] : id === 'camera' ? (c => (c ? itemName(m, c) : 'Camera'))(homeCamId({m, p})) : id === 'room' ? m.rooms[p.room]?.name || (homeSpace({m, p}) ? roomOf({m, p}, homeRoomId({m, p})).name : '') || (houseOnHome({m, p, layout}) ? 'Media' : 'Around the house') : HOME_CARD_INFO[id][0]; }
 
 /**
  * Arranging Home: every card as a small block of the same size, in the display's columns (or one list), so they swap cleanly
@@ -730,8 +730,8 @@ export function homeCardSheet(ctx, id) {
       ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move shortcuts', 'In the card · or remove them') : ''}
       ${space ? row('data-act="space-add"', 'plus', 'Add devices', 'Lights, locks, doors & more, from any room') : ''}
       ${space ? row('data-act="space-rename"', 'pencil', p.spaces?.[0]?.name.trim() ? 'Rename' : 'Name this card', esc(p.spaces?.[0]?.name.trim() || 'What should this be called?')) : ''}
-      ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display’s Home') : row('data-act="home-add"', 'plus', 'Choose speakers & TVs', 'Which ones this display’s Home shows')) : ''}
-      ${id === 'media' && homePlayers(ctx).ids.length > 1 ? row('data-act="move" data-sec="home-media"', 'grid', 'Move speakers & TVs', 'In the card · or remove them') : ''}
+      ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display’s Home') : row('data-act="home-add"', 'plus', 'Choose media players', 'Which ones this display’s Home shows')) : ''}
+      ${id === 'media' && homePlayers(ctx).ids.length > 1 ? row('data-act="move" data-sec="home-media"', 'grid', 'Move media players', 'In the card · or remove them') : ''}
       ${id === 'camera' ? camMenuRows(ctx, row) : ''}
       ${id === 'sports' && hasService(p, 'sports') ? row('data-act="nav" data-v="sports"', 'trophy', 'Open the Sports page', 'Every team, live scores and the schedule') : ''}
       ${id === 'sports' ? row('data-act="set-open" data-v="sports"', 'settings', 'Choose teams', 'Which TeamTracker teams show here') : ''}
@@ -745,7 +745,7 @@ export function homeCardSheet(ctx, id) {
 
 /** In the room card's place on a display with no Home room: this display's players, under the house in a few lines where that isn't a card of its own. */
 function houseSection(ctx) {
-  if (houseOnHome(ctx)) return `<section class="card roomcard a-room" data-key="house"${cardHold(ctx, 'room')}><div class="room-h"><div><div class="eyebrow">This display</div><h2>Speakers &amp; TVs</h2></div></div>${homeMedia(ctx, false)}</section>`;
+  if (houseOnHome(ctx)) return `<section class="card roomcard a-room" data-key="house"${cardHold(ctx, 'room')}><div class="room-h"><div><div class="eyebrow">This display</div><h2>Media</h2></div></div>${homeMedia(ctx, false)}</section>`;
   // Collapsed, the lines for lights and music go; the players below are this display's own and stay.
   const open = ctx.p.houseOpen !== false;
   return `<section class="card roomcard a-room${open ? '' : ' folded'}" data-key="house"${cardHold(ctx, 'room')}>

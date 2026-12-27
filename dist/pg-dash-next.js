@@ -7922,7 +7922,7 @@ for (const p of points) if (p[1] != null && (!best || Math.abs(p[0] - t) < Math.
 return best;
 }
 // \u2500\u2500 src/ui/cards.js
-const HOME_CARD_INFO = {clock: ['Clock', 'clock'], glance: ['Weather & climate', 'sun'], agenda: ['Up next', 'calendar'], people: ['Family', 'people'], room: ['Room devices', 'sofa'], status: ['Around the house', 'home'], energy: ['Energy', 'bolt'], shades: ['Shades', 'shade'], media: ['Speakers & TVs', 'music'], camera: ['Camera', 'camera'], sports: ['Sports', 'trophy'], sc: ['Shortcuts', 'grid'], hacards: ['Home Assistant cards', 'layout'], chores: ['Today\u2019s chores', 'tasks'], todo: ['To-do list', 'tasks']};
+const HOME_CARD_INFO = {clock: ['Clock', 'clock'], glance: ['Weather & climate', 'sun'], agenda: ['Up next', 'calendar'], people: ['Family', 'people'], room: ['Room devices', 'sofa'], status: ['Around the house', 'home'], energy: ['Energy', 'bolt'], shades: ['Shades', 'shade'], media: ['Media', 'music'], camera: ['Camera', 'camera'], sports: ['Sports', 'trophy'], sc: ['Shortcuts', 'grid'], hacards: ['Home Assistant cards', 'layout'], chores: ['Today\u2019s chores', 'tasks'], todo: ['To-do list', 'tasks']};
 const cardHold = (ctx, id) => ((homeKind(ctx.layout?.name) || id === 'sc' || id === 'room') && !ctx.arrange ? ` data-hold="card.${id}"` : '');
 const needAttention = n => `${n} need${n === 1 ? 's' : ''} attention`;
 function foldCount(p, k, count, counted = needAttention) {
@@ -7962,7 +7962,7 @@ if (kind === 'ptz' || kind === 'ptzp') return `${m.entities[`camera.${arg}`]?.na
 if (kind === 'camsc') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} shortcuts`;
 if (kind === 'climate') return `Climate \u00b7 ${m.floors.find(f => f.id === arg)?.name || 'Other rooms'}`;
 return {players: 'Speakers & TVs', locks: 'Locks & garage', 'doors-out': 'Outside doors & windows', 'doors-in': 'Inside doors',
-cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home speakers & TVs', 'home-ha': 'Home Assistant cards'}[kind] || section;
+cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home media', 'home-ha': 'Home Assistant cards'}[kind] || section;
 }
 const SEC_LIST_NAMES = {'card.locks': 'Locks & garage', 'card.doors_out': 'Outside doors & windows', 'card.doors_in': 'Inside doors', 'card.safety': 'Smoke, CO & leaks'};
 function itemName(m, id, states) {
@@ -8820,7 +8820,7 @@ return '';
 }
 function homeMediaHeading(count) {
 if (!count) return '';
-return `<div class="hm-h"><span>Speakers &amp; TVs</span>${count < MAX_HOME_PLAYERS ? `<button class="chip ghost" data-act="home-add" aria-label="Add a speaker or TV">${icon('plus')}Add</button>` : ''}</div>`;
+return `<div class="hm-h"><span>Media</span>${count < MAX_HOME_PLAYERS ? `<button class="chip ghost" data-act="home-add" aria-label="Add a speaker or TV">${icon('plus')}Add</button>` : ''}</div>`;
 }
 function playerPickerSheet(ctx, s) {
 const {m, p} = ctx, {ids: chosen, auto} = homePlayers(ctx), change = s.mode === 'change', home = m.rooms[p.room]?.name;
@@ -8836,7 +8836,7 @@ if (loose.length) groups.push(['No room', loose]);
 const full = !change && chosen.length >= MAX_HOME_PLAYERS;
 const replacing = change && m.entities[s.replace];
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon(change ? 'swap' : 'plus')}</span>
-      <div><h2>${change ? 'Change media player' : 'Speakers & TVs on Home'}</h2><span>${replacing ? `Instead of ${esc(replacing.name)}` : home ? `For ${esc(home)} \u00b7 ${auto && ctx.layout?.name !== 'phone' ? 'automatic' : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS}`}` : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS} on this display`}</span></div>
+      <div><h2>${change ? 'Change media player' : 'Media on Home'}</h2><span>${replacing ? `Instead of ${esc(replacing.name)}` : home ? `For ${esc(home)} \u00b7 ${auto && ctx.layout?.name !== 'phone' ? 'automatic' : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS}`}` : `<b>${chosen.length}</b> of ${MAX_HOME_PLAYERS} on this display`}</span></div>
       <span class="end">${change ? closePlayerSheet : `<button class="btn primary" data-act="close-sheet" style="height:44px">Done</button>`}</span></div>
     <div class="picker players-pick">${groups.map(([title, list]) => `<div class="sect-t">${esc(title)}</div>${list.map(e => {
 const on = change ? e.id === s.replace : chosen.includes(e.id);
@@ -9581,7 +9581,7 @@ const playing = es.filter(e => e.state === 'playing');
 const sub = playing.length > 1 ? `${playing.length} playing` : playing.length ? `Playing on ${playing[0].name}` : es.length ? 'Nothing playing' : '';
 const btns = ctx.arrange ? '' : (playing.length > 1 ? `<button class="iconbtn sm" data-act="media-pause-all" title="Pause all" aria-label="Pause all">${icon('pause')}</button>` : '')
 + (open && es.length && es.length < MAX_HOME_PLAYERS && ctx.layout?.name !== 'phone' ? `<button class="iconbtn sm" data-act="home-add" title="Add a speaker or TV" aria-label="Add a speaker or TV">${icon('plus')}</button>` : '');
-return `<section class="card a-media${open ? '' : ' folded'}" data-key="media"${cardHold(ctx, 'media')}>${foldHead(p, 'mediaOpen', 'Speakers &amp; TVs', {sub, keep: true, extra: btns ? `<span class="end">${btns}</span>` : ''})}${open ? homeMedia(ctx, false) : ''}</section>`;
+return `<section class="card a-media${open ? '' : ' folded'}" data-key="media"${cardHold(ctx, 'media')}>${foldHead(p, 'mediaOpen', 'Media', {sub, keep: true, extra: btns ? `<span class="end">${btns}</span>` : ''})}${open ? homeMedia(ctx, false) : ''}</section>`;
 }
 function camMenuRows(ctx, row) {
 const {m, p} = ctx, id = homeCamId(ctx), live = (p.liveCameras || []).includes(id);
@@ -9641,7 +9641,7 @@ return `<div class="home view${own ? ' own' : ''}" data-key="home"${own ? ` styl
     ${cols.filter(c => !own || c.length).map(c => `<div class="col">${draw(c)}</div>`).join('\n    ')}
   </div>`;
 }
-function homeCardName({m, p, layout}, id) { return id === 'shades' ? pageEntry('covers', p)[1] : id === 'camera' ? (c => (c ? itemName(m, c) : 'Camera'))(homeCamId({m, p})) : id === 'room' ? m.rooms[p.room]?.name || (homeSpace({m, p}) ? roomOf({m, p}, homeRoomId({m, p})).name : '') || (houseOnHome({m, p, layout}) ? 'Speakers & TVs' : 'Around the house') : HOME_CARD_INFO[id][0]; }
+function homeCardName({m, p, layout}, id) { return id === 'shades' ? pageEntry('covers', p)[1] : id === 'camera' ? (c => (c ? itemName(m, c) : 'Camera'))(homeCamId({m, p})) : id === 'room' ? m.rooms[p.room]?.name || (homeSpace({m, p}) ? roomOf({m, p}, homeRoomId({m, p})).name : '') || (houseOnHome({m, p, layout}) ? 'Media' : 'Around the house') : HOME_CARD_INFO[id][0]; }
 function arrangeHome(ctx, kind) {
 const {p} = ctx, saved = homeArrangement(p, kind), cols = kind === 'wide' ? saved : [saved];
 const block = id => `<div class="hcard wiggle" data-move="card.${id}" data-key="hc-${id}"><span class="rm" data-act="hide-item" data-sec="${HOME_CARDS}" data-id="card.${id}" role="button" aria-label="Hide ${esc(homeCardName(ctx, id))}">${icon('minus')}</span><span class="ic">${icon(HOME_CARD_INFO[id][1])}</span><b>${esc(homeCardName(ctx, id))}</b><span class="gp">${icon('grip')}</span></div>`;
@@ -9665,8 +9665,8 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--
       ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move shortcuts', 'In the card \u00b7 or remove them') : ''}
       ${space ? row('data-act="space-add"', 'plus', 'Add devices', 'Lights, locks, doors & more, from any room') : ''}
       ${space ? row('data-act="space-rename"', 'pencil', p.spaces?.[0]?.name.trim() ? 'Rename' : 'Name this card', esc(p.spaces?.[0]?.name.trim() || 'What should this be called?')) : ''}
-      ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display\u2019s Home') : row('data-act="home-add"', 'plus', 'Choose speakers & TVs', 'Which ones this display\u2019s Home shows')) : ''}
-      ${id === 'media' && homePlayers(ctx).ids.length > 1 ? row('data-act="move" data-sec="home-media"', 'grid', 'Move speakers & TVs', 'In the card \u00b7 or remove them') : ''}
+      ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display\u2019s Home') : row('data-act="home-add"', 'plus', 'Choose media players', 'Which ones this display\u2019s Home shows')) : ''}
+      ${id === 'media' && homePlayers(ctx).ids.length > 1 ? row('data-act="move" data-sec="home-media"', 'grid', 'Move media players', 'In the card \u00b7 or remove them') : ''}
       ${id === 'camera' ? camMenuRows(ctx, row) : ''}
       ${id === 'sports' && hasService(p, 'sports') ? row('data-act="nav" data-v="sports"', 'trophy', 'Open the Sports page', 'Every team, live scores and the schedule') : ''}
       ${id === 'sports' ? row('data-act="set-open" data-v="sports"', 'settings', 'Choose teams', 'Which TeamTracker teams show here') : ''}
@@ -9678,7 +9678,7 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--
     </div>`;
 }
 function houseSection(ctx) {
-if (houseOnHome(ctx)) return `<section class="card roomcard a-room" data-key="house"${cardHold(ctx, 'room')}><div class="room-h"><div><div class="eyebrow">This display</div><h2>Speakers &amp; TVs</h2></div></div>${homeMedia(ctx, false)}</section>`;
+if (houseOnHome(ctx)) return `<section class="card roomcard a-room" data-key="house"${cardHold(ctx, 'room')}><div class="room-h"><div><div class="eyebrow">This display</div><h2>Media</h2></div></div>${homeMedia(ctx, false)}</section>`;
 const open = ctx.p.houseOpen !== false;
 return `<section class="card roomcard a-room${open ? '' : ' folded'}" data-key="house"${cardHold(ctx, 'room')}>
         <div class="room-h st-h"><div><div class="eyebrow">Whole house</div><h2>Around the house</h2></div>${foldCount(ctx.p, 'houseOpen', hasService(ctx.p, 'security') ? ctx.issues.length : 0)}${foldButton(ctx.p, 'houseOpen', 'Around the house')}</div>

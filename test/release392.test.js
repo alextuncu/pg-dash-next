@@ -1,6 +1,6 @@
 // 3.9.2: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
 // playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138);
-// popups keep their size while Home Assistant changes things (140); a phone adds speakers from the Speakers & TVs hold menu (142).
+// popups keep their size while Home Assistant changes things (140); a phone adds speakers from the Speakers & TVs hold menu (142); Home calls the Speakers & TVs card Media (143).
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -104,6 +104,22 @@ test('142: a phone\'s Speakers & TVs has no + in its title; holding it offers Ad
   assert.match(card, /es\.length < MAX_HOME_PLAYERS && ctx\.layout\?\.name !== 'phone' \? `<button class="iconbtn sm" data-act="home-add"/, 'the + is left out on a phone only');
   const menu = src.match(/export function homeCardSheet[\s\S]*?\n\}/)[0];
   assert.match(menu, /ctx\.layout\?\.name === 'phone' && homePlayers\(ctx\)\.ids\.length < MAX_HOME_PLAYERS \? row\('data-act="home-add"', 'plus', 'Add a media player'/);
-  assert.match(menu, /'Choose speakers & TVs'/, 'other layouts, and a full phone, keep Choose speakers & TVs');
+  assert.match(menu, /'Choose media players'/, 'other layouts, and a full phone, keep Choose media players');
   assert.equal(typeof mediaCard, 'function'); assert.equal(typeof homeCardSheet, 'function');
+});
+
+test('143: Home calls its speakers and TVs Media, on every layout; the Media page keeps its Speakers & TVs list', async () => {
+  const {HOME_CARD_INFO} = await import('../src/ui/cards.js');
+  assert.equal(HOME_CARD_INFO.media[0], 'Media');
+  const {homeMediaHeading} = await import('../src/ui/player.js');
+  assert.match(homeMediaHeading(1), /<span>Media<\/span>/);
+  const home = readFileSync(new URL('../src/ui/home.js', import.meta.url), 'utf8');
+  assert.match(home, /foldHead\(p, 'mediaOpen', 'Media'/, 'the card’s title');
+  assert.match(home, /<h2>Media<\/h2>/, 'a phone’s room card holding the players');
+  assert.match(home, /'Move media players'/);
+  assert.doesNotMatch(home.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''), /Speakers (&amp;|&) TVs|speakers & TVs/, 'no old name left in Home’s text');
+  const player = readFileSync(new URL('../src/ui/player.js', import.meta.url), 'utf8');
+  assert.match(player, /'Media on Home'/);
+  const media = readFileSync(new URL('../src/ui/media.js', import.meta.url), 'utf8');
+  assert.match(media, /<h3>Speakers &amp; TVs<\/h3>/, 'the Media page’s list keeps its name');
 });

@@ -35,7 +35,7 @@ test('Add a card on a phone offers a speaker or TV, and the one picked shows on 
   for (const p of [picked(), picked({room: 'den'})]) {
     assert.equal(hasCard(ctx(p), 'media'), true);
     const html = renderPhoneHome(ctx(p));
-    assert.match(html, /class="card a-media[^"]*" data-key="media"[\s\S]*Speakers &amp; TVs[\s\S]*pl-media_player\.den_radio/);
+    assert.match(html, /class="card a-media[^"]*" data-key="media"[\s\S]*Media[\s\S]*pl-media_player\.den_radio/);
     assert.match(html, /data-id="media_player\.den_radio"/, 'its controls');
     assert.doesNotMatch(html, /pl-media_player\.den_tv/, 'only the one chosen');
   }

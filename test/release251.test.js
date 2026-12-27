@@ -31,9 +31,9 @@ test('Around the house is one card on every kind of Home: secure, lights, music'
 
 test('with no Home room the room card keeps the players; fixed layouts and a hidden card keep the house lines in it', () => {
   const own = {room: null, hidden: {'home-cards': ['card.media']}};   // since 2.42.0 the players are a card of their own unless that's hidden
-  assert.match(draw(own, 'wide'), /Speakers &amp; TVs<\/h2>/);
-  assert.equal(homeCardName(ctx(own), 'room'), 'Speakers & TVs');
-  assert.match(draw({room: null}, 'wide'), /a-media[\s\S]*<h3>Speakers &amp; TVs<\/h3>/);
+  assert.match(draw(own, 'wide'), /Media<\/h2>/);
+  assert.equal(homeCardName(ctx(own), 'room'), 'Media');
+  assert.match(draw({room: null}, 'wide'), /a-media[\s\S]*<h3>Media<\/h3>/);
   assert.doesNotMatch(draw({room: null}, 'wide'), /data-key="house"/, 'the room card had only the players left');
   assert.equal(homeCardName(ctx({room: null, statusCard: false}), 'room'), 'Around the house');
   for (const h of [draw({room: null}, 'mini'), draw({room: null, statusCard: false}, 'wide')]) assert.match(h, /data-key="house"[\s\S]*ph-row-lights/);
