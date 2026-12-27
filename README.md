@@ -94,6 +94,11 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.10.1
+
+- 💛 **Support PG Dash**, at the bottom of Settings → About, with Ko-fi and Patreon.
+- 🐙 **Power Geek Tech on GitHub**: Open on GitHub, Report a bug and Other Apps, side by side.
+
 ## What's new in 3.10.0
 
 - 🎵 **A centered Now playing look**: the large player and its popup put the artwork on top, with everything else centered under it.

@@ -1,9 +1,22 @@
 # Changelog
 
-## Next (unreleased)
+## 3.10.1 (2026-12-27)
 
-- **Support PG Dash** at the very bottom of Settings → About: a short thank-you, with links to Ko-fi and Patreon for anyone who'd like to help keep PG Dash going.
-- **Power Geek Tech on GitHub** in About is one tidy row of buttons: *Open on GitHub*, *Report a bug* and *Other Apps*.
+This one is light on code and heavy on gratitude. A lot of what PG Dash does well today started as someone on GitHub taking a minute to say *this isn't right*, and a few of you have never had a proper thank-you for it. Overdue, so here goes.
+
+- **@GobraKi**, you've been sending reports since the first week, and they've shaped more of PG Dash than you'd guess: cameras cut off past the fifth one (#3), dock icons on a phone that jumped back after you moved them (#6), the page sliding under Home Assistant's header (#7), the calendar running off the bottom of the screen (#15), washers and dryers showing the wrong state (#16), the lag on Home that led to smoother popups (#17), and the sidebar you can now hide (#18). More recently, Select several in Find a Device (#39), the Close button that stays in reach on long popups (#41) and photos on thermostat and laundry tiles (#43) were yours too.
+- **@dalmax61**, #23 fixed four things in one go: a thermostat's setpoint that disappeared when it was off, names typed with a room in them, air-quality sensors in their rooms, and Home Assistant cards in Arrange Home. And #12 is part of why a display now keeps its setup across addresses and browsers.
+- **@omecabs**, you opened issue #1, the very first one, and #2 is the reason the Custom screen saver can play a video.
+- **@jssaylor**, #13 asked for washers and dryers. They now show what the cycle is doing and when it'll finish, and a finished load waits on Home until someone taps **Got it**.
+
+To @dalmax61 (Italian), @Exerqtor (Norwegian), @pservais (Dutch) and @cinedrone (Greek): your language requests haven't been forgotten. They're on the roadmap.
+
+If PG Dash has earned its place on your wall and you'd like to give something back, there's now a spot for that at the very bottom of Settings → About, with links to Ko-fi and Patreon. It's never expected. Using PG Dash and telling us what breaks helps just as much.
+
+**New and changed**
+
+- **Support PG Dash** at the very bottom of Settings → About: a short thank-you, with links to [Ko-fi](https://ko-fi.com/powergeektech) and [Patreon](https://www.patreon.com/c/powergeektech) for anyone who'd like to help keep PG Dash going.
+- **Power Geek Tech on GitHub** in About is now one tidy card: *PG Dash on GitHub*, with three buttons side by side: **Open on GitHub**, **Report a bug** and **Other Apps**, which opens Power Geek Tech's other projects.
 
 ## 3.10.0 (2026-12-27)
 
