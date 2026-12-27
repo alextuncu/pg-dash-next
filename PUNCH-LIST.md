@@ -298,6 +298,19 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [ ] 146. A kid's own chores on their Home: on a display set to a person, Home's Today's chores card (and the Tiles chores tile) shows that person's chores and Anyone's, with a switch to show everyone's · *Sonnet*
 - [ ] 147. Change an item's icon: press and hold a light, switch, fan or other item and choose *Change icon* · *Opus*
 
+**148 to 157** (added 2026-12-27, from your notes on Settings → About and the Settings page; easiest first, details under *148 to 157* below. Normal rules: one item at a time, plan first, nothing pushed or released until you say)
+
+- [ ] 148. Settings → About → Software update: *Open in Home Assistant* is renamed **Review Changes**; it does the same thing · *Sonnet*
+- [ ] 149. Settings → About → Software update: *Update notice on Home* is renamed **Update notice on Home Page**, as Home Page is named everywhere else · *Sonnet*
+- [ ] 150. Settings → About → Software update: remove the whole *Look again* part if it does what the button above it (Check now) does · *Sonnet*
+- [ ] 151. Settings → About → Help: drop the explanation; just **Dashboard Tutorial** with a Start button · *Sonnet*
+- [ ] 152. Settings → About → Power Geek Tech on GitHub, phones: all three buttons on one line (now two, and one under them) · *Sonnet*
+- [ ] 153. Settings → About → Power Geek Tech on GitHub, tablets and desktops: the buttons to the right of the description, not under it · *Sonnet*
+- [ ] 154. Settings → About → Support: Ko-fi and Patreon buttons that stand out, in the style of their own badges, centered on the card and wider if needed · *Sonnet*
+- [ ] 155. The dock's swipe: a little more fluid when you let go, without flinging to the other side on a hard swipe · *Opus*
+- [ ] 156. The Settings page on every display: less wasted space (button placement, font size, scaling) · *Opus*
+- [ ] 157. Settings explanations: shorten the full sentences to quick shorthand that keeps the point · *Opus*
+
 ## How to work through this list. Read this first.
 
 **Do one item at a time.** Do not start the next item until I've reviewed the current one and said to go on. Do not batch items together, even small ones. If you notice something worth fixing outside the current item, add it to *Found along the way* at the bottom instead of fixing it now. For each item:
@@ -1710,6 +1723,21 @@ From the roadmap cleanup of 2026-12-27 (you dropped free resizing, more Custom H
 **146.** Classic Home's **Today's chores** card (`choresCard()` in src/ui/family.js, added from Add a card, starts hidden) shows everyone's chores, grouped by person (`choreBoard()`). On a display set to a person (`p.person`, which Home already uses for that person's alarms), Home's card would show only that person's group plus *Anyone*, titled with their name (*Mia's chores*) and counted for them; the card's hold menu gets a **Show everyone's chores** switch for a shared display set to a person. The Tiles chores tile follows the same rule; the Family page keeps everyone. No new data or Home Assistant calls. Open questions for the plan: whether the filter is on by default for displays already set to a person, and what a phone's Home does when its person comes from the signed-in user (src/ui/home.js finds a person from `user_id` on phones).
 
 **147.** Roadmap text: press and hold a light, switch, fan or other item and choose *Change icon*, on this display only by default, from PG Dash's line icons (src/ui/icons.js) or Home Assistant's. Admins could also save it in Home Assistant itself (the entity registry's icon, like item 2's offer to move a device). Needs a plan for: which tiles and rows honour a chosen icon (room panels, Home's cards, Tiles, Rooms, Find a Device), whether Home Assistant's own `icon` attribute (mdi:) should show at all (PG Dash draws its own line icons today), how an mdi icon is drawn without loading a large icon font on weak tablets, and where the per-display choice is kept (profile, exported).
+
+### 148 to 157: added 2026-12-27
+
+Your notes, in your words where they matter:
+
+- **148.** "I love this feature. However, I think *Open in Home Assistant* should be changed to *Review Changes* and it will still behave the same." Text only: the button keeps what it does now.
+- **149.** "The title should be *Update notice on Home Page*, as it is referred to as Home Page everywhere else." Check the setting's other mentions (docs/SETTINGS.md, the search words in `SETTINGS_PAGES`) say the same.
+- **150.** "Isn't the *Look again* button redundant with the button above it? That's the button I use to check for updates. If so, remove the entire *Look again* portion." First confirm whether Look again and Check now do the same thing (`_checkUpdate()` in src/index.js, `updateCard()` in src/ui/settings.js). If they differ, say how before removing anything.
+- **151.** "I don't believe the explanation is necessary. I think *Dashboard Tutorial* with a Start button is enough."
+- **152.** Phones: "the buttons are not on the same line… it has 2 on one line and a button under it. It's not clean looking." All three on one line at phone width (check 320 to 430 px wide); shorter labels or icon-and-word buttons if they don't fit.
+- **153.** Tablets and desktops: "have the buttons be to the right of the description and not below it. It wastes a lot of dead space." Do with 152, one card layout for both.
+- **154.** "Can you have the buttons stand out? Maybe use the actual graphic buttons people use when they post links to Ko-fi and Patreon? And center the buttons on the card. Make them wider if need be." Ko-fi and Patreon publish their own button and badge styles: follow their brand colors and marks, drawn inline (the card can't load outside pictures in every install, and the demo's content security policy blocks them). Check their brand guidelines before using their logos.
+- **155.** "I'd like the dock swipe to be a little more fluid. It stops abruptly when you swipe and let go. Have it behave a little more fluidly, but not aggressive either: I don't want a hard swipe to shoot it to the other side. It just needs a little finesse." Find which swipe this is first (the dock's sideways scroll on a phone, or a swipe between pages), then a short, capped glide that eases out. Keep it cheap on weak tablets: transform only.
+- **156.** "Investigate the dashboard Settings page for formatting and the prevention of wasted space. Look into all displays and how we can limit wasted space. If we need to review button placement, adjust font size or scaling, please do so." *Investigate first*: screenshots of each Settings section at every display size, a list of where space goes, and a plan for approval before changing anything.
+- **157.** "There is a lot of explanation in full sentences in the Settings page. While informative, it takes up a lot of space. Review all the explanations and see if you can shorten them into quick shorthand, while still maintaining the point." Every setting's subtitle and every note in Settings; show the before and after for approval, section by section. Pairs with 156.
 
 ## Roadmap research notes
 
