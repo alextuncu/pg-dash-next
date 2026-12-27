@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.12.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.12.2 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.12.1';
+const PG_DASH_VERSION = '3.12.2';
 // \u2500\u2500 src/core/airvac.js
 const VAC = {pause: 4, stop: 8, home: 16, fanSpeed: 32, locate: 512, spot: 1024, start: 8192};
 const HUM_MODES = 1;
@@ -13470,6 +13470,11 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .ra-row{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:var(--tile)}
 .ra-ic{display:flex;color:var(--ink2)}.ra-ic svg{width:18px;height:18px}
 .ra-t{font-size:13px;color:var(--ink2);white-space:nowrap}
+.ra-run-li{display:flex;flex-direction:column;gap:4px}
+button.ra-run{grid-template-columns:auto auto minmax(0,1fr) auto;width:100%;text-align:left;font:inherit;color:inherit;border:0;cursor:pointer}
+button.ra-run>svg.i{width:16px;height:16px;color:var(--ink2);transform:rotate(90deg)}button.ra-run.open>svg.i{transform:rotate(-90deg)}
+.ra-sub{list-style:none;margin:0 0 0 34px;padding:2px 0 4px 12px;border-left:2px solid var(--stroke);display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.ra-sub li{display:flex;gap:10px;color:var(--ink2)}.ra-sub li>span:last-child{color:var(--ink)}
 .ra-w{font-size:14px;min-width:0;overflow-wrap:anywhere}.ra-w b{font-weight:650}.ra-w>span{color:var(--ink2)}
 .s-room-activity .more-off{margin-top:10px}
 .tile .ic{flex:none}
@@ -18453,7 +18458,7 @@ if (!run || run.length < RA_RUN) { out.push(r); continue; }
 if (done.has(k)) continue;
 done.add(k);
 const by = run.every(x => x.by === run[0].by) ? run[0].by : '';
-out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes \u00b7 last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length});
+out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes \u00b7 last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length, key: k, items: run});
 }
 return out;
 }
@@ -18499,7 +18504,11 @@ for (const r of rows) {
 const key = dayOf(r.t);
 if (key !== day) { html += `${day ? '</ul>' : ''}<div class="sect-t ra-day">${esc(raDayTitle(r.t, now))}</div><ul class="ra-list">`; day = key; }
 const when = r.until ? `${timeText(new Date(r.t), use24)}\u2013${timeText(new Date(r.until), use24)}` : timeText(new Date(r.t), use24);
-html += `<li class="ra-row${r.n ? ' ra-run' : ''}"><span class="ra-ic">${icon(RA_ICONS[r.kind] || 'info')}</span><span class="ra-t num">${esc(when)}</span><span class="ra-w"><b>${esc(r.name)}</b> <span>${esc([r.word, r.by ? `by ${r.by}` : ''].filter(Boolean).join(' \u00b7 '))}</span></span></li>`;
+const line = `<span class="ra-ic">${icon(RA_ICONS[r.kind] || 'info')}</span><span class="ra-t num">${esc(when)}</span><span class="ra-w"><b>${esc(r.name)}</b> <span>${esc([r.word, r.by ? `by ${r.by}` : ''].filter(Boolean).join(' \u00b7 '))}</span></span>`;
+if (!r.n) { html += `<li class="ra-row">${line}</li>`; continue; }
+const open = (s.open || []).includes(r.key);
+html += `<li class="ra-run-li"><button class="ra-row ra-run${open ? ' open' : ''}" data-act="ra-filter" data-k="open" data-v="${esc(r.key)}" aria-expanded="${open}">${line}${icon('chev')}</button>${open
+? `<ul class="ra-sub">${r.items.map(x => `<li><span class="ra-t num">${esc(timeText(new Date(x.t), use24))}</span><span>${esc([x.word, x.by ? `by ${x.by}` : ''].filter(Boolean).join(' \u00b7 '))}</span></li>`).join('')}</ul>` : ''}</li>`;
 }
 html += '</ul>';
 const left = all.length - rows.length, count = picked.length < data.rows.length ? `<p class="ra-count">${picked.length} of ${data.rows.length}</p>` : '';
@@ -21106,6 +21115,11 @@ this._optimistic(e.id, {on: true, hs: [h, s], rgb: hsToRgb(h, s), kelvin: null, 
 _toggle(e) {
 if (e.laundry) { const a = this._model.laundry?.find(x => x.id === e.laundry); if (a) return this._moreInfo(a.status); }
 if (e.kind === 'humidifier' || e.kind === 'vacuum') return this._act({dataset: {act: 'airvac', id: e.id}});
+if (e.kind === 'cover' && e.access && e.available) {
+const f = e.features || 0, asks = this._profile.confirmSecurity || (this._profile.askFirst || []).includes(e.id);
+if (e.state === 'closed' && f & 1 && asks) return this._sensitive(e, 'open');
+if ((e.state === 'open' || e.state === 'opening') && f & 2) return this._act({dataset: {act: 'garage-close', id: e.id}});
+}
 if (e.kind === 'cover' && !tapCalls(e).length) return this._openCover(e);
 const calls = tapCalls(e);
 if (!calls.length) return;
@@ -22248,6 +22262,7 @@ case 'ra-span': if (this._sheet?.type === 'room-activity') { this._sheet = {...t
 case 'ra-filter': {
 if (this._sheet?.type !== 'room-activity') return this._render();
 const k = el.dataset.k, v = el.dataset.v;
+if (k === 'open') { const o = this._sheet.open || []; this._sheet = {...this._sheet, open: o.includes(v) ? o.filter(x => x !== v) : [...o, v]}; return this._render(); }
 this._sheet = k === 'clear' ? {...this._sheet, q: '', show: 'all', by: '', more: 0} : {...this._sheet, [k]: k === 'group' ? v === '1' : v, more: 0};
 return this._render();
 }
@@ -22925,7 +22940,8 @@ if (tapEndsArrange({arrange: this._arrange, sheet: this._sheet, inView: !!ev.tar
 const practice = ev.target.closest('[data-lesson]');
 if (practice) return this._setLesson(lessonTap(this._lesson, practice.dataset.lesson));
 const el = ev.target.closest('[data-act]');
-if (!el || (el.closest('.tile[data-tile],.tt[data-tile]') && !el.classList.contains('rm'))) return;
+const inTile = el?.closest('.tile[data-tile],.tt[data-tile]');
+if (!el || (inTile && !el.classList.contains('rm') && !(inTile.matches('.tt') && el !== inTile && el.matches('button')))) return;
 if (ev.target.closest('.vrow') && !el.closest('.vrow')) return;
 if (el.closest('.actions-list') && !el.classList.contains('gsw') && !['rename', 'icon-open', 'ann-rename', 'move', 'hide-item', 'tile-size', 'tile-move', 'tile-keep', 'tile-pic', 'tile-pic-focus', 'color', 'light-sheet', 'fan-sheet', 'lesson-pick', 'place-open', 'car-row-rename', 'car-card', 'car-menu', 'team-rename', 'team-open', 'reading-rooms', 'contact-open', 'volume-from-open', 'hacard-copy-dash', 'hacard-copy-pick'].includes(el.dataset.act) && !(this._sheet?.type === 'found' && ['shortcut-toggle', 'unhide-item', 'place-undo'].includes(el.dataset.act))) this._sheet = this._sheet?.back || null;
 this._act(el);

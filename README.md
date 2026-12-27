@@ -94,6 +94,11 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.12.2
+
+- 🚗 **Garage doors and gates**: a tap asks to open a closed one, or closes an open one, and Tile Home's Close works.
+- 🔎 **Room activity**: tap a grouped line to see every reading in it.
+
 ## What's new in 3.12.1
 
 - 🔧 **Fixes**: Group repeats folds a sensor's readings across the day, garage doors and gates get a photo and **Ask before opening**, the phone Dock's scroll bar reaches its end, and Media tiles show a TV for a TV.

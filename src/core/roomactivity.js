@@ -196,7 +196,7 @@ export function activityGroup(rows, dayOf) {
     if (done.has(k)) continue;
     done.add(k);
     const by = run.every(x => x.by === run[0].by) ? run[0].by : '';
-    out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes · last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length});
+    out.push({...run[0], t: run[run.length - 1].t, until: run[0].until || run[0].t, word: `${run.length} changes · last ${String(run[0].word || '').replace(/^\w/, c => c.toLowerCase())}`, by, n: run.length, key: k, items: run});   // items: what a tap opens (#57)
   }
   return out;
 }

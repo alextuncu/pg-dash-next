@@ -58,7 +58,12 @@ export function roomActivityList(ctx, s, data) {
     const key = dayOf(r.t);
     if (key !== day) { html += `${day ? '</ul>' : ''}<div class="sect-t ra-day">${esc(raDayTitle(r.t, now))}</div><ul class="ra-list">`; day = key; }
     const when = r.until ? `${timeText(new Date(r.t), use24)}–${timeText(new Date(r.until), use24)}` : timeText(new Date(r.t), use24);
-    html += `<li class="ra-row${r.n ? ' ra-run' : ''}"><span class="ra-ic">${icon(RA_ICONS[r.kind] || 'info')}</span><span class="ra-t num">${esc(when)}</span><span class="ra-w"><b>${esc(r.name)}</b> <span>${esc([r.word, r.by ? `by ${r.by}` : ''].filter(Boolean).join(' · '))}</span></span></li>`;
+    const line = `<span class="ra-ic">${icon(RA_ICONS[r.kind] || 'info')}</span><span class="ra-t num">${esc(when)}</span><span class="ra-w"><b>${esc(r.name)}</b> <span>${esc([r.word, r.by ? `by ${r.by}` : ''].filter(Boolean).join(' · '))}</span></span>`;
+    if (!r.n) { html += `<li class="ra-row">${line}</li>`; continue; }
+    // GitHub #57: a folded line opens in place to show each reading in it, and closes again; for while the popup is open
+    const open = (s.open || []).includes(r.key);
+    html += `<li class="ra-run-li"><button class="ra-row ra-run${open ? ' open' : ''}" data-act="ra-filter" data-k="open" data-v="${esc(r.key)}" aria-expanded="${open}">${line}${icon('chev')}</button>${open
+      ? `<ul class="ra-sub">${r.items.map(x => `<li><span class="ra-t num">${esc(timeText(new Date(x.t), use24))}</span><span>${esc([x.word, x.by ? `by ${x.by}` : ''].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul>` : ''}</li>`;
   }
   html += '</ul>';
   const left = all.length - rows.length, count = picked.length < data.rows.length ? `<p class="ra-count">${picked.length} of ${data.rows.length}</p>` : '';

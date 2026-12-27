@@ -10,7 +10,7 @@ import {lockTile, openingTile, laundryRoomTile} from '../src/ui/home.js';
 const src = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
 
 test('the click handler leaves only device tiles (data-tile) to the gestures', () => {
-  assert.match(src, /el\.closest\('\.tile\[data-tile\],\.tt\[data-tile\]'\)/);
+  assert.match(src, /el\?\.closest\('\.tile\[data-tile\],\.tt\[data-tile\]'\)/);
   assert.doesNotMatch(src, /el\.closest\('\.tile,\.tt\[data-tile\]'\)/);
 });
 
