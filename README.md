@@ -94,6 +94,14 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.10.0
+
+- 🎵 **A centered Now playing look**: the large player and its popup put the artwork on top, with everything else centered under it.
+- 🏠 **Room line as text or icons**: Settings → Rooms → Room line, with a count beside each icon. Photo tiles lose the door badge.
+- 🏷️ **Plainer names on Home**: Speakers & TVs is now **Media**, and Up next is now **Calendar**.
+- 🐞 **PG Dash on GitHub, from About**, with *Found a bug? Let us know*.
+- 📱 **Popups keep their size** while lights turn on and off, and **Browse** goes back to the player.
+
 ## What's new in 3.9.1
 
 - 🧩 **Home Assistant cards in your order on Home**: **Move up**, **Move down**, or **Move Home Assistant cards** to drag them, from a card's menu.

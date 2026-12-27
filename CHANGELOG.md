@@ -1,17 +1,24 @@
 # Changelog
 
-## 3.9.2 (2026-12-26)
+## 3.10.0 (2026-12-27)
 
-- **Entity IDs in Home's Lights on and Locks & garage:** holding a light in the *Lights on* popup, or a lock or garage door in *Locks & garage*, now shows its entity ID at the bottom of the menu, like every other press-and-hold menu (with Settings → *Show entity IDs in menus* on). Tap it to copy.
-- **Photo room tiles without names:** on the Rooms page, with *Names on photos* off (or a room's own name hidden), what's on in the room (lights on, a fan, a door open) moved up to the top of the picture. It now stays at the bottom, where it sits with the name shown.
-- **Browse goes back to the player:** picking an app, a channel or a song in a player's **Browse** closed every popup, so from a room you landed back on the Rooms page. It now goes back one step, to the player it was opened from, and from there to the room, the same as the close button. Opened from the Media page or a press-and-hold menu, Browse just closes.
+A round of polish from living with PG Dash on real screens: a new Now playing look for the large player, a choice of icons for the Rooms page, plainer names on Home, and popups that sit still. Thank you to everyone who has tried PG Dash and said what felt off; nobody reported these on GitHub this time, but issues and ideas are always welcome there, and Settings → About now links straight to a new one.
+
+**New and changed**
+
 - **A centered Now playing look:** the Media page's large player, and the popup for a speaker or TV, now put the artwork on top, large, with the title, the buttons, the position bar, the controls and the volume centered under it, like the Now playing screens of music apps. On a phone the artwork fills the card's width. On Mini displays the artwork stays beside the title, so the controls still fit on the screen. Home's small player rows are unchanged.
-- **Popups keep their size:** a room's popup grew when a light came on, because the room's name (on a phone, a long one) had to make room for **All off**. The space for All off is now kept while everything is off, with nothing shown in it, so the popup stays put. A light's popup no longer jumps from Color to White when the light turns off, a small room tile is the same height on and off, and while any popup is open it doesn't get shorter as things in it turn off. Tapping a tab or *Show offline* still resizes it.
+- **Rooms: no door badge on photos, and a choice of icons:** a photo room tile no longer puts an open door in its top-left corner, since the line under the name already says *Door open*. And **Settings → Rooms → Room line** now offers **Icons** as well as **Text** (still the default): every room tile then shows what's on and open as small icons with a count, such as a bulb and *3* for three lights on, a door for a door open (red or amber, as before), a fan, a plug for switches, a speaker while playing, a warning for offline and the airing tip's icon. With everything off, the line is empty.
 - **PG Dash on GitHub, from About:** Settings → About now ends with a card that opens the PG Dash repository, and *Found a bug? Let us know*, which goes straight to a new issue on GitHub.
-- **No + on a phone's Media card:** on a phone's Home, the Media card's title line no longer has a **+**. To add another speaker or TV, press and hold the card and choose **Add a media player**. Tablets and wall displays keep the **+**.
 - **Speakers & TVs is now Media on Home:** Home's card for this display's speakers and TVs is called **Media**, the same as the Media page, on every layout. Its press-and-hold menu says **Choose media players** and **Move media players**. The Media page's own list of speakers and TVs keeps its name.
 - **Up next is now Calendar on Home:** Home's card with the next events, its tile and its popup are called **Calendar**, like the Calendar page. In Settings → Calendar, *Date in Up next* is now **Date on Home**, and the ticker's *Same as Up next* is **Same as Home**. Nothing else about the card changes.
-- **Rooms: no door badge on photos, and a choice of icons:** a photo room tile no longer puts an open door in its top-left corner, since the line under the name already says *Door open*. And **Settings → Rooms → Room line** now offers **Icons** as well as **Text** (still the default): every room tile then shows what's on and open as small icons with a count, such as a bulb and *3* for three lights on, a door for a door open (red or amber, as before), a fan, a plug for switches, a speaker while playing, a warning for offline and the airing tip's icon. With everything off, the line is empty.
+- **No + on a phone's Media card:** on a phone's Home, the Media card's title line no longer has a **+**. To add another speaker or TV, press and hold the card and choose **Add a media player**. Tablets and wall displays keep the **+**.
+
+**Fixed**
+
+- **Popups keep their size:** a room's popup grew when a light came on, because the room's name (on a phone, a long one) had to make room for **All off**. The space for All off is now kept while everything is off, with nothing shown in it, so the popup stays put. A light's popup no longer jumps from Color to White when the light turns off, a small room tile is the same height on and off, and while any popup is open it doesn't get shorter as things in it turn off. Tapping a tab or *Show offline* still resizes it.
+- **Browse goes back to the player:** picking an app, a channel or a song in a player's **Browse** closed every popup, so from a room you landed back on the Rooms page. It now goes back one step, to the player it was opened from, and from there to the room, the same as the close button. Opened from the Media page or a press-and-hold menu, Browse just closes.
+- **Photo room tiles without names:** on the Rooms page, with *Names on photos* off (or a room's own name hidden), what's on in the room (lights on, a fan, a door open) moved up to the top of the picture. It now stays at the bottom, where it sits with the name shown.
+- **Entity IDs in Home's Lights on and Locks & garage:** holding a light in the *Lights on* popup, or a lock or garage door in *Locks & garage*, now shows its entity ID at the bottom of the menu, like every other press-and-hold menu (with Settings → *Show entity IDs in menus* on). Tap it to copy.
 
 ## 3.9.1 (2026-12-26)
 

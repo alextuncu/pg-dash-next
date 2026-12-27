@@ -91,7 +91,7 @@ Home is the page a display opens on. It's built around **this display's room**, 
 
 ## Rooms and lights
 
-**Rooms** shows every room, grouped by floor, with what's on in each. Tap one to open it. Each room's line says what's on and open; Settings → Rooms → **Room line** shows it as words or as icons with counts *(3.9.2)*.
+**Rooms** shows every room, grouped by floor, with what's on in each. Tap one to open it. Each room's line says what's on and open; Settings → Rooms → **Room line** shows it as words or as icons with counts *(3.10.0)*.
 
 <table>
 <tr>
@@ -110,7 +110,7 @@ Home is the page a display opens on. It's built around **this display's room**, 
 - **Room activity** *(3.7.0)*: the clock button in a room's popup shows what happened there today, yesterday or this week, and who did it when Home Assistant knows.
 - **A room's camera** *(3.7.0)*: in a room with a camera, the camera button opens its live view; closing it goes back to the room. With several *(3.7.1)*, it shows each one's snapshot: tap one for its live view, or hold it for its menu.
 - **All off in a room** *(3.7.1)*: turns off its lights, fans and switches. A refrigerator, freezer, ice maker or other kitchen appliance is left on; hold it and choose **Include in All off** to change that. Hold anything else and choose **Exclude from All off** to keep it on.
-- **Popups keep their size** *(3.9.2)*: a room's popup keeps the space for **All off** while everything is off, so it doesn't grow when a light comes on, and a light's popup stays on the tab it opened on. While a popup is open it doesn't get shorter when something in it turns off; tapping a tab, *Show offline* or the like still resizes it.
+- **Popups keep their size** *(3.10.0)*: a room's popup keeps the space for **All off** while everything is off, so it doesn't grow when a light comes on, and a light's popup stays on the tab it opened on. While a popup is open it doesn't get shorter when something in it turns off; tapping a tab, *Show offline* or the like still resizes it.
 - **Room photos** *(3.7.2)*: choosing **Photos** in Settings → Rooms → Room tiles, or **Photo** in Settings → Home Page → Room photos, turns on both, along with the room's photo in its popup and photos on device tiles and shortcuts.
 - **Names on photos** *(3.7.5)*: **Settings → Rooms → Names on photos** shows each room's photo with or without its name, on the Rooms page and Tiles. To hide just one room's name, press and hold it.
 - **A device's photo** *(3.7.1)*: an administrator can hold a light, fan, shade, switch or shortcut and choose **Add a photo**. It shows on every display that has photos turned on. On Tile Home, thermostat, alarm and washer or dryer tiles take one too *(3.8.0)*, from the tile's hold menu.
@@ -169,7 +169,7 @@ Every speaker and TV, with artwork, progress, volume and a media browser, groupe
 
 <img src="screenshots/media.webp" alt="Media: every speaker and TV" width="100%">
 
-The large player, and a speaker's or TV's own popup, are laid out like a phone's *Now playing* screen: the artwork on top, then the title, the buttons, the position, the controls and the volume, all centered *(3.9.2)*. On Mini displays the artwork stays beside the title, so the controls fit on the screen.
+The large player, and a speaker's or TV's own popup, are laid out like a phone's *Now playing* screen: the artwork on top, then the title, the buttons, the position, the controls and the volume, all centered *(3.10.0)*. On Mini displays the artwork stays beside the title, so the controls fit on the screen.
 
 **Tap the artwork** of what's playing to see it full screen. The album, label and year show under the artist when the player sends them, and a radio station's *Song - Artist* title is split into the two *(3.7.0)*.
 
@@ -196,7 +196,7 @@ The large player, and a speaker's or TV's own popup, are laid out like a phone's
 </tr>
 </table>
 
-- **Calendar** shows your Home Assistant calendars as a month, a week or a day, with the next events on Home in its **Calendar** card (called *Up next* before 3.9.2; with the date after the weekday if you like, *3.3.0*: Settings → Calendar → Date on Home). Where a calendar allows it, **+** adds an event, and an event's popup can edit or delete it.
+- **Calendar** shows your Home Assistant calendars as a month, a week or a day, with the next events on Home in its **Calendar** card (called *Up next* before 3.10.0; with the date after the weekday if you like, *3.3.0*: Settings → Calendar → Date on Home). Where a calendar allows it, **+** adds an event, and an event's popup can edit or delete it.
 - **Family** shows your Home Assistant to-do lists, with who added and finished each item, today's chores by person, who's home, and a coin to flip. Check things off from the wall: a shared display asks who you are with everyone's photos. Tap a person, then **Ring device**, to make a lost phone ring: a wheel turns while Home Assistant starts it, then it says **Now ringing**.
 - **Weather**: its page has the conditions now, a chart and the hours of the next day, and the week ahead. Its dock button shows the temperature outside. Tap *Outside* on Home for the basics, and **Show More** for the page.
 - **Alerts** collects what needs attention: doors left open, low batteries, offline devices, updates, failed backups and Home Assistant repairs, grouped by room. A red dot on the Alerts button means there's something new.
@@ -226,7 +226,7 @@ Since 3.0 it's called **Night Clock**, one of four screen savers. Set it up per 
 On a phone, PG Dash switches to a one-handed layout: Home is a single column, the page buttons sit at the bottom, and panels rise from the bottom and close with a swipe down or Back.
 
 - **Shortcuts** *(3.7.4)*: past six, they go in pages of six. Swipe left or right to move between them, like a phone's home screen; the dots underneath show which page you're on, and a tap on one goes there.
-- **Media** (called Speakers & TVs before 3.9.2): a phone's Home shows only the speakers and TVs you choose, each as a compact row with play/pause and its volume *(3.7.5)*. Use **Add a card → A speaker or TV**, or press and hold a player and turn on **Show on Home**. Tap a row for its player; press and hold it for **Change media player** and more. The card folds up like the others. To add another, press and hold the card's title and choose **Add a media player**; there's no **+** in a phone's title line *(3.9.2)*.
+- **Media** (called Speakers & TVs before 3.10.0): a phone's Home shows only the speakers and TVs you choose, each as a compact row with play/pause and its volume *(3.7.5)*. Use **Add a card → A speaker or TV**, or press and hold a player and turn on **Show on Home**. Tap a row for its player; press and hold it for **Change media player** and more. The card folds up like the others. To add another, press and hold the card's title and choose **Add a media player**; there's no **+** in a phone's title line *(3.10.0)*.
 
 <img src="screenshots/phone-home.webp" alt="PG Dash on a phone" width="320">
 

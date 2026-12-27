@@ -1,4 +1,4 @@
-// 3.9.2: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
+// 3.10.0: items 136 to 145. Settings → About ends with PG Dash on GitHub (141); photo tiles keep the room line at the bottom without a name (139);
 // playing something from Browse goes back one step, not out of every popup (137); the large player is centered, artwork on top (138);
 // popups keep their size while Home Assistant changes things (140); a phone adds speakers from the Speakers & TVs hold menu (142); Home calls the Speakers & TVs card Media (143); the Rooms page line as text or icons, with no door badge on photos (145).
 import test from 'node:test';

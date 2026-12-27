@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.9.2 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.10.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.9.2';
+const PG_DASH_VERSION = '3.10.0';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -12983,7 +12983,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .mode:active .iconbtn{transform:scale(.9)}
 .groups .pc{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bigplayer{overflow:clip} /* its blurred artwork is larger than the card: hidden would still let focus scroll it */
-/* Now playing, centered (3.9.2, item 138): the Media page's large player and the player popup put the artwork on top, then the
+/* Now playing, centered (3.10.0, item 138): the Media page's large player and the player popup put the artwork on top, then the
    title, the buttons, position, transport and volume, all centered. Mini (and tiny) keep the artwork beside the title, so the
    transport stays on a 480px screen. */
 .pg:not([data-layout=mini]) .bp-top{flex-direction:column;align-items:center;text-align:center;gap:18px}
