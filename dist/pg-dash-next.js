@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.10.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.10.2 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.10.1';
+const PG_DASH_VERSION = '3.10.2';
 // \u2500\u2500 src/core/names.js
 const SEPARATORS = /\s+(?:Dimmer|Switch|Relay|Plug)\s+(?=\S)/i;
 function stripArea(label, areaName) {
@@ -2155,13 +2155,13 @@ const name = LAYOUTS.includes(layout) ? layout : autoLayout(w, h, deviceType);
 return {name, width: Math.round(w), height: Math.round(h), zoom: z, tiny: name === 'mini' && h < 400};
 }
 // \u2500\u2500 src/core/tilephotos.js
-const PHOTO_DOMAINS = ['scene', 'script', 'automation', 'input_button', 'light', 'switch', 'fan', 'cover', 'climate', 'alarm_control_panel', 'wash'];
+const PHOTO_DOMAINS = ['scene', 'script', 'automation', 'input_button', 'input_boolean', 'button', 'light', 'switch', 'fan', 'cover', 'climate', 'alarm_control_panel', 'wash'];
 const tileOnlyPhoto = id => /^(climate|alarm_control_panel|wash)\./.test(id || '');
 const TILE_PHOTO_MAX = 100;
-const ID = /^(scene|script|automation|input_button|light|switch|fan|cover|climate|alarm_control_panel|wash)\.\w{1,120}$/;
-const URL = /^\/api\/image\/serve\/[\w-]{1,64}\/512x512$/;
+const ID = /^(scene|script|automation|input_button|input_boolean|button|light|switch|fan|cover|climate|alarm_control_panel|wash)\.\w{1,120}$/;
+const PHOTO_PATH = /^\/api\/image\/serve\/[\w-]{1,64}\/512x512$/;
 const photoable = id => typeof id === 'string' && ID.test(id);
-const isTilePhoto = url => typeof url === 'string' && URL.test(url);
+const isTilePhoto = url => typeof url === 'string' && PHOTO_PATH.test(url);
 function cleanTilePhotos(v) {
 const src = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 return Object.fromEntries(Object.entries(src).filter(([id, url]) => photoable(id) && isTilePhoto(url)).slice(0, TILE_PHOTO_MAX));
@@ -7083,7 +7083,7 @@ ${TT} .tt-charge b{position:absolute;inset:0;width:var(--p);background:linear-gr
 ${TT} .tt-wave b{position:absolute;left:0;right:0;bottom:0;height:var(--p);background:color-mix(in srgb,var(--accent) 22%,transparent)}
 ${TT}.tt-ann{display:flex;flex-direction:column}${TT} .tt-ann-g{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px;overflow:hidden;align-content:flex-start;flex:1;min-height:0}${TT} .tt-ann-g .chip{font-size:14.5px;min-height:40px;padding:0 14px;gap:7px}${TT} .btn.tt-ann-go{margin-top:auto;align-self:stretch;justify-content:center;font-size:16px;min-height:48px;gap:8px}${TT}.tt-ann-s .tt-s{margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ${TT} .tt-scg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}${TT}.tt-l .tt-scg{grid-template-columns:repeat(2,minmax(0,1fr))}${TT} .tt-scg .sc{min-height:0;height:62px}
-${TT} .tt-chart{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.5}${TT}.tt-en.ax{padding-bottom:44px}${TT}.tt-en.ax .tt-chart{bottom:36px;height:calc(58% - 36px)}${TT} .tt-enax{position:absolute!important;left:22px;right:22px;bottom:10px;display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden}${TT} .tt-chart .a{fill:color-mix(in srgb,var(--accent) 22%,transparent)}${TT} .tt-chart .l{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+${TT} .tt-chart{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%;opacity:.5}${TT}.tt-en.ax{padding-bottom:44px}${TT} .tt-enax{position:absolute!important;left:22px;right:22px;bottom:10px;display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden}${TT} .tt-chart .a{fill:color-mix(in srgb,var(--accent) 22%,transparent)}${TT} .tt-chart .l{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
 ${TT}.tt-gone{display:grid;place-items:center;border:2px dashed var(--stroke);background:none!important}
 ${TT}.wiggle{cursor:grab;animation:wig-s .32s ease-in-out infinite alternate}${TT}.wiggle:nth-child(2n){animation-delay:-.16s}${TT} .rm{position:absolute!important;z-index:2;top:8px;left:8px;width:30px;height:30px;border-radius:15px;background:var(--bad);color:#fff;display:grid;place-items:center}
 ${TT}.born{animation:ttborn 1.3s ease-out}@keyframes ttborn{0%{box-shadow:0 0 0 0 var(--accent)}35%{box-shadow:0 0 0 7px var(--accent)}100%{box-shadow:0 0 0 22px transparent}}
@@ -14471,7 +14471,10 @@ const ph = shortcutPhoto(ctx, id);
 return {cls: `tt-act${running ? ' on' : ''}${e.available ? '' : ' unavail'}${ph.cls}`, label: `${name}, ${say.toLowerCase()}`,
 body: `${ph.pic}<span class="tt-bgic" aria-hidden="true">${entityIcon(e)}</span><div class="tt-row"><span class="tt-ic">${icon('play')}</span></div><div><div class="tt-n tt-clip">${esc(name)}</div><div class="tt-s">${esc(say)}</div></div>`};
 },
-'helper-toggle': (ctx, id) => TILE_VIEWS.automation(ctx, id),
+'helper-toggle': (ctx, id) => {
+const v = TILE_VIEWS.plain(ctx, id), e = ctx.m.entities[id], ph = v ? devicePhoto(ctx, e, e.on) : null;
+return v && {...v, tile: true, cls: `${v.cls} tt-auto${ph.cls}`, label: `${v.label}, toggle`, body: ph.pic + v.body};
+},
 'helper-button': (ctx, id, z) => TILE_VIEWS.action(ctx, id, z),
 helper: (ctx, id, z) => {
 const e = ctx.m.entities[id];
@@ -14617,7 +14620,7 @@ plain: (ctx, id) => {
 const e = ctx.m.entities[id];
 if (!e) return null;
 const name = tlDev(ctx, e), st = !e.available ? 'Offline' : e.on === true ? 'On' : e.on === false ? 'Off' : String(ctx.states[id]?.state || '').replace(/_/g, ' ');
-const safe = e.kind === 'switch', ph = safe ? devicePhoto(ctx, e, e.on) : {pic: '', cls: ''};
+const safe = e.kind === 'switch', ph = safe ? devicePhoto(ctx, e, e.on) : e.domain === 'button' ? shortcutPhoto(ctx, id) : {pic: '', cls: ''};
 return {tile: safe, cls: `tt-plain onoff${e.on ? ' on' : ''}${e.available ? '' : ' unavail'}${ph.cls}`, style: '--v:0;--c:56,189,248', label: `${name}: ${st}`, body: `${ph.pic}<div class="tt-row"><span class="tt-ic">${entityIcon(e)}</span><span class="pct"></span></div><div><div class="tt-n">${esc(name)}</div><div class="tt-s">${esc(st)}</div></div>`};
 },
 };
@@ -14714,7 +14717,7 @@ const tabs = names || waits.length ? `<div class="tt-tabs${ind === 'dots' ? ` do
 const dim = dimAxis(t.dim, screens.length);
 return `<div class="view tiles-home" data-key="tiles" data-dim="${dim}" data-tfx="${t.fx}" data-space="${t.space}" style="--cols:${grid.cols}"><div class="tt-pages" data-tt-pages data-page="${page}">${pages}</div>${tabs}</div>`;
 }
-const PIC_TILES = new Set(['action', 'alarm', 'appliance', 'automation', 'climate', 'fan', 'light', 'plain', 'reading', 'room', 'roomclimate', 'shade']);
+const PIC_TILES = new Set(['action', 'alarm', 'appliance', 'automation', 'climate', 'fan', 'helper-button', 'helper-toggle', 'light', 'plain', 'reading', 'room', 'roomclimate', 'scene', 'script', 'shade', 'switch']);
 function tilePicRows(ctx, c, it, at) {
 if (!c || !PIC_TILES.has(c.id)) return '';
 const st = ic => `<span class="st" style="background:var(--track)">${icon(ic)}</span>`, ph = it.photo || 'default';

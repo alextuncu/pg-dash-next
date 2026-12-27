@@ -1,0 +1,23 @@
+name: Reopen on the reporter's reply
+
+# Someone who opened an issue can't reopen it once a maintainer closes it, so a comment from them on a closed
+# issue reopens it. Comments from anyone else, and on pull requests, change nothing.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  reopen:
+    if: >-
+      github.event.issue.state == 'closed' &&
+      !github.event.issue.pull_request &&
+      github.event.comment.user.login == github.event.issue.user.login
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: gh issue reopen "$NUMBER" --repo "$GITHUB_REPOSITORY"

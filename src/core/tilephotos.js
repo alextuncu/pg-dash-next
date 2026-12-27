@@ -4,18 +4,18 @@
 // (profile `tilePhotos`, shared with displays synced to it) or, when an admin turns it on, for every display (household
 // `tilePhotos`). This display's own photo wins over the household's.
 
-/** The domains whose tiles take a photo: the shortcut tiles, and lights, switches, fans and shades (item 111); thermostats, alarm panels and washer or dryer tiles (`wash.<device>`) on Tile Home (GitHub #43). */
-export const PHOTO_DOMAINS = ['scene', 'script', 'automation', 'input_button', 'light', 'switch', 'fan', 'cover', 'climate', 'alarm_control_panel', 'wash'];
+/** The domains whose tiles take a photo: the shortcut tiles (input_boolean and button since GitHub #50's follow-up), and lights, switches, fans and shades (item 111); thermostats, alarm panels and washer or dryer tiles (`wash.<device>`) on Tile Home (GitHub #43). */
+export const PHOTO_DOMAINS = ['scene', 'script', 'automation', 'input_button', 'input_boolean', 'button', 'light', 'switch', 'fan', 'cover', 'climate', 'alarm_control_panel', 'wash'];
 /** Of those, the ones whose photo shows only on Tile Home's tiles, so only a tile's own menu offers one (GitHub #43). */
 export const tileOnlyPhoto = id => /^(climate|alarm_control_panel|wash)\./.test(id || '');
 /** At most this many photos on one display, and as many for the household, so saves and syncs stay small (only addresses are kept). */
 export const TILE_PHOTO_MAX = 100;
 
-const ID = /^(scene|script|automation|input_button|light|switch|fan|cover|climate|alarm_control_panel|wash)\.\w{1,120}$/;
-const URL = /^\/api\/image\/serve\/[\w-]{1,64}\/512x512$/;
+const ID = /^(scene|script|automation|input_button|input_boolean|button|light|switch|fan|cover|climate|alarm_control_panel|wash)\.\w{1,120}$/;
+const PHOTO_PATH = /^\/api\/image\/serve\/[\w-]{1,64}\/512x512$/;
 
 export const photoable = id => typeof id === 'string' && ID.test(id);
-export const isTilePhoto = url => typeof url === 'string' && URL.test(url);
+export const isTilePhoto = url => typeof url === 'string' && PHOTO_PATH.test(url);
 
 /** A saved map of entity → photo address, cleaned: only shortcut entities, only Home Assistant's own pictures, at most TILE_PHOTO_MAX. */
 export function cleanTilePhotos(v) {
