@@ -14,6 +14,7 @@ const ENERGY_KINDS = ['grid', 'solar', 'battery'];
  * kept these in a few shapes since it added them, so any `stat_rate` under a source counts, wherever it's nested;
  * `stat_rate_negate` flips one, and a pair of `stat_rate_from` and `stat_rate_to` (in and out) counts the second as minus.
  * Grid power is plus while drawing from the grid, battery power plus while discharging, so their sum is what the house uses.
+ * Batteries' charge sensors ("stat_soc") come back as `soc`, there only when one is set.
  */
 export function energyRates(prefs) {
   const out = {grid: [], solar: [], battery: []};
@@ -26,10 +27,20 @@ export function energyRates(prefs) {
     add(kind, v.stat_rate_to, -1);
     for (const x of Object.values(v)) if (x && typeof x === 'object') walk(x, kind, depth + 1);
   };
-  for (const src of Array.isArray(prefs?.energy_sources) ? prefs.energy_sources : []) if (ENERGY_KINDS.includes(src?.type)) walk(src, src.type);
+  for (const src of Array.isArray(prefs?.energy_sources) ? prefs.energy_sources : []) {
+    if (!ENERGY_KINDS.includes(src?.type)) continue;
+    walk(src, src.type);
+    if (src.type === 'battery' && /^sensor\.\w+$/.test(src.stat_soc || '')) (out.soc ||= []).push(src.stat_soc);
+  }
   return out;
 }
 export const hasRates = rates => !!rates && ENERGY_KINDS.some(k => rates[k]?.length);
+
+/** The batteries' charge in percent (the average of those reporting), or null. */
+export function batteryLevel(rates, states) {
+  const known = (rates?.soc || []).map(id => parseFloat(states?.[id]?.state)).filter(Number.isFinite);
+  return known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : null;
+}
 
 /** Is this a power sensor (watts or kilowatts)? */
 export const isPowerSensor = s => !!s && s.attributes?.device_class === 'power' && /^(m|k|M|G)?W$/.test(s.attributes?.unit_of_measurement || '');
