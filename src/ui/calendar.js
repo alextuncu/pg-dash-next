@@ -184,7 +184,7 @@ export function calPickSheet(ctx) {
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('calendar')}</span><div><h2>Calendars</h2><span>${shown} of ${items.length} on this page</span></div><span class="end">${calClose}</span></div>
     <div class="cal-pick">${items.map(x => {
       const on = !hid.includes(x.id);
-      return `<button class="set-row inline cal-pick-row" style="--c:${x.color}" data-act="cal-page-cal" data-v="${esc(x.id)}" role="switch" aria-checked="${on}"><div class="cal-pick-n">${calFace(ctx, x.id) || `<i class="${x.todo ? 'td' : ''}"></i>`}<b>${esc(x.name)}</b></div><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;
+      return `<button class="set-row inline cal-pick-row" style="--c:${x.color}" data-act="cal-page-cal" data-v="${esc(x.id)}" role="switch" aria-checked="${on}"><div class="cal-pick-n">${calFace(ctx, x.id) || `<i class="${x.todo ? 'td' : ''}"></i>`}<b>${esc(x.name)}</b>${!x.todo && !calCan(ctx.m, x.id, 'create') ? '<small class="cal-ro">View only</small>' : ''}</div><span class="switch ${on ? 'on' : ''}"><i></i></span></button>`;
     }).join('')}</div>
     ${shown < items.length ? '<div class="sheet-actions"><button class="btn" data-act="cal-page-all">Show all</button></div>' : ''}`;
 }
@@ -234,6 +234,7 @@ export function calEventSheet(ctx, s) {
   return `${head}
     <div class="ce-body">${e.where ? line('pin', esc(e.where)) : ''}${line('calendar', `${face || `<i class="cal-dot" style="--c:${e.color}"></i>`}${esc(e.calendar)}`)}${e.rid ? line('repeat', 'Repeats') : ''}
     ${e.description ? `<p class="ce-desc">${esc(e.description)}</p>` : ''}</div>
+    ${!ctx.p?.locked && !canEdit && !canDel ? `<p class="ce-ro">${calCan(ctx.m, e.calendarId, 'create') ? 'Home Assistant can add events to this calendar but can’t change or delete them.' : 'Home Assistant can show this calendar’s events but can’t change them. Its integration decides that.'}</p>` : ''}
     ${canEdit || del ? `<div class="sheet-actions ce-acts">${del}${canEdit ? `<button class="btn primary" data-act="cal-edit" data-v="${esc(e.key)}">${icon('pencil')}Edit</button>` : ''}</div>` : ''}`;
 }
 
@@ -283,6 +284,8 @@ export const CAL_EXTRA_STYLES = `
 .cal-chips .cal-add-chip svg.i{width:15px;height:15px}
 .cal-face{width:16px;height:16px;font-size:9px;flex:none}
 .cal-face.xs{width:14px;height:14px;font-size:8px;margin-right:4px;vertical-align:-2px}
+.cal-ro{flex:none;font-size:12px;color:var(--ink3);white-space:nowrap}
+.ce-ro{margin:4px 0 0;font-size:13px;color:var(--ink3)}
 .ce-line .cal-face{width:20px;height:20px;font-size:10px;margin-right:8px;vertical-align:-5px}
 .cm-e.bar .cal-face{box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
 .cal-wx{display:inline-flex;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--ink2);line-height:1}

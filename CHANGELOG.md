@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.12.3 (2026-12-27)
+
+**Changed**
+
+- **Calendars that can't be changed say so** ([#15](https://github.com/power-geek-tech/pg-dash-next/issues/15)): the Calendar page's **+** and an event's **Edit** and **Delete** show only when Home Assistant lets PG Dash do that with the calendar, and its integration decides. Holiday, pickup and sports calendars only show events, and so does a calendar added from a subscription link. Home Assistant's CalDAV calendars (iCloud, for example) take new events but can't change or delete them. When those controls were missing there was no reason given, so it looked like a bug, in Safari or anywhere else. Now an event's popup says when its calendar can't be changed, and the **Calendars** list marks each calendar that can't take new events **View only**.
+
 ## 3.12.2 (2026-12-27)
 
 **Fixed**
