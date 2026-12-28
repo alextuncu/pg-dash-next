@@ -8,11 +8,11 @@ import {hidePatch, HOME_CARDS, hiddenIn} from '../src/core/arrange.js';
 
 const cards = [{id: 'a1', name: 'Lights', yaml: 'type: entities'}, {id: 'b2', name: 'Graph', yaml: 'type: history-graph'}];
 
-test('Compact and Mini say how many Home Assistant cards they leave out, and open Layout & Pages', () => {
+test('Compact and Mini say how many Home Assistant cards they leave out, and open them (item 170)', () => {
   const p = normalizeProfile({haCards: cards, homeV: 3});
   const html = haAway({p, layout: {name: 'compact'}});
   assert.match(html, /2 Home Assistant cards not shown in Compact/);
-  assert.match(html, /data-act="set-open" data-v="navigation"/);
+  assert.match(html, /data-act="ha-away"/);
   assert.match(haAway({p: normalizeProfile({haCards: cards.slice(0, 1), homeV: 3}), layout: {name: 'mini'}}), /1 Home Assistant card not shown in Mini/);
 });
 
