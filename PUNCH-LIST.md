@@ -330,7 +330,7 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 **168 on** (added 2026-12-28 from your notes and the GitHub issues; details under *168 on* below. Normal rules: one item at a time, plan first, nothing pushed or released until you say)
 
 - [x] 168. Alarms popup on a Kiosk Satellite tablet: *This tablet’s own alarms* filled only part of its row, with the arrow mid-card · *Sonnet* (next release, built 2026-12-28 in an Opus session, not published. Cause: the text span had no grow and `.pick small` caps at 220 px, so the `.end` arrow sat right after the text. `.al-ks-t{flex:1}`, `small{max-width:none}`, `.end{margin-left:auto}` in `ALARMS_CSS` (src/ui/alarms.js). test/item168.test.js. Checked in the demo with `window.kioskSatellite` set at 1920×1080, 1024×768, 800×1280, 600×1024 and 390×844: arrow 13 to 17 px from the right edge. Not on the real tablet)
-- [ ] 169. Skip an alarm's next ring, one alarm at a time · *Opus* (**waiting for your OK on the plan below**)
+- [ ] 169. Skip a Kiosk Satellite alarm's next ring, one alarm at a time · *Opus* (Kiosk Satellite can, checked 2026-12-28; **waiting for your OK on the plan below**)
 - [ ] 170. GitHub #54/#55 follow-up: Compact at 50 to 60% width (and a phone in landscape) leaves Around the house and Shortcuts half empty while *3 Home Assistant cards not shown* opens Layout & Pages, which can't show them · *Opus* (*investigate first*)
 
 ## How to work through this list. Read this first.
@@ -1803,15 +1803,22 @@ From the GitHub issues opened 2026-12-27. Reporters are thanked by name in the r
 
 ### 168 on: added 2026-12-28
 
-**169. Skip an alarm's next ring.** You asked 2026-12-28: wake before the alarm, skip just the upcoming ring, especially on a weekly alarm; with three alarms 15 minutes apart, skip each on its own. **Plan (waiting for your OK):**
+**169. Skip an alarm's next ring.** You asked 2026-12-28: wake before the alarm, skip just the upcoming ring, especially on a weekly alarm; with three alarms 15 minutes apart, skip each on its own. **You use Kiosk Satellite's own alarms, so build this only for those if Kiosk Satellite can skip** (you said 2026-12-28). **Checked 2026-12-28: it can.** Kiosk Satellite's docs/alarms.md and docs/esphome.md (github.com/jxlarrea/kiosk-satellite): with **Expose kiosk entities** on (Settings > ESPHome), each kiosk registers two Home Assistant actions, both with an optional response:
 
-- How it works in Home Assistant: each alarm is an automation PG Dash writes (`alarmAutomation()`, src/core/alarms.js), and it must still not ring with every dashboard closed. So a skip goes into the automation itself: a template condition `{{ now().strftime('%Y-%m-%d') != 'YYYY-MM-DD' }}`, the date of the skipped ring in Home Assistant's time zone. After that day it's harmless, and the next save drops it.
-- Stored on the alarm: `skip` (that date, or null) in `cleanAlarm()`, so every display shows it. `nextRing()` steps past a skipped day, so Home's next alarm, the clock and the Tiles alarm list show the one after.
-- In the Alarms list: each repeating alarm's row gets **Skip next** (a chip beside the switch), which saves the alarm and rewrites its automation the way the switch does; a skipped row reads *Skipping Tue · next Wed 6:45* with **Undo**. Each alarm skips on its own, so 6:00, 6:15 and 6:30 can be skipped one by one. A one-time alarm has no Skip: its switch already does that.
-- Maybe also: a hold on Home's next-alarm line opens *Skip this one*, and **Skip all this morning** when several ring within the next few hours.
-- Who: like the on/off switch, admins only (writing automations needs an admin). Non-admins would need a helper the automation reads (an `input_text` an admin's PG Dash creates once), which is more setup; left out unless you want it.
-- Kiosk Satellite's own alarms can't be skipped from PG Dash (no bridge call for it).
-- Tests: `cleanAlarm` keeps/clears `skip`, `nextRing` skips the day, the automation carries the condition only while a skip is set, the row text. Demo check at the usual sizes.
+- `esphome.<node>_alarm_list`: no fields; answers every alarm on the kiosk: `alarm_id`, `label`, `time`, `days`, `enabled`, `next_ring`, `skipped_ring` (UTC, empty when none).
+- `esphome.<node>_alarm_skip`: `alarm_id`; skips that alarm's next ring only (a repeating alarm stays on, a one-time one turns off; others untouched, even at the same minute). Pressing twice skips one ring. Fails while it rings or is snoozed, or when it's off.
+- No *unskip* action: Undo exists only on the kiosk (its Time Alarm card); turning the alarm off and on brings the ring back. The page's JavaScript API (`window.kioskSatellite`, docs/js-api.md) has no alarm calls at all.
+- `<node>` is the kiosk's ESPHome node name (default `ks-<device name>`, renameable, hyphens become underscores), so it doesn't match the entity ids. Seen read-only on your Home Assistant: three kiosks expose both actions, and the service prefixes differ from their entity ids.
+
+**Plan (waiting for your OK):**
+
+- Find kiosks by their services: every `esphome.*_alarm_list` with a matching `*_alarm_skip` in `hass.services`. No setup needed; nothing shows when none exist.
+- Read alarms with `alarm_list` (return_response) when the Alarms popup opens, then again after a skip and on `esphome.kiosk_satellite_alarm` events if the display can subscribe to them (to check: non-admin users may only subscribe to some events, so otherwise refresh on open and every few minutes while open).
+- Alarms popup: under *This tablet's own alarms*, a **Tablet alarms** list, one group per kiosk (this tablet's first, found by matching `ks_<its name>`; else named from the node name). Each enabled alarm: time, label, days, *next: Tue*, and **Skip next**. A skipped one reads *Skipping Tue 6:45 · next Wed* with no Undo, and a hint that turning it off and on in Kiosk Satellite brings it back (the row's arrow opens `ks://alarms` on a kiosk). Three alarms 15 minutes apart each have their own Skip.
+- Works on any display, not only kiosks (a phone can skip the bedroom tablet's alarm). Who: any user; it's an ordinary action call, no admin needed (to confirm on a non-admin login).
+- Home and Tiles: their next-alarm line already reads the kiosk's *Next alarm* sensor, which Kiosk Satellite moves past a skipped ring; maybe a hold on that line offers *Skip this one*.
+- PG Dash's own Home Assistant alarms (the automations) get no Skip in this item; that's the earlier plan, kept for later if you want it.
+- Before building: run `alarm_list` once on your Home Assistant (an action call, so only with your OK) to see the real response shape. Tests with a made-up response; demo mock adds two kiosks' alarms.
 
 **170. Compact at half width (GitHub #54, #55).** dalmax61, 2026-12-28: with the HA sidebar open at 50 to 60% width, and on a phone in landscape, Home stays Compact with Around the house and Shortcuts half empty, and *3 Home Assistant cards not shown* opens Layout & Pages, which doesn't show them. Narrower restacks fine; wider shows them. Look at what picks Compact there, whether Compact can draw HA cards in the spare height (or one more column), and what the notice should open (the cards themselves, in a popup?) and how visible it should be.
 
