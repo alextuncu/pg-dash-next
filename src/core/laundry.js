@@ -79,8 +79,11 @@ export function laundryEnd(s, now = Date.now()) {
  * Every washer and dryer: [{id (device), name, kind 'washer'|'dryer', room, status, time, power, phase, label, endsAt, since}].
  * An appliance is a device whose name or model says washer or dryer (not a dishwasher) with a status sensor. `devices` is the
  * device registry as a Map, `registry` the entity registry as a Map, `roomOf(entityId)` the room it's in.
+ * `picks` (item 166): device → {kind, status, time} chosen by hand on this display; a status sensor chosen there makes
+ * the device a washer or dryer whatever its name, and `time: 'none'` means it has no time left. A chosen sensor that's
+ * gone falls back to the guess.
  */
-export function laundryDevices(states, registry, devices, roomOf = () => null, now = Date.now()) {
+export function laundryDevices(states, registry, devices, roomOf = () => null, now = Date.now(), picks = {}) {
   const byDevice = new Map();
   for (const [id, s] of Object.entries(states || {})) {
     const reg = registry.get(id);
@@ -91,20 +94,21 @@ export function laundryDevices(states, registry, devices, roomOf = () => null, n
   const out = [];
   for (const [dev, list] of byDevice) {
     const d = devices.get(dev) || {}, dname = `${d.name_by_user || ''} ${d.name || ''} ${d.model || ''}`;
-    if (NOT_APPLIANCE.test(dname)) continue;
     const sensors = list.filter(x => x.id.startsWith('sensor.'));
+    const pick = picks?.[dev] || {}, picked = sensors.find(x => x.id === pick.status);
+    if (NOT_APPLIANCE.test(dname) && !picked) continue;
     // Named washer or dryer, or (GitHub #16, Whirlpool's own names are the owner's) a state sensor whose choices are a laundry cycle's
     const opts = x => (Array.isArray(x.s.attributes?.options) ? x.s.attributes.options.map(String) : []);
     const cycleSensor = sensors.find(x => opts(x).some(o => LAUNDRY_CYCLE.test(o)) || (opts(x).some(o => /^rins(e|ing)$/i.test(o)) && opts(x).some(o => /^spin(ning)?$/i.test(o))));
-    if (!APPLIANCE.test(dname) && !cycleSensor && !sensors.some(x => /\b(washer|dryer)\b/.test(lwords(x.id, x.s)) && STATUS_WORDS.test(lwords(x.id, x.s)))) continue;
+    if (!picked && !APPLIANCE.test(dname) && !cycleSensor && !sensors.some(x => /\b(washer|dryer)\b/.test(lwords(x.id, x.s)) && STATUS_WORDS.test(lwords(x.id, x.s)))) continue;
     // The status: a sensor named for it whose value means something; SmartThinQ's main sensor carries run_state.
     const statusOf = x => x.s.attributes?.run_state ?? x.s.state;
-    const status = sensors.find(x => STATUS_KEY.test(x.reg.translation_key || ''))
+    const status = picked || sensors.find(x => STATUS_KEY.test(x.reg.translation_key || ''))
       || sensors.filter(x => STATUS_WORDS.test(lwords(x.id, x.s)) && !NOT_STATUS.test(lwords(x.id, x.s)) && !x.reg.entity_category)
         .sort((a, b) => rank(a) - rank(b))[0] || sensors.find(x => x.s.attributes?.run_state != null) || cycleSensor;
     if (!status) continue;
     const isTime = x => x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state);
-    const time = sensors.find(x => TIME_KEY.test(x.reg.translation_key || '') && isTime(x)) || sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
+    const time = pick.time === 'none' ? null : sensors.find(x => x.id === pick.time) || sensors.find(x => TIME_KEY.test(x.reg.translation_key || '') && isTime(x)) || sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
     const power = list.find(x => x.id.startsWith('switch.') && /\bpower\b/.test(lwords(x.id, x.s)))?.id || list.find(x => x.id.startsWith('switch.') && !x.reg.entity_category)?.id || null;
     const raw = statusOf(status), phase = OFF.has(String(status.s.state)) && status.s.attributes?.run_state == null ? null : laundryPhase(raw);
     let endsAt = null;
@@ -117,7 +121,7 @@ export function laundryDevices(states, registry, devices, roomOf = () => null, n
     const words = `${dname} ${lwords(status.id, status.s)}`;
     // A dryer by its words or its key, or (any language) a cycle that dries but never rinses or spins
     const o = opts(status), dries = o.some(v => /^dry(ing)?$/i.test(v)) && !o.some(v => /^(rins(e|ing)|spin(ning)?)$/i.test(v));
-    const kind = (/\bdryer\b/i.test(words) || /^dryer_/.test(status.reg.translation_key || '') || dries) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
+    const kind = pick.kind === 'washer' || pick.kind === 'dryer' ? pick.kind : (/\bdryer\b/i.test(words) || /^dryer_/.test(status.reg.translation_key || '') || dries) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
     // Its door, where the appliance reports one; and when its last cycle ended, from a finish-time sensor that's in the past
     const door = list.find(x => x.id.startsWith('binary_sensor.') && (x.s.attributes?.device_class === 'door' || /\bdoor\b|\blid\b/.test(lwords(x.id, x.s))));
     const endT = time?.s.attributes?.device_class === 'timestamp' ? Date.parse(time.s.state) : NaN;
@@ -127,6 +131,29 @@ export function laundryDevices(states, registry, devices, roomOf = () => null, n
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
+/**
+ * Devices that could be a washer or dryer PG Dash didn't find (item 166): not already found (`found`, ids), with a sensor
+ * that reports words rather than a number, which a cycle's status always does. [{id, name, sensors}] by name.
+ */
+export function laundryCandidates(states, registry, devices, found = []) {
+  const skip = new Set(found), byDevice = new Map();
+  for (const [id, s] of Object.entries(states || {})) {
+    const dev = registry.get(id)?.device_id;
+    if (!dev || skip.has(dev) || !id.startsWith('sensor.')) continue;
+    if (!byDevice.has(dev)) byDevice.set(dev, []);
+    byDevice.get(dev).push({id, s});
+  }
+  const words = x => x.s.attributes?.device_class === 'enum' || Array.isArray(x.s.attributes?.options)
+    || (x.s.attributes?.unit_of_measurement == null && !['timestamp', 'date'].includes(x.s.attributes?.device_class) && !OFF.has(x.s.state) && !Number.isFinite(Number(x.s.state)));
+  const out = [];
+  for (const [dev, list] of byDevice) {
+    if (!list.some(words)) continue;
+    const d = devices.get(dev) || {};
+    out.push({id: dev, name: d.name_by_user || d.name || dev, sensors: list.map(x => x.id)});
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
 // The likeliest status sensor first: "current status" and "run state" over a plain "state".
 const rank = x => { const w = lwords(x.id, x.s); return /current status|run state|job state|operation state/.test(w) ? 0 : /machine state/.test(w) ? 1 : 2; };
 

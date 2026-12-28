@@ -324,7 +324,7 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 
 **166 on** (added 2026-12-27 from ROADMAP.md, easiest first; details under *166 on* below. Normal rules: one item at a time, plan first, nothing pushed or released until you say)
 
-- [ ] 166. Choose a washer's or dryer's sensors by hand (roadmap *Later*, GitHub #58 follow-up) · *Sonnet*
+- [x] 166. Choose a washer's or dryer's sensors by hand (roadmap *Later*, GitHub #58 follow-up) · *Sonnet* (next release, built 2026-12-27 in an Opus session, not published. Profile `laundryPicks` {device: {kind, status, time}} (cleanLaundry() in src/core/profiles.js, export filter in transfer.js); `laundryDevices(…, picks)` in src/core/laundry.js: a chosen status sensor makes a device an appliance, a chosen kind or time wins, `time: 'none'` drops it, a gone sensor falls back; `laundryCandidates()` lists devices with a sensor that reports words. UI: *Washers & dryers* card on Settings → Rooms (`laundryCard()` in src/ui/settings.js), sheets `laundry` and `laundry-add` (`laundrySheet()`, `laundryAddSheet()` in src/ui/finder.js; `_laundryInfo()`, `_laundryCands()` in src/index.js). Test test/item166.test.js; full suite 1293 pass. Checked in the demo at 1920×1080 and 390×844: Add → device → status → card says *set here*; Undo toast; *Use what PG Dash finds* clears it; no console errors. Off the roadmap.)
 
 ## How to work through this list. Read this first.
 

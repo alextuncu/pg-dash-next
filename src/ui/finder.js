@@ -197,3 +197,46 @@ export function contactSheet({m, p}, id) {
       ${Object.entries(CONTACT_WORDS).map(([k, [name, note, ic]]) => pickRow(`data-act="contact-set" data-id="${esc(id)}" data-v="${k}"`, set === k, ic, name, `${k === 'none' ? '' : `In ${CONTACT_SECTIONS[k]} · `}${note}`, true)).join('')}</div>
     <p class="set-note">To set it for every display, give the sensor a label in Home Assistant named Outside door, Inside door, Window or Not a door. A choice here still wins on this display.</p>${p.showIds ? menuIdLine(id) : ''}`;
 }
+
+// Washers and dryers by hand (item 166): which sensors one uses, on this display. `info` from the card: {name, guess, sensors}
+// (guess: what PG Dash finds by itself, or null; sensors: [{id, name, state}]).
+const sensorSub = s => (s.state == null ? 'Not in Home Assistant now' : ['unavailable', 'unknown', ''].includes(s.state) ? 'Offline' : `Now: ${s.state}${s.unit ? ` ${s.unit}` : ''}`);
+
+/** One washer or dryer: what it is, its status sensor and its time left, each Automatic or chosen here. */
+export function laundrySheet({p}, id, info) {
+  if (!info) return '';
+  const pick = p.laundryPicks?.[id] || {}, g = info.guess, nameOf = sid => info.sensors.find(s => s.id === sid)?.name || sid;
+  const row = (k, v, on, ic, name, sub, eid = '') => pickRow(`data-act="laundry-set" data-id="${esc(id)}" data-k="${k}" data-v="${esc(v)}" data-key="lp-${k}-${esc(v || 'auto')}"`, on, ic, name, sub, false, p.showIds ? eid : '');
+  const kind = pick.kind || g?.kind || 'washer', gone = pick.status && !info.sensors.some(s => s.id === pick.status);
+  const auto = what => (g ? `${what}, found by PG Dash` : 'PG Dash didn’t find one');
+  return `${headOf(kind, info.name, 'Which sensors it uses, on this display')}
+    <div class="players-pick all">
+      <div class="sect-t">What it is</div>
+      ${row('kind', '', !pick.kind, 'sparkle', 'Automatic', g ? `${g.kind === 'dryer' ? 'A dryer' : 'A washer'}, judging by it` : 'A washer, unless it says dryer')}
+      ${row('kind', 'washer', pick.kind === 'washer', 'washer', 'Washer', '')}${row('kind', 'dryer', pick.kind === 'dryer', 'dryer', 'Dryer', '')}
+      <div class="sect-t">Status</div>
+      ${row('status', '', !pick.status, 'sparkle', 'Automatic', g ? auto(nameOf(g.status)) : 'PG Dash didn’t find one, so it’s not on the dashboard')}
+      ${info.sensors.map(s => row('status', s.id, pick.status === s.id, 'gauge', s.name, sensorSub(s), s.id)).join('')}
+      <div class="sect-t">Time left</div>
+      ${row('time', '', !pick.time, 'sparkle', 'Automatic', g?.time ? auto(nameOf(g.time)) : 'None found')}
+      ${row('time', 'none', pick.time === 'none', 'eyeoff', 'None', 'Shows what it’s doing, without when it’s done')}
+      ${info.sensors.map(s => row('time', s.id, pick.time === s.id, 'clock', s.name, sensorSub(s), s.id)).join('')}
+    </div>
+    ${gone ? '<p class="set-note">The status sensor chosen here isn’t in Home Assistant now, so PG Dash goes by its own guess until it’s back.</p>' : ''}
+    ${Object.keys(pick).length ? `<div class="sheet-actions"><button class="btn" data-act="laundry-reset" data-id="${esc(id)}">Use what PG Dash finds</button></div>` : ''}`;
+}
+
+/** The devices that could be a washer or dryer PG Dash missed, filtered by `q`. */
+export function laundryAddList(list, q = '') {
+  const w = q.trim().toLowerCase(), shown = w ? list.filter(d => d.name.toLowerCase().includes(w)) : list;
+  return shown.length ? shown.map(d => pickRow(`data-act="laundry-open" data-id="${esc(d.id)}" data-key="la-${esc(d.id)}"`, false, 'washer', d.name, `${d.sensors.length} sensor${d.sensors.length === 1 ? '' : 's'}`, true)).join('')
+    : `<div class="empty">${w ? 'No device by that name.' : 'No other device has a sensor that reports a status.'}</div>`;
+}
+
+/** Add a washer or dryer: pick its device, then its sensors. */
+export function laundryAddSheet(list, s) {
+  return `${headOf('plus', 'Add a washer or dryer', 'One PG Dash didn’t find by itself')}
+    <p class="set-note">Devices with a sensor that reports words, as a washer’s status does · pick one, then its status sensor</p>
+    <label class="search">${icon('search')}<input data-laundry-search type="search" placeholder="Device name" aria-label="Search devices" autocomplete="off" value="${esc(s.q || '')}"></label>
+    <div class="players-pick" data-laundry-list>${laundryAddList(list, s.q)}</div>`;
+}

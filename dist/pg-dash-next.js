@@ -1062,7 +1062,7 @@ if (d == null) return null;
 const at = Date.parse(s.last_updated || s.last_changed);
 return (Number.isFinite(at) ? at : now) + d;
 }
-function laundryDevices(states, registry, devices, roomOf = () => null, now = Date.now()) {
+function laundryDevices(states, registry, devices, roomOf = () => null, now = Date.now(), picks = {}) {
 const byDevice = new Map();
 for (const [id, s] of Object.entries(states || {})) {
 const reg = registry.get(id);
@@ -1073,18 +1073,19 @@ byDevice.get(reg.device_id).push({id, s, reg});
 const out = [];
 for (const [dev, list] of byDevice) {
 const d = devices.get(dev) || {}, dname = `${d.name_by_user || ''} ${d.name || ''} ${d.model || ''}`;
-if (NOT_APPLIANCE.test(dname)) continue;
 const sensors = list.filter(x => x.id.startsWith('sensor.'));
+const pick = picks?.[dev] || {}, picked = sensors.find(x => x.id === pick.status);
+if (NOT_APPLIANCE.test(dname) && !picked) continue;
 const opts = x => (Array.isArray(x.s.attributes?.options) ? x.s.attributes.options.map(String) : []);
 const cycleSensor = sensors.find(x => opts(x).some(o => LAUNDRY_CYCLE.test(o)) || (opts(x).some(o => /^rins(e|ing)$/i.test(o)) && opts(x).some(o => /^spin(ning)?$/i.test(o))));
-if (!APPLIANCE.test(dname) && !cycleSensor && !sensors.some(x => /\b(washer|dryer)\b/.test(lwords(x.id, x.s)) && STATUS_WORDS.test(lwords(x.id, x.s)))) continue;
+if (!picked && !APPLIANCE.test(dname) && !cycleSensor && !sensors.some(x => /\b(washer|dryer)\b/.test(lwords(x.id, x.s)) && STATUS_WORDS.test(lwords(x.id, x.s)))) continue;
 const statusOf = x => x.s.attributes?.run_state ?? x.s.state;
-const status = sensors.find(x => STATUS_KEY.test(x.reg.translation_key || ''))
+const status = picked || sensors.find(x => STATUS_KEY.test(x.reg.translation_key || ''))
 || sensors.filter(x => STATUS_WORDS.test(lwords(x.id, x.s)) && !NOT_STATUS.test(lwords(x.id, x.s)) && !x.reg.entity_category)
 .sort((a, b) => rank(a) - rank(b))[0] || sensors.find(x => x.s.attributes?.run_state != null) || cycleSensor;
 if (!status) continue;
 const isTime = x => x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state);
-const time = sensors.find(x => TIME_KEY.test(x.reg.translation_key || '') && isTime(x)) || sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
+const time = pick.time === 'none' ? null : sensors.find(x => x.id === pick.time) || sensors.find(x => TIME_KEY.test(x.reg.translation_key || '') && isTime(x)) || sensors.find(x => TIME_WORDS.test(lwords(x.id, x.s)) && !NOT_TIME.test(lwords(x.id, x.s)) && (x.s.attributes?.device_class === 'timestamp' || durationMs(x.s) != null || OFF.has(x.s.state)));
 const power = list.find(x => x.id.startsWith('switch.') && /\bpower\b/.test(lwords(x.id, x.s)))?.id || list.find(x => x.id.startsWith('switch.') && !x.reg.entity_category)?.id || null;
 const raw = statusOf(status), phase = OFF.has(String(status.s.state)) && status.s.attributes?.run_state == null ? null : laundryPhase(raw);
 let endsAt = null;
@@ -1096,12 +1097,30 @@ if (endsAt != null && endsAt < now - 6e4 && phase === 'running') endsAt = null;
 }
 const words = `${dname} ${lwords(status.id, status.s)}`;
 const o = opts(status), dries = o.some(v => /^dry(ing)?$/i.test(v)) && !o.some(v => /^(rins(e|ing)|spin(ning)?)$/i.test(v));
-const kind = (/\bdryer\b/i.test(words) || /^dryer_/.test(status.reg.translation_key || '') || dries) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
+const kind = pick.kind === 'washer' || pick.kind === 'dryer' ? pick.kind : (/\bdryer\b/i.test(words) || /^dryer_/.test(status.reg.translation_key || '') || dries) && !/\bwasher\b|washing/i.test(words) ? 'dryer' : 'washer';
 const door = list.find(x => x.id.startsWith('binary_sensor.') && (x.s.attributes?.device_class === 'door' || /\bdoor\b|\blid\b/.test(lwords(x.id, x.s))));
 const endT = time?.s.attributes?.device_class === 'timestamp' ? Date.parse(time.s.state) : NaN;
 out.push({id: dev, name: d.name_by_user || d.name || (kind === 'dryer' ? 'Dryer' : 'Washer'), kind, room: roomOf(power || status.id), status: status.id, time: time?.id || null, power,
 phase, label: phase ? laundryLabel(raw, phase) : 'Not reporting', endsAt, since: Date.parse(status.s.last_changed) || null,
 door: door?.id || null, doorOpen: door ? door.s.state === 'on' : null, lastEnd: Number.isFinite(endT) && endT <= now ? endT : null, sensors: list.map(x => x.id)});
+}
+return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+function laundryCandidates(states, registry, devices, found = []) {
+const skip = new Set(found), byDevice = new Map();
+for (const [id, s] of Object.entries(states || {})) {
+const dev = registry.get(id)?.device_id;
+if (!dev || skip.has(dev) || !id.startsWith('sensor.')) continue;
+if (!byDevice.has(dev)) byDevice.set(dev, []);
+byDevice.get(dev).push({id, s});
+}
+const words = x => x.s.attributes?.device_class === 'enum' || Array.isArray(x.s.attributes?.options)
+|| (x.s.attributes?.unit_of_measurement == null && !['timestamp', 'date'].includes(x.s.attributes?.device_class) && !OFF.has(x.s.state) && !Number.isFinite(Number(x.s.state)));
+const out = [];
+for (const [dev, list] of byDevice) {
+if (!list.some(words)) continue;
+const d = devices.get(dev) || {};
+out.push({id: dev, name: d.name_by_user || d.name || dev, sensors: list.map(x => x.id)});
 }
 return out.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -1594,7 +1613,7 @@ if (e?.kind === 'media' && v?.kind === 'media' && e !== v) e.volumeFrom = v.id;
 }
 const remotes = remoteIndex(registry, ha.states || {});
 for (const e of Object.values(entities)) if (e.kind === 'media') e.remote = remoteFor(e.id, registry, remotes);
-const laundry = laundryDevices(ha.states || {}, registry, devices, id => entities[id]?.room || null, opts.now || Date.now());
+const laundry = laundryDevices(ha.states || {}, registry, devices, id => entities[id]?.room || null, opts.now || Date.now(), opts.laundryPicks);
 for (const a of laundry) {
 const area = devices.get(a.id)?.area_id;
 if (!a.room && rooms[area]) a.room = area;
@@ -4291,7 +4310,7 @@ kid:     {label: 'Kids\u2019 Room', services: ['climate', 'weather', 'media', 'c
 guest:   {label: 'Guest', services: ['media'], rooms: 'home'},
 };
 function defaultProfile(id, room = null) {
-return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
+return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, laundryPicks: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
 hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], icons: {}, tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, choresMine: true, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
 }
 const DOCKS = ['top', 'bottom', 'left', 'right'];
@@ -4309,6 +4328,18 @@ return {os, deviceType, deviceSize};
 }
 const isPlayer = x => typeof x === 'string' && /^media_player\.\w+$/.test(x);
 const cleanPlayers = (v, max) => (Array.isArray(v) ? [...new Set(v.filter(isPlayer))].slice(0, max) : []);
+function cleanLaundry(v) {
+const out = {};
+for (const [dev, x] of Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {}).slice(0, 50)) {
+if (!/^[\w-]+$/.test(dev) || !x || typeof x !== 'object') continue;
+const o = {};
+if (x.kind === 'washer' || x.kind === 'dryer') o.kind = x.kind;
+if (typeof x.status === 'string' && /^sensor\.\w+$/.test(x.status)) o.status = x.status;
+if (x.time === 'none' || (typeof x.time === 'string' && /^sensor\.\w+$/.test(x.time))) o.time = x.time;
+if (Object.keys(o).length) out[dev] = o;
+}
+return out;
+}
 const cleanMap = (v, ok) => Object.fromEntries(Object.entries(v && typeof v === 'object' && !Array.isArray(v) ? v : {}).filter(([k, x]) => typeof x === 'string' && ok(k, x)).slice(0, 300));
 function cleanRoomPlayers(v, old, room) {
 const out = {};
@@ -4369,6 +4400,7 @@ roomPlayers: cleanRoomPlayers(p.roomPlayers, p.homePlayers, str(p.room, null)),
 mediaAdded: cleanPlayers(p.mediaAdded, MAX_ADDED_PLAYERS),
 placed: cleanMap(p.placed, (id, room) => ITEM_ID.test(id) && /^[\w-]*$/.test(room)),
 roomSensors: cleanMap(p.roomSensors, (key, id) => /^[\w-]+\|(temperature|humidity)$/.test(key) && /^(sensor\.\w+|weather\.\w+|none)$/.test(id)),
+laundryPicks: cleanLaundry(p.laundryPicks),
 contactKinds: cleanMap(p.contactKinds, (id, kind) => /^binary_sensor\.\w+$/.test(id) && CONTACT_KINDS.includes(kind)),
 vehicleKinds: cleanMap(p.vehicleKinds, (id, kind) => /^[\w-]+$/.test(id) && VEHICLE_KINDS.includes(kind)),
 volumeFrom: cleanMap(p.volumeFrom, (id, from) => isPlayer(id) && isPlayer(from) && id !== from),
@@ -16391,6 +16423,40 @@ return `${headOf('door', c.name, 'Which Security section it\u2019s in, on this d
       ${Object.entries(CONTACT_WORDS).map(([k, [name, note, ic]]) => pickRow(`data-act="contact-set" data-id="${esc(id)}" data-v="${k}"`, set === k, ic, name, `${k === 'none' ? '' : `In ${CONTACT_SECTIONS[k]} \u00b7 `}${note}`, true)).join('')}</div>
     <p class="set-note">To set it for every display, give the sensor a label in Home Assistant named Outside door, Inside door, Window or Not a door. A choice here still wins on this display.</p>${p.showIds ? menuIdLine(id) : ''}`;
 }
+const sensorSub = s => (s.state == null ? 'Not in Home Assistant now' : ['unavailable', 'unknown', ''].includes(s.state) ? 'Offline' : `Now: ${s.state}${s.unit ? ` ${s.unit}` : ''}`);
+function laundrySheet({p}, id, info) {
+if (!info) return '';
+const pick = p.laundryPicks?.[id] || {}, g = info.guess, nameOf = sid => info.sensors.find(s => s.id === sid)?.name || sid;
+const row = (k, v, on, ic, name, sub, eid = '') => pickRow(`data-act="laundry-set" data-id="${esc(id)}" data-k="${k}" data-v="${esc(v)}" data-key="lp-${k}-${esc(v || 'auto')}"`, on, ic, name, sub, false, p.showIds ? eid : '');
+const kind = pick.kind || g?.kind || 'washer', gone = pick.status && !info.sensors.some(s => s.id === pick.status);
+const auto = what => (g ? `${what}, found by PG Dash` : 'PG Dash didn\u2019t find one');
+return `${headOf(kind, info.name, 'Which sensors it uses, on this display')}
+    <div class="players-pick all">
+      <div class="sect-t">What it is</div>
+      ${row('kind', '', !pick.kind, 'sparkle', 'Automatic', g ? `${g.kind === 'dryer' ? 'A dryer' : 'A washer'}, judging by it` : 'A washer, unless it says dryer')}
+      ${row('kind', 'washer', pick.kind === 'washer', 'washer', 'Washer', '')}${row('kind', 'dryer', pick.kind === 'dryer', 'dryer', 'Dryer', '')}
+      <div class="sect-t">Status</div>
+      ${row('status', '', !pick.status, 'sparkle', 'Automatic', g ? auto(nameOf(g.status)) : 'PG Dash didn\u2019t find one, so it\u2019s not on the dashboard')}
+      ${info.sensors.map(s => row('status', s.id, pick.status === s.id, 'gauge', s.name, sensorSub(s), s.id)).join('')}
+      <div class="sect-t">Time left</div>
+      ${row('time', '', !pick.time, 'sparkle', 'Automatic', g?.time ? auto(nameOf(g.time)) : 'None found')}
+      ${row('time', 'none', pick.time === 'none', 'eyeoff', 'None', 'Shows what it\u2019s doing, without when it\u2019s done')}
+      ${info.sensors.map(s => row('time', s.id, pick.time === s.id, 'clock', s.name, sensorSub(s), s.id)).join('')}
+    </div>
+    ${gone ? '<p class="set-note">The status sensor chosen here isn\u2019t in Home Assistant now, so PG Dash goes by its own guess until it\u2019s back.</p>' : ''}
+    ${Object.keys(pick).length ? `<div class="sheet-actions"><button class="btn" data-act="laundry-reset" data-id="${esc(id)}">Use what PG Dash finds</button></div>` : ''}`;
+}
+function laundryAddList(list, q = '') {
+const w = q.trim().toLowerCase(), shown = w ? list.filter(d => d.name.toLowerCase().includes(w)) : list;
+return shown.length ? shown.map(d => pickRow(`data-act="laundry-open" data-id="${esc(d.id)}" data-key="la-${esc(d.id)}"`, false, 'washer', d.name, `${d.sensors.length} sensor${d.sensors.length === 1 ? '' : 's'}`, true)).join('')
+: `<div class="empty">${w ? 'No device by that name.' : 'No other device has a sensor that reports a status.'}</div>`;
+}
+function laundryAddSheet(list, s) {
+return `${headOf('plus', 'Add a washer or dryer', 'One PG Dash didn\u2019t find by itself')}
+    <p class="set-note">Devices with a sensor that reports words, as a washer\u2019s status does \u00b7 pick one, then its status sensor</p>
+    <label class="search">${icon('search')}<input data-laundry-search type="search" placeholder="Device name" aria-label="Search devices" autocomplete="off" value="${esc(s.q || '')}"></label>
+    <div class="players-pick" data-laundry-list>${laundryAddList(list, s.q)}</div>`;
+}
 // \u2500\u2500 src/ui/settings.js
 const LAYOUT_CHOICES = [['auto', 'Auto'], ['wide', 'Wide'], ['compact', 'Compact'], ['mini', 'Mini'], ['portrait', 'Portrait'], ['phone', 'Phone']];
 const ACCENTS = {
@@ -16889,7 +16955,14 @@ return pageCard(ctx, 'rooms')
 + setCard('', setToggle('roomCamera', p.roomCamera, 'Room camera', p.roomCamera ? 'A camera button opens its live view \u00b7 not for cameras hidden on Security' : 'Off \u00b7 cameras only on Security'), {key: 'room-camera'})
 + roomChoice(ctx)
 + lightMonCard(ctx)
++ laundryCard(ctx)
 + hiddenCard(p, ['rooms']);
+}
+function laundryCard({m, p}) {
+const list = m.laundry || [], picks = p.laundryPicks || {};
+const row = a => `<button class="page-row two" data-act="laundry-open" data-id="${esc(a.id)}" data-key="lr-${esc(a.id)}"><span class="ic">${icon(a.kind)}</span><span class="t"><b>${esc(a.name)}</b><small>${esc([a.label, picks[a.id] ? 'set here' : 'automatic'].join(' \u00b7 '))}</small></span></button>`;
+return setCard('Washers & dryers', `<p class="set-note">Found by their sensors \u00b7 tap one to choose its sensors on this display</p>${list.length ? `<div class="page-list cols">${list.map(row).join('')}</div>` : '<div class="empty">None found. Add one if PG Dash missed it.</div>'}`,
+{key: 'laundry-card', end: `<button class="chip" data-act="laundry-add">${icon('plus')}Add</button>`});
 }
 function lightMonCard({m, p}) {
 const ids = (p.lightsIgnored || []).filter(id => m.entities[id]);
@@ -17202,7 +17275,7 @@ const aList = v => Array.isArray(v) && v.every(aText), orNull = f => v => v === 
 const aNames = v => isObj(v) && Object.values(v).every(aText);
 const aSections = v => isObj(v) && Object.values(v).every(aList);
 const PORTABLE = {
-name: aText, room: orNull(aText), preset: orNull(aText), rooms: v => v === 'all' || aList(v), roomsOff: aList, askFirst: aList, services: aList, pageOrder: aList, shortcuts: aList, climateShortcuts: aList, allOffSkip: aList, allOffKeep: aList, lightsIgnored: aList, secureIgnored: aList, energy: orNull(aText), homePlayers: orNull(aList), roomPlayers: aSections, mediaAdded: aList, placed: aNames, roomSensors: aNames, contactKinds: aNames, vehicleKinds: aNames, volumeFrom: aNames,
+name: aText, room: orNull(aText), preset: orNull(aText), rooms: v => v === 'all' || aList(v), roomsOff: aList, askFirst: aList, services: aList, pageOrder: aList, shortcuts: aList, climateShortcuts: aList, allOffSkip: aList, allOffKeep: aList, lightsIgnored: aList, secureIgnored: aList, energy: orNull(aText), homePlayers: orNull(aList), roomPlayers: aSections, mediaAdded: aList, placed: aNames, roomSensors: aNames, contactKinds: aNames, laundryPicks: isObj, vehicleKinds: aNames, volumeFrom: aNames,
 aliases: aNames, icons: isObj, hidden: aSections, order: aSections, liveCameras: aList, ptzPresets: isObj, alarm: orNull(aText), timer: orNull(aText), weather: orNull(aText), inside: orNull(aText), alarmPanel: orNull(aText),
 protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomIcons: aText, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
 unitTemp: aText, timeFormat: aText, timeZone: aText, unitMeasure: aText, tempStep: aText,
@@ -17275,6 +17348,7 @@ if (s.icons) s.icons = Object.fromEntries(Object.entries(s.icons).filter(([id]) 
 if (s.placed) s.placed = Object.fromEntries(Object.entries(s.placed).filter(([id]) => there(id)).map(([id, r]) => [id, r && !area(r) ? '' : r]));
 if (s.roomSensors) s.roomSensors = Object.fromEntries(Object.entries(s.roomSensors).filter(([k, id]) => area(k.split('|')[0]) && (id === 'none' || there(id))));
 if (s.contactKinds) s.contactKinds = Object.fromEntries(Object.entries(s.contactKinds).filter(([id]) => there(id)));
+if (s.laundryPicks) s.laundryPicks = Object.fromEntries(Object.entries(s.laundryPicks).filter(([d]) => has.device(d)));
 if (s.vehicleKinds) s.vehicleKinds = Object.fromEntries(Object.entries(s.vehicleKinds).filter(([d]) => has.device(d)));
 if (s.volumeFrom) s.volumeFrom = Object.fromEntries(Object.entries(s.volumeFrom).filter(([id, from]) => there(id) && there(from)));
 for (const k of ['hidden', 'order']) if (s[k]) s[k] = sections(s[k]);
@@ -18606,7 +18680,7 @@ return dockBottom != null && y > dockBottom;
 }
 // \u2500\u2500 src/index.js
 const SCRIPT_URL = scriptUrlOf(new Error().stack);
-const MODEL_SETTINGS = ['hidden', 'vehicleKinds', 'volumeFrom', 'mediaAdded', 'aliases', 'icons', 'placed', 'roomSensors', 'contactKinds', 'inside', 'unitTemp', 'tempStep', 'ptzPresets'];
+const MODEL_SETTINGS = ['hidden', 'vehicleKinds', 'volumeFrom', 'mediaAdded', 'aliases', 'icons', 'placed', 'roomSensors', 'contactKinds', 'laundryPicks', 'inside', 'unitTemp', 'tempStep', 'ptzPresets'];
 const HOLD_MS = 480;
 const PRESS_MS = 180;
 const IDLE_CHECK_MS = 5000;
@@ -18938,7 +19012,7 @@ this._stale = false;
 const {exclude} = this._config;
 const names = {...this._config.names, ...this._profile.aliases};
 const m = buildModel({states: this._hass.states, ...this._registries}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
-contactKinds: this._profile.contactKinds, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
+contactKinds: this._profile.contactKinds, laundryPicks: this._profile.laundryPicks, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
 if (this._store.household().hidden.length && !this._migrating) this._migrateHidden(m);
 const now = Date.now();
 for (const [id, o] of this._opt) {
@@ -20321,6 +20395,9 @@ html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds
 } else if (s.type === 'found' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
 html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
 if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
+} else if (s.type === 'laundry' || s.type === 'laundry-add') {
+html = s.type === 'laundry' ? laundrySheet(ctx, s.id, this._laundryInfo(s.id)) : laundryAddSheet(this._laundryCands(), s);
+if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
 } else if (s.type === 'room') html = roomSheet(ctx, s.room || ctx.p.room, s);
 else if (s.type === 'hidden') html = hiddenSheet(ctx, s.sections || s.section);
 else if (s.type === 'confirm') html = confirmSheet(s);
@@ -21146,6 +21223,19 @@ this._haptic();
 this._sheet = {type: 'cover', id: e.id, section: e.room ? `room:${e.room}` : null, back: this._sheet?.type === 'room' ? this._sheet : null};
 this._render();
 }
+_laundryInfo(dev) {
+const reg = this._registries, d = (reg.devices || []).find(x => x.id === dev);
+if (!d) return null;
+const st = this._hass.states, mine = (reg.entities || []).filter(e => e.device_id === dev && st[e.entity_id]);
+const guess = laundryDevices(Object.fromEntries(mine.map(e => [e.entity_id, st[e.entity_id]])), new Map(mine.map(e => [e.entity_id, e])), new Map([[dev, d]])).find(a => a.id === dev) || null;
+const sensors = mine.filter(e => e.entity_id.startsWith('sensor.'))
+.map(e => ({id: e.entity_id, name: this._haName(e.entity_id), state: st[e.entity_id].state, unit: st[e.entity_id].attributes?.unit_of_measurement || ''})).sort((a, b) => a.name.localeCompare(b.name));
+return {name: d.name_by_user || d.name || 'Washer', guess, sensors};
+}
+_laundryCands() {
+const reg = this._registries;
+return laundryCandidates(this._hass.states, new Map((reg.entities || []).map(e => [e.entity_id, e])), new Map((reg.devices || []).map(d => [d.id, d])), (this._model.laundry || []).map(a => a.id));
+}
 _setChoice(k, key, v, note, also = {}) {
 const rest0 = Object.fromEntries(Object.keys(also).map(x => [x, this._profile[x]]));
 const before = this._profile[k], {[key]: _was, ...rest} = before;
@@ -21535,6 +21625,15 @@ if (this._sheet?.type === 'room-pick') this._sheet = this._sheet.back || null;
 const sec = `sensors:${room}`, hidden = this._profile.hidden[sec]?.includes(id);
 return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id === 'none' ? `${name} shows no ${kind} here` : id ? `${name}\u2019s ${kind} comes from ${this._haName(id)}` : `${name}\u2019s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
 }
+case 'laundry-add': this._sheet = {type: 'laundry-add', q: ''}; return this._render();
+case 'laundry-open': this._sheet = {type: 'laundry', id, back: this._sheet?.type === 'laundry-add' ? this._sheet : null}; return this._render();
+case 'laundry-set': {
+const k = el.dataset.k, v = el.dataset.v || null, cur = {...this._profile.laundryPicks[id]}, name = this._laundryInfo(id)?.name || 'It';
+if (v) cur[k] = v; else delete cur[k];
+if (this._sheet?.back?.type === 'laundry-add') this._sheet = {...this._sheet, back: null};
+return this._setChoice('laundryPicks', id, Object.keys(cur).length ? cur : null, `${name}: ${k === 'kind' ? (v ? `a ${v}` : 'washer or dryer automatic') : k === 'status' ? (v ? `status from ${this._haName(v)}` : 'status automatic') : v === 'none' ? 'no time left' : v ? `time left from ${this._haName(v)}` : 'time left automatic'}`);
+}
+case 'laundry-reset': return this._setChoice('laundryPicks', id, null, `${this._laundryInfo(id)?.name || 'It'} is back to automatic`);
 case 'contact-open': this._sheet = {type: 'contact', id, back: ['found', 'item'].includes(this._sheet?.type) ? this._sheet.type === 'found' ? this._sheet : this._sheet.back : null}; return this._render();
 case 'contact-set': {
 const v = el.dataset.v || null, name = m.contacts.find(c => c.id === id)?.name || this._haName(id);
@@ -23079,6 +23178,9 @@ if (this._setup) this._setup = {...this._setup, spaceName: t.value};
 } else if (t.matches('[data-tile-q]')) {
 this._sheet = {...this._sheet, q: t.value};
 root.querySelector('[data-tile-list]').innerHTML = tileAddList(this._ctx(), this._sheet);
+} else if (t.matches('[data-laundry-search]') && this._sheet?.type === 'laundry-add') {
+this._sheet = {...this._sheet, q: t.value};
+root.querySelector('[data-laundry-list]').innerHTML = laundryAddList(this._laundryCands(), t.value);
 } else if (t.matches('[data-space-search]')) {
 this._sheet = {...this._sheet, q: t.value};
 root.querySelector('[data-space-list]').innerHTML = spaceAddList(this._ctx(), this._sheet);

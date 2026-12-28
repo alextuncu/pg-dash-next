@@ -676,7 +676,16 @@ function roomsPage(ctx) {
     + setCard('', setToggle('roomCamera', p.roomCamera, 'Room camera', p.roomCamera ? 'A camera button opens its live view · not for cameras hidden on Security' : 'Off · cameras only on Security'), {key: 'room-camera'})
     + roomChoice(ctx)
     + lightMonCard(ctx)
+    + laundryCard(ctx)
     + hiddenCard(p, ['rooms']);
+}
+
+// Washers and dryers (item 166): the ones found, and the sensors each uses; a tap changes them, Add one PG Dash missed.
+function laundryCard({m, p}) {
+  const list = m.laundry || [], picks = p.laundryPicks || {};
+  const row = a => `<button class="page-row two" data-act="laundry-open" data-id="${esc(a.id)}" data-key="lr-${esc(a.id)}"><span class="ic">${icon(a.kind)}</span><span class="t"><b>${esc(a.name)}</b><small>${esc([a.label, picks[a.id] ? 'set here' : 'automatic'].join(' · '))}</small></span></button>`;
+  return setCard('Washers & dryers', `<p class="set-note">Found by their sensors · tap one to choose its sensors on this display</p>${list.length ? `<div class="page-list cols">${list.map(row).join('')}</div>` : '<div class="empty">None found. Add one if PG Dash missed it.</div>'}`,
+    {key: 'laundry-card', end: `<button class="chip" data-act="laundry-add">${icon('plus')}Add</button>`});
 }
 
 // Lights (3.0.6): the lights Around the house leaves out of its lights on, and its popup. Hold a light there to add it here.

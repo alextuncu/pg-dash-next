@@ -50,7 +50,8 @@ import {roomOf, homeSpace, spaceNamePatch, spaceTogglePatch} from './core/spaces
 import {spaceAddSheet, spaceAddList, spaceNameSheet} from './ui/spaces.js';
 import {haConfig, haCustomTag, haKey, haCardOf, haCardName, newHaId, MAX_HA_CARDS, haDashboards, haDashMessage, haDashCards, haCopyYaml, homeHaCards, pageHaCards, haPageOf, haPageKey, MAX_HA_PAGES} from './core/hacards.js';
 import {haEditSheet, haMenuSheet, haCopySheet, cardPageView, ownPageSheet} from './ui/hacards.js';
-import {findList, BROWSE_PAGE, foundSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo} from './ui/finder.js';
+import {findList, BROWSE_PAGE, foundSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
+import {laundryDevices, laundryCandidates} from './core/laundry.js';
 import {displayUnits, shows24, weatherIn, convertTemp, shownClimate} from './core/units.js';
 import {isLockedAct, isLockedHold} from './core/lock.js';
 import {CONTACT_WORDS} from './core/finder.js';
@@ -127,7 +128,7 @@ import {setZone, shownZone, zoneNames, zDate, zDay, zHour, zMonth, zSecond, zYea
 
 const SCRIPT_URL = scriptUrlOf(new Error().stack);   // where this build came from, for Refresh Dashboard
 // Settings that change how the house is read, so the model is built again when one is saved.
-const MODEL_SETTINGS = ['hidden', 'vehicleKinds', 'volumeFrom', 'mediaAdded', 'aliases', 'icons', 'placed', 'roomSensors', 'contactKinds', 'inside', 'unitTemp', 'tempStep', 'ptzPresets'];
+const MODEL_SETTINGS = ['hidden', 'vehicleKinds', 'volumeFrom', 'mediaAdded', 'aliases', 'icons', 'placed', 'roomSensors', 'contactKinds', 'laundryPicks', 'inside', 'unitTemp', 'tempStep', 'ptzPresets'];
 const HOLD_MS = 480;
 const PRESS_MS = 180;   // a finger down this long is holding, not tapping: what's under it starts to sink in
 const IDLE_CHECK_MS = 5000;          // how often to check whether it's time to return to the default page (profile.idleHome seconds after the last tap)
@@ -516,7 +517,7 @@ class PgDash extends HTMLElement {
     const {exclude} = this._config;
     const names = {...this._config.names, ...this._profile.aliases};   // this display's aliases win
     const m = buildModel({states: this._hass.states, ...this._registries}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
-      contactKinds: this._profile.contactKinds, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
+      contactKinds: this._profile.contactKinds, laundryPicks: this._profile.laundryPicks, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
     if (this._store.household().hidden.length && !this._migrating) this._migrateHidden(m);
     const now = Date.now();
     for (const [id, o] of this._opt) {
@@ -2268,6 +2269,9 @@ class PgDash extends HTMLElement {
     } else if (s.type === 'found' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
       html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
       if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }   // gone from Home Assistant while it was open
+    } else if (s.type === 'laundry' || s.type === 'laundry-add') {
+      html = s.type === 'laundry' ? laundrySheet(ctx, s.id, this._laundryInfo(s.id)) : laundryAddSheet(this._laundryCands(), s);
+      if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
     } else if (s.type === 'room') html = roomSheet(ctx, s.room || ctx.p.room, s);
     else if (s.type === 'hidden') html = hiddenSheet(ctx, s.sections || s.section);
     else if (s.type === 'confirm') html = confirmSheet(s);
@@ -3199,6 +3203,23 @@ class PgDash extends HTMLElement {
     this._render();
   }
 
+  /** A washer's or dryer's device for its sheet (item 166): its name, what PG Dash finds by itself, and its sensors. */
+  _laundryInfo(dev) {
+    const reg = this._registries, d = (reg.devices || []).find(x => x.id === dev);
+    if (!d) return null;
+    const st = this._hass.states, mine = (reg.entities || []).filter(e => e.device_id === dev && st[e.entity_id]);
+    const guess = laundryDevices(Object.fromEntries(mine.map(e => [e.entity_id, st[e.entity_id]])), new Map(mine.map(e => [e.entity_id, e])), new Map([[dev, d]])).find(a => a.id === dev) || null;
+    const sensors = mine.filter(e => e.entity_id.startsWith('sensor.'))
+      .map(e => ({id: e.entity_id, name: this._haName(e.entity_id), state: st[e.entity_id].state, unit: st[e.entity_id].attributes?.unit_of_measurement || ''})).sort((a, b) => a.name.localeCompare(b.name));
+    return {name: d.name_by_user || d.name || 'Washer', guess, sensors};
+  }
+
+  /** Devices that could be a washer or dryer PG Dash didn't find, for Add (item 166). */
+  _laundryCands() {
+    const reg = this._registries;
+    return laundryCandidates(this._hass.states, new Map((reg.entities || []).map(e => [e.entity_id, e])), new Map((reg.devices || []).map(d => [d.id, d])), (this._model.laundry || []).map(a => a.id));
+  }
+
   /** Changes a saved choice by hand, keyed in a map (`placed`, `roomSensors`, `contactKinds`); null goes back to automatic. `also`: other settings changed along with it. */
   _setChoice(k, key, v, note, also = {}) {
     const rest0 = Object.fromEntries(Object.keys(also).map(x => [x, this._profile[x]]));
@@ -3663,6 +3684,15 @@ class PgDash extends HTMLElement {
         const sec = `sensors:${room}`, hidden = this._profile.hidden[sec]?.includes(id);   // a hidden one that's chosen is shown again, so it counts
         return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id === 'none' ? `${name} shows no ${kind} here` : id ? `${name}’s ${kind} comes from ${this._haName(id)}` : `${name}’s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
       }
+      case 'laundry-add': this._sheet = {type: 'laundry-add', q: ''}; return this._render();
+      case 'laundry-open': this._sheet = {type: 'laundry', id, back: this._sheet?.type === 'laundry-add' ? this._sheet : null}; return this._render();
+      case 'laundry-set': {
+        const k = el.dataset.k, v = el.dataset.v || null, cur = {...this._profile.laundryPicks[id]}, name = this._laundryInfo(id)?.name || 'It';
+        if (v) cur[k] = v; else delete cur[k];
+        if (this._sheet?.back?.type === 'laundry-add') this._sheet = {...this._sheet, back: null};   // added: Back no longer goes to the list
+        return this._setChoice('laundryPicks', id, Object.keys(cur).length ? cur : null, `${name}: ${k === 'kind' ? (v ? `a ${v}` : 'washer or dryer automatic') : k === 'status' ? (v ? `status from ${this._haName(v)}` : 'status automatic') : v === 'none' ? 'no time left' : v ? `time left from ${this._haName(v)}` : 'time left automatic'}`);
+      }
+      case 'laundry-reset': return this._setChoice('laundryPicks', id, null, `${this._laundryInfo(id)?.name || 'It'} is back to automatic`);
       case 'contact-open': this._sheet = {type: 'contact', id, back: ['found', 'item'].includes(this._sheet?.type) ? this._sheet.type === 'found' ? this._sheet : this._sheet.back : null}; return this._render();
       case 'contact-set': {
         const v = el.dataset.v || null, name = m.contacts.find(c => c.id === id)?.name || this._haName(id);
@@ -5265,6 +5295,9 @@ class PgDash extends HTMLElement {
       } else if (t.matches('[data-tile-q]')) {
         this._sheet = {...this._sheet, q: t.value};
         root.querySelector('[data-tile-list]').innerHTML = tileAddList(this._ctx(), this._sheet);
+      } else if (t.matches('[data-laundry-search]') && this._sheet?.type === 'laundry-add') {
+        this._sheet = {...this._sheet, q: t.value};
+        root.querySelector('[data-laundry-list]').innerHTML = laundryAddList(this._laundryCands(), t.value);
       } else if (t.matches('[data-space-search]')) {
         this._sheet = {...this._sheet, q: t.value};
         root.querySelector('[data-space-list]').innerHTML = spaceAddList(this._ctx(), this._sheet);

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**Added**
+
+- **Choose a washer's or dryer's sensors by hand** ([#58](https://github.com/power-geek-tech/pg-dash-next/issues/58)): *Settings → Rooms → Washers & dryers* lists the ones PG Dash found. Tap one to choose what it is (washer or dryer), its status sensor and its time-left sensor, or none. **Add** finds an appliance PG Dash missed: pick its device, then its status sensor. These choices are per display and go out with its settings export. If a chosen sensor leaves Home Assistant, PG Dash goes back to its own guess. *Use what PG Dash finds* clears the choices.
+
 ## 3.12.3 (2026-12-27)
 
 **Changed**
