@@ -94,6 +94,10 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.12.3
+
+- 📅 **Calendar**: an event's popup says when its calendar can't be changed, and the Calendars list marks view-only calendars.
+
 ## What's new in 3.12.2
 
 - 🚗 **Garage doors and gates**: a tap asks to open a closed one, or closes an open one, and Tile Home's Close works.
