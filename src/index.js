@@ -342,7 +342,7 @@ class PgDash extends HTMLElement {
     // a hold still running would open a menu behind them, or on the next page. Leaving the app ends the touch.
     this._onBlur = () => this._dropTouch();
     addEventListener('blur', this._onBlur);
-    if (this._model) { this._startTimers(); this._watch(); this._render(); }
+    if (this._model) { this._startTimers(); this._watch(); this._carRun(); this._render(); }
   }
 
   disconnectedCallback() {
@@ -2046,9 +2046,9 @@ class PgDash extends HTMLElement {
   _render() {
     if (!this._model || !this.shadowRoot) return;
     this._followZone();
+    if (this._carPending && Object.keys(this._carPending).length) this._carCheck();   // before the drag return (item 174)
     if (this._drag) { this._dirty = true; return; }
     if (this._view === 'settings' && this._section === 'find') this._loadUsage();
-    if (this._carPending && Object.keys(this._carPending).length) this._carCheck();
     if (this._view === 'home') this._comingsCheck();
     if ((this._view === 'announce' || this._section === 'announce' || this._sheet?.type === 'alarms') && hasAnnounce(this._hass)) this._annLoad();
     const ctx = this._ctx(), pg = this.shadowRoot.querySelector('.pg'), p = this._profile;
@@ -3630,8 +3630,17 @@ class PgDash extends HTMLElement {
   _carWatch(car, what, c) {
     if (c?.running === null || !c) { this._toast(`${what === 'stop' ? 'Stop' : 'Start'} sent to ${car.name} · it may take a minute`, 'power'); return this._render(); }
     this._carPending = {...this._carPending, [car.id]: {what, at: Date.now(), updated: car.updated}};
-    this._carTimer ||= setInterval(() => this._render(), 2000);   // only while a start or stop is on its way
+    this._carRun();
     this._render();
+  }
+  /** The pending check's own timer (item 174): it runs whatever redraws, mid-drag too, and starts again when the card comes back. */
+  _carRun() {
+    if (this._carTimer || !Object.keys(this._carPending || {}).length) return;
+    this._carTimer = setInterval(() => {
+      const n = Object.keys(this._carPending || {}).length;
+      this._carCheck();
+      if (Object.keys(this._carPending || {}).length !== n) { if (this._drag) this._dirty = true; else this._render(); }
+    }, 2000);
   }
   _carCheck() {
     const now = Date.now(), left = {};
@@ -3856,6 +3865,7 @@ class PgDash extends HTMLElement {
       case 'car-unlock': return this._sensitive({id, domain: 'lock', fullName: this._haName(id)}, 'unlock');
       // Remote start (punch list 62): only what the car's integration offers. A start asks first (with the safety note) and is watched
       // until the car says it's running; a car that starts through its integration's action asks how long and how warm.
+      case 'car-wait-off': { const {[el.dataset.v]: gone, ...rest} = this._carPending || {}; if (!gone) return; this._carPending = rest; if (!Object.keys(rest).length) { clearInterval(this._carTimer); this._carTimer = null; } return this._render(); }
       case 'car-start': case 'car-stop': case 'car-extend': {
         const car = (m.cars || []).find(c => c.id === el.dataset.v), c = car && carControls(car, this._hass.states, this._hass.services);
         if (!c) return;
