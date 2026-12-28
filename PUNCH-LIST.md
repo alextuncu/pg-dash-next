@@ -327,6 +327,12 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [x] 166. Choose a washer's or dryer's sensors by hand (roadmap *Later*, GitHub #58 follow-up) · *Sonnet* (next release, built 2026-12-27 in an Opus session, not published. Profile `laundryPicks` {device: {kind, status, time}} (cleanLaundry() in src/core/profiles.js, export filter in transfer.js); `laundryDevices(…, picks)` in src/core/laundry.js: a chosen status sensor makes a device an appliance, a chosen kind or time wins, `time: 'none'` drops it, a gone sensor falls back; `laundryCandidates()` lists devices with a sensor that reports words. UI: *Washers & dryers* card on Settings → Rooms (`laundryCard()` in src/ui/settings.js), sheets `laundry` and `laundry-add` (`laundrySheet()`, `laundryAddSheet()` in src/ui/finder.js; `_laundryInfo()`, `_laundryCands()` in src/index.js). Test test/item166.test.js; full suite 1293 pass. Checked in the demo at 1920×1080 and 390×844: Add → device → status → card says *set here*; Undo toast; *Use what PG Dash finds* clears it; no console errors. Off the roadmap.)
 - [x] 167. Sensor tiles for any reading (roadmap *Later*) · *Opus* (3.13.0, built 2026-12-27; you said build it and publish 3.13.0 with 166. src/core/sensortiles.js: `m.sensorItem(id)` and `m.sensorList()`, worked out lazily for sensor, binary_sensor, number and input_number, skipping ones hidden in HA or on the display. Tiles: card `sensor` in src/core/cardreg.js (Add panel group *Sensors*, after Room reading so room sensors keep it; never for an id in `m.entities`), drawn by `TILE_VIEWS.sensor` in src/ui/tiles.js, a tap opens HA's more-info. Classic Home: *Add shortcuts → Sensors* (`SC_PICKS`, source `shortcuts` in src/ui/sheets.js, not in the Clock or PG button pickers), `shortcutItem()` falls back to `m.sensorItem`, `shortcutButton()` draws it read-only with its value, the hold menu works for it. Test test/item167.test.js. Demo: Tiles tile at 1024×768, Classic shortcut at 1920, hold menu, no console errors. Off the roadmap.)
 
+**168 on** (added 2026-12-28 from your notes and the GitHub issues; details under *168 on* below. Normal rules: one item at a time, plan first, nothing pushed or released until you say)
+
+- [x] 168. Alarms popup on a Kiosk Satellite tablet: *This tablet’s own alarms* filled only part of its row, with the arrow mid-card · *Sonnet* (next release, built 2026-12-28 in an Opus session, not published. Cause: the text span had no grow and `.pick small` caps at 220 px, so the `.end` arrow sat right after the text. `.al-ks-t{flex:1}`, `small{max-width:none}`, `.end{margin-left:auto}` in `ALARMS_CSS` (src/ui/alarms.js). test/item168.test.js. Checked in the demo with `window.kioskSatellite` set at 1920×1080, 1024×768, 800×1280, 600×1024 and 390×844: arrow 13 to 17 px from the right edge. Not on the real tablet)
+- [ ] 169. Skip an alarm's next ring, one alarm at a time · *Opus* (**waiting for your OK on the plan below**)
+- [ ] 170. GitHub #54/#55 follow-up: Compact at 50 to 60% width (and a phone in landscape) leaves Around the house and Shortcuts half empty while *3 Home Assistant cards not shown* opens Layout & Pages, which can't show them · *Opus* (*investigate first*)
+
 ## How to work through this list. Read this first.
 
 **Do one item at a time.** Do not start the next item until I've reviewed the current one and said to go on. Do not batch items together, even small ones. If you notice something worth fixing outside the current item, add it to *Found along the way* at the bottom instead of fixing it now. For each item:
@@ -1794,6 +1800,20 @@ From the GitHub issues opened 2026-12-27. Reporters are thanked by name in the r
 - A pick whose sensor is gone falls back to the guess, silently.
 - Tests in a new release test file; demo check of the Settings list at the usual sizes.
 - Then take the entry off ROADMAP.md.
+
+### 168 on: added 2026-12-28
+
+**169. Skip an alarm's next ring.** You asked 2026-12-28: wake before the alarm, skip just the upcoming ring, especially on a weekly alarm; with three alarms 15 minutes apart, skip each on its own. **Plan (waiting for your OK):**
+
+- How it works in Home Assistant: each alarm is an automation PG Dash writes (`alarmAutomation()`, src/core/alarms.js), and it must still not ring with every dashboard closed. So a skip goes into the automation itself: a template condition `{{ now().strftime('%Y-%m-%d') != 'YYYY-MM-DD' }}`, the date of the skipped ring in Home Assistant's time zone. After that day it's harmless, and the next save drops it.
+- Stored on the alarm: `skip` (that date, or null) in `cleanAlarm()`, so every display shows it. `nextRing()` steps past a skipped day, so Home's next alarm, the clock and the Tiles alarm list show the one after.
+- In the Alarms list: each repeating alarm's row gets **Skip next** (a chip beside the switch), which saves the alarm and rewrites its automation the way the switch does; a skipped row reads *Skipping Tue · next Wed 6:45* with **Undo**. Each alarm skips on its own, so 6:00, 6:15 and 6:30 can be skipped one by one. A one-time alarm has no Skip: its switch already does that.
+- Maybe also: a hold on Home's next-alarm line opens *Skip this one*, and **Skip all this morning** when several ring within the next few hours.
+- Who: like the on/off switch, admins only (writing automations needs an admin). Non-admins would need a helper the automation reads (an `input_text` an admin's PG Dash creates once), which is more setup; left out unless you want it.
+- Kiosk Satellite's own alarms can't be skipped from PG Dash (no bridge call for it).
+- Tests: `cleanAlarm` keeps/clears `skip`, `nextRing` skips the day, the automation carries the condition only while a skip is set, the row text. Demo check at the usual sizes.
+
+**170. Compact at half width (GitHub #54, #55).** dalmax61, 2026-12-28: with the HA sidebar open at 50 to 60% width, and on a phone in landscape, Home stays Compact with Around the house and Shortcuts half empty, and *3 Home Assistant cards not shown* opens Layout & Pages, which doesn't show them. Narrower restacks fine; wider shows them. Look at what picks Compact there, whether Compact can draw HA cards in the spare height (or one more column), and what the notice should open (the cards themselves, in a popup?) and how visible it should be.
 
 ## Roadmap research notes
 
