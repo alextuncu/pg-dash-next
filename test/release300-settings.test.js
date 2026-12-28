@@ -36,7 +36,7 @@ test('This Device is shorter: Animation in Appearance, the tutorial in About, Lo
   for (const gone of ['data-k="animations"', 'lesson-open-again', 'data-k="navScroll"', 'Touch and lock']) assert.ok(!dev.includes(gone), gone);
   assert.match(dev, /Lock &amp; IDs|Lock & IDs/);
   assert.match(page('look'), /data-k="animations"/);
-  assert.match(page('about'), /Dashboard Tutorial[\s\S]*lesson-open-again[\s\S]*Support information/);
+  assert.match(page('about'), /Software update[\s\S]*Support information[\s\S]*Dashboard Tutorial[\s\S]*lesson-open-again[\s\S]*Support PG Dash/);
 });
 
 test('Home Page: Cards on Home with each card’s options under it, then Around the house and Shortcuts', () => {

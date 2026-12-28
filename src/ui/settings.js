@@ -223,7 +223,7 @@ function aboutCard(ctx) {
           ...(d ? [['Orientation', d.width > d.height ? 'Landscape' : 'Portrait']] : []), ['Browser', browser ? `${browser.name}${browser.version ? ` ${browser.version}` : ''}` : 'Unknown']])}
         <div class="sect-t">This dashboard</div>
         ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms · ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights · ${m.players.length} players · ${m.shortcuts.length} shortcuts`], ['Made by', '© 2026 Power Geek Technologies · MIT license']])}
-      </section>${haCard(ctx)}${githubCard()}${supportCard()}`;
+      </section>${haCard(ctx)}${githubCard()}${tutorialCard()}${supportCard()}`;   // Software update first; Help right above Support (2026-12-28)
 }
 
 /**
@@ -963,7 +963,7 @@ export const SETTINGS_PAGES = {
   alerts: ['Alerts', 'bell', alertsPage, ifOn('alerts', ({p}) => (p.ignored.length ? `${p.ignored.length} ignored` : 'Nothing ignored'))],
   find: ['Find a Device', 'search', findPage, () => 'See where something is, or add it'],
   backup: ['Backup & Reset', 'refresh', backupCard, () => 'Refresh · Export · Import'],
-  about: ['About', 'info', c => tutorialCard() + aboutCard(c), ({version, updStatus: u, admin}) => (u?.installed && !u.installing && compareVersions(version, u.installed) < 0 ? `Version ${version} · refresh for ${u.installed}`
+  about: ['About', 'info', c => aboutCard(c), ({version, updStatus: u, admin}) => (u?.installed && !u.installing && compareVersions(version, u.installed) < 0 ? `Version ${version} · refresh for ${u.installed}`
     : admin && u?.ready ? `Version ${version} · ${u.version} is ready` : `Version ${version}`)],
 };
 const SETTINGS_GROUPS = [['This display', ['device', 'navigation', 'look', 'clock', 'hidden']], ['Pages & features', ['home', 'rooms', 'climate', 'covers', 'media', 'security', 'calendar', 'tasks', 'vehicles', 'sports', 'announce', 'alerts']], ['Tools & support', ['find', 'backup', 'about']]];
