@@ -145,6 +145,7 @@ export function openingKind(id, name, deviceClass) {
  * @param {Record<string,string>} [opts.roomSensors] "area|temperature" or "area|humidity" → the sensor chosen for that room's reading
  * @param {Record<string,string>} [opts.contactKinds] door or window sensor → what it's on (CONTACT_KINDS), instead of the guess from its name
  * @param {Record<string,string[]>} [opts.hiddenSensors] room → its sensors hidden on this display: they don't count toward the room's reading
+ * @param {Record<string,object>} [opts.laundryPicks] device → {kind, status, time}: a washer's or dryer's sensors set by hand (laundry.js)
  * @param {Record<string,string>} [opts.vehicleKinds] device → 'car' or 'house', set by hand (vehicles.js)
  * @param {Record<string,string>} [opts.volumeFrom] player → the player whose volume its card shows and changes
  * @param {string[]} [opts.keep] temperature sensors to read even when Home Assistant hides them (the Inside tile's)
@@ -433,7 +434,7 @@ export function buildModel(ha, opts = {}) {
   const remotes = remoteIndex(registry, ha.states || {});
   for (const e of Object.values(entities)) if (e.kind === 'media') e.remote = remoteFor(e.id, registry, remotes);
   // Washers and dryers (laundry.js): their Power switch's tile shows the cycle, and comes into its room by itself.
-  const laundry = laundryDevices(ha.states || {}, registry, devices, id => entities[id]?.room || null, opts.now || Date.now());
+  const laundry = laundryDevices(ha.states || {}, registry, devices, id => entities[id]?.room || null, opts.now || Date.now(), opts.laundryPicks);
   for (const a of laundry) {
     const area = devices.get(a.id)?.area_id;
     if (!a.room && rooms[area]) a.room = area;
