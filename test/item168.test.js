@@ -8,5 +8,5 @@ test('the tablet alarms row: its text grows, the arrow is pushed to the end', ()
   assert.match(html, /class="pick al-ks"[^>]*><span class="ic">[\s\S]*?<span class="al-ks-t">/);
   assert.match(ALARMS_CSS, /\.al-ks>\.al-ks-t\{flex:1;min-width:0\}/);
   assert.match(ALARMS_CSS, /\.al-ks small\{max-width:none\}/);
-  assert.match(ALARMS_CSS, /\.al-ks>\.end\{margin-left:auto/);
+  assert.match(ALARMS_CSS, /\.al-ks>\.end\{margin-left:auto;flex:none!important/);
 });
