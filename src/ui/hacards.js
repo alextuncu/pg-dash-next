@@ -4,7 +4,7 @@
 import {icon} from './icons.js';
 import {esc} from './html.js';
 import {itemBits, sectionAttr} from './arrange.js';
-import {haConfig, haCardName, haKey, haCardOf, HA_THEME_VARS, homeHaCards, pageHaCards, haPageKey, MAX_HA_CARDS, HA_PAGE_ICONS} from '../core/hacards.js';
+import {haConfig, haCardName, haKey, haCardOf, HA_THEME_VARS, homeHaCards, pageHaCards, haPageKey, MAX_HA_CARDS, HA_PAGE_ICONS, HA_SCALES} from '../core/hacards.js';
 
 const haCloseX = `<span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span>`;
 const haDots = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>';
@@ -61,8 +61,15 @@ export function haEditSheet(ctx, s) {
     <div class="sect-t ha-yt">YAML<button class="chip" data-act="hacard-copy">${icon('copy')}Copy from a dashboard</button></div><textarea class="field ha-yaml" data-ha-yaml spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="The card’s YAML" placeholder="type: custom:mushroom-light-card&#10;entity: light.lamp">${esc(s.yaml || '')}</textarea>
     ${err}
     <p class="hint">Paste a card’s YAML from its documentation, or from a dashboard: its ⋮ → Edit → Show code editor. A custom card must be installed in Home Assistant first, from Settings → Marketplace. PG Dash’s safety questions don’t cover these cards: a lock card unlocks without asking.</p>
+    ${s.page ? haLookRows(s) : ''}
     ${s.shown != null && !r?.error ? `<div class="sect-t">Preview</div><div class="ha-pv card">${haHost('draft')}</div>` : ''}
     <div class="sheet-actions"><button class="btn" data-act="hacard-preview">${icon('refresh')}Preview</button><button class="btn primary" data-act="hacard-save">${icon('check')}${s.id ? 'Save' : s.page ? 'Add to the page' : 'Add to Home'}</button></div>`;
+}
+
+function haLookRows(s) {
+  const seg = (act, list, now) => `<div class="seg">${list.map(([v, label]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === now}">${label}</button>`).join('')}</div>`;
+  return `<div class="sect-t">Width</div>${seg('hacard-fill', [['', 'One column'], ['1', 'Fill the page']], s.fill ? '1' : '')}
+    <div class="sect-t">Size</div>${seg('hacard-scale', [['', 'Auto'], ...HA_SCALES.map(n => [String(n), `${n}%`])], String(s.scale || ''))}`;
 }
 
 /** Holding a card on Classic's or a phone's Home, or its ⋯: edit, delete, hide them all from Home. */
@@ -139,7 +146,8 @@ export function cardPageView(ctx, pg) {
   const end = locked ? '' : `<span class="end">${add}<button class="iconbtn" data-act="cpage-edit" data-id="${esc(pg.id)}" aria-label="${esc(`${pg.name}: page settings`)}">${icon('settings')}</button></span>`;
   const body = list.length ? `<div class="hp-grid" data-key="hpg-${esc(pg.id)}">${list.map(c => {
     const k = haKey(c.id);
-    return `<section class="card hacard" data-hold="${esc(k)}" data-sec="page-ha" data-key="hac-${esc(c.id)}">${haStrip(ctx, c, k, 'page-ha')}${haHost(k)}</section>`;
+    const look = `${c.fill ? ' fill' : ''}${c.scale ? ' scaled' : ''}`, size = c.scale ? ` style="--ha-scale:${c.scale / 100}"` : '';
+    return `<section class="card hacard${look}"${size} data-hold="${esc(k)}" data-sec="page-ha" data-key="hac-${esc(c.id)}">${haStrip(ctx, c, k, 'page-ha')}${haHost(k)}</section>`;
   }).join('')}</div>`
     : `<div class="empty hp-empty">${icon(pg.icon)}<div>${locked ? 'No cards on this page yet. Turn off Interface lock to add one.' : 'No cards yet. Add any Lovelace card in YAML, or copy one from a dashboard.'}</div>${add}</div>`;
   return `<div class="view hp-view" data-key="${esc(key)}"><div class="page-h"><h1>${esc(pg.name)}</h1><span class="sub">${list.length === 1 ? '1 Home Assistant card' : `${list.length} Home Assistant cards`}</span>${end}</div>${body}</div>`;
@@ -158,6 +166,11 @@ export function ownPageSheet(ctx, s) {
 export const HA_STYLES = `
 .hp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:var(--gap,14px);align-items:start;min-width:0}
 .hp-grid>.hacard{max-height:calc(100vh - 120px)}
+.hp-grid>.hacard.fill{grid-column:1/-1}
+.hp-grid>.hacard>.ha-host{--ha-zoom:var(--z,1)}
+.hp-grid>.hacard.scaled>.ha-host{--ha-zoom:var(--ha-scale);zoom:calc(var(--ha-scale) / var(--z,1))}
+/* The height left under the page's and the card's headings, for cards that can fit it; --clanradar-page-height is Clan Radar's. */
+.pg:not([data-layout=phone]) .hp-grid>.hacard.fill>.ha-host{--pg-card-height:calc((var(--pg-h,100vh) - 234px * var(--z,1)) / var(--ha-zoom));--clanradar-page-height:var(--pg-card-height)}
 .hp-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .hp-empty>svg{width:36px;height:36px;opacity:.6}
 .hp-name{width:100%;box-sizing:border-box}

@@ -19,8 +19,12 @@ export function cleanHaCards(v, pageIds = []) {
   const seen = new Set(), count = {};
   return v.filter(c => c && typeof c === 'object' && typeof c.id === 'string' && /^[a-z0-9]{1,12}$/.test(c.id) && typeof c.yaml === 'string' && !seen.has(c.id) && seen.add(c.id))
     .filter(c => (c.page == null || pageIds.includes(c.page)) && (count[c.page || ''] = (count[c.page || ''] || 0) + 1) <= MAX_HA_CARDS)
-    .map(c => ({id: c.id, name: typeof c.name === 'string' ? c.name.trim().slice(0, 60) : '', yaml: c.yaml.slice(0, HA_YAML_MAX), ...(c.page ? {page: c.page} : {})}));
+    .map(c => ({id: c.id, name: typeof c.name === 'string' ? c.name.trim().slice(0, 60) : '', yaml: c.yaml.slice(0, HA_YAML_MAX), ...(c.page ? {page: c.page, ...haLook(c)} : {})}));
 }
+
+/** A page card's own size, in percent of normal; without one it's enlarged along with PG Dash. */
+export const HA_SCALES = [100, 90, 85, 75];
+export const haLook = c => ({...(c.fill === true ? {fill: true} : {}), ...(HA_SCALES.includes(c.scale) ? {scale: c.scale} : {})});
 
 /** Home's Home Assistant cards (not those on a page of their own). */
 export const homeHaCards = p => (p.haCards || []).filter(c => !c.page);
