@@ -71,6 +71,14 @@ test('the card: the number, what each part gives, and the graph once it has load
   assert.doesNotMatch(energyCard(ctx({energy: 'sensor.plug'})), /en-by/, 'one sensor: just its number');
 });
 
+test('the batteries’ charge shows beside their power, averaged over those reporting', () => {
+  const withSoc = energyRates({energy_sources: [...PREFS.energy_sources, {type: 'battery', stat_soc: 'sensor.soc1'}, {type: 'battery', stat_soc: 'sensor.soc2'}]});
+  const card = socs => energyCard(ctx({}, 'wide', {energy: {rates: withSoc, hist: null}, states: {...states, ...socs}}));
+  assert.match(card({'sensor.soc1': {state: '60'}, 'sensor.soc2': {state: '71'}}), /Battery 66% <b class="num">−100 W/);
+  assert.match(card({'sensor.soc1': {state: '60'}, 'sensor.soc2': {state: 'unavailable'}}), /Battery 60% </);
+  assert.match(card({}), /Battery <b/);
+});
+
 test('placed above Shortcuts on wide screens and above Family elsewhere; never on Compact or Mini', () => {
   assert.deepEqual(homeArrangement(ctx().p, 'wide')[2], ['status', 'camera', 'shades', 'energy', 'sports', 'sc', 'hacards']);
   const portrait = homeArrangement(ctx().p, 'portrait');
