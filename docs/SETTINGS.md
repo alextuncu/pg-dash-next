@@ -155,6 +155,7 @@ Tap the clock (on Tiles, or Home's clock card), then **Alarm** beside *Timer*. A
 - **Voice:** an alarm that rings on speakers reads out in the house voice, or in a voice chosen for it with **Voice → Choose** (the same picker as Announcements).
 - **How:** each alarm is an automation in Home Assistant (*PG Dash alarm: …*), so it rings whether or not a dashboard is open, as long as Home Assistant and the speaker, tablet or phone are up. It says its message, once or 3 or 5 times, 30 seconds apart. An alarm with no days rings once and then switches itself off. Change or delete alarms in PG Dash, so every display keeps the same list.
 - **On a Kiosk Satellite display**, **This tablet's own alarms** opens Kiosk Satellite's alarm screen: those ring on the tablet even with PG Dash closed, and anyone can set them there.
+- **Tablet alarms** *(next release)*: every Kiosk Satellite tablet's own alarms, one group per tablet (this one first), on any display. **Skip next** skips that alarm's next ring and no other, so three alarms 15 minutes apart can each be skipped on their own; a repeating alarm rings again on its next day, a one-time one turns off. A skipped one reads *Skipping Tue · next Wed*. There's no undo from PG Dash: turn the alarm off and on in Kiosk Satellite to bring the ring back. Needs **Expose kiosk entities** on in Kiosk Satellite's *Settings > ESPHome*, which adds the tablet's `alarm_list` and `alarm_skip` actions to Home Assistant; any user can skip.
 
 ## Sports: TeamTracker or Wrestling Tracker off on one display
 

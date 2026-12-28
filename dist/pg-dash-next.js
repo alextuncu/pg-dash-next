@@ -12128,6 +12128,32 @@ a.btn,a.chip{text-decoration:none}a.chip{color:inherit}
 .pg[data-layout=phone] .ann-opts .seg>button:last-child:nth-child(odd){grid-column:1/-1}
 .pg[data-layout=phone] .ann-vol{max-width:none;margin-top:12px;padding:0 2px}
 `;
+// \u2500\u2500 src/core/ksalarms.js
+const KS_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const KS_LIST = /^(\w+)_alarm_list$/;
+const ksSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+function ksAlarmKiosks(services, kioskName = null) {
+const es = services?.esphome || {}, own = ksSlug(kioskName);
+return Object.keys(es).map(k => KS_LIST.exec(k)?.[1]).filter(node => node && es[`${node}_alarm_skip`])
+.map(node => ({node, name: ksNodeName(node), own: !!own && (node === own || node === `ks_${own}` || `ks_${node}` === own)}))
+.sort((a, b) => b.own - a.own || a.name.localeCompare(b.name));
+}
+const ksNodeName = node => String(node).replace(/^ks_/, '').split('_').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ') || 'Tablet';
+const ksMs = v => { const t = typeof v === 'string' && v ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : null; };
+function ksAlarmFrom(a) {
+if (!a || typeof a !== 'object' || typeof a.alarm_id !== 'string' || !a.alarm_id || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time)) return null;
+const days = [...new Set((Array.isArray(a.days) ? a.days : []).map(d => KS_WD.indexOf(d)).filter(d => d >= 0))].sort();
+return {id: a.alarm_id, label: typeof a.label === 'string' ? a.label.slice(0, 60) : '', time: a.time, days, on: a.enabled === true, next: ksMs(a.next_ring), skipped: ksMs(a.skipped_ring)};
+}
+function ksAlarmsFrom(res) {
+const list = (res?.response ?? res)?.alarms;
+return (Array.isArray(list) ? list : []).map(ksAlarmFrom).filter(Boolean)
+.sort((a, b) => a.time.localeCompare(b.time) || a.label.localeCompare(b.label));
+}
+const ksListMessage = node => ({type: 'call_service', domain: 'esphome', service: `${node}_alarm_list`, service_data: {}, return_response: true});
+const ksSkipMessage = (node, id) => ({type: 'call_service', domain: 'esphome', service: `${node}_alarm_skip`, service_data: {alarm_id: id}, return_response: true});
+const ksSkipped = (a, now) => !!a.skipped && a.skipped > now;
+const ksCanSkip = a => a.on && !!a.next;
 // \u2500\u2500 src/ui/alarms.js
 const alarmPeople = states => Object.keys(states || {}).filter(id => id.startsWith('person.')).map(id => ({id, name: states[id].attributes?.friendly_name || id.slice(7)})).sort((a, b) => a.name.localeCompare(b.name));
 function ringDay(at, now) {
@@ -12145,7 +12171,7 @@ return s.draft ? alarmForm(ctx, s) : alarmList(ctx);
 }
 function alarmList(ctx) {
 const admin = !!ctx.user?.is_admin, alarms = ctx.alarms || [], names = alarmNames(ctx), now = ctx.now;
-const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('bell')}</span><div><h2>Alarms</h2><span>${alarms.length ? `${alarms.length} in the house` : 'None yet'}</span></div><span class="end">${closeX}</span></div>${clockTabs(ctx, 'alarm')}`;
+const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('bell')}</span><div><h2>Alarms</h2><span>${alarms.length ? `${alarms.length} in the house` : ctx.ksAlarms?.kiosks?.length ? 'On your tablets' : 'None yet'}</span></div><span class="end">${closeX}</span></div>${clockTabs(ctx, 'alarm')}`;
 const ks = ctx.kiosk ? `<button class="pick al-ks" data-act="alarms-ks"><span class="ic">${icon('tablet')}</span><span class="al-ks-t"><b>This tablet\u2019s own alarms</b><small>Set in Kiosk Satellite; they ring here even with PG Dash closed</small></span><span class="end">${icon('chev')}</span></button>` : '';
 const people = Object.fromEntries(alarmPeople(ctx.states).map(x => [x.id, x.name]));
 const row = a => {
@@ -12158,7 +12184,28 @@ return `<div class="al-row${on ? '' : ' off'}"><button class="al-main" ${admin ?
 const add = admin ? `<div class="sheet-actions"><button class="btn primary" data-act="alarm-new">${icon('plus')}New alarm</button></div>`
 : `<p class="hint">${icon('info')} Only an administrator can make or change Home Assistant alarms${ctx.kiosk ? '. This tablet\u2019s own alarms are yours to set above.' : '.'}</p>`;
 const why = '<p class="hint">These are Home Assistant alarms: they ring on the speakers, tablets and phones you choose, whether or not a dashboard is open, as long as Home Assistant is running. A phone or tablet\u2019s own alarm clock can\u2019t be set from a web page.</p>';
-return `${head}${ks}<div class="al-list">${alarms.map(row).join('') || (ks ? '' : '<div class="empty">No alarms yet.</div>')}</div>${add}${why}`;
+const tabs = ksAlarmsList(ctx);
+return `${head}${ks}${tabs}<div class="al-list">${alarms.map(row).join('') || (ks || tabs ? '' : '<div class="empty">No alarms yet.</div>')}</div>${add}${why}`;
+}
+function ksAlarmsList(ctx) {
+const k = ctx.ksAlarms, now = ctx.now;
+if (!k?.kiosks?.length) return '';
+let skipped = false;
+const group = t => {
+const r = k.by?.[t.node] || {}, alarms = r.alarms || [];
+const rows = alarms.map(a => {
+const sk = ksSkipped(a, now), busy = k.busy === `${t.node}/${a.id}`;
+if (sk) skipped = true;
+const when = sk ? `Skipping ${ringDay(a.skipped, now)}${a.next ? ` \u00b7 next ${ringDay(a.next, now)}` : ''}` : a.next ? ringDay(a.next, now) : a.on ? '' : 'Off';
+const sub = [alarmDays(a.days), when].filter(Boolean).join(' \u00b7 ');
+return `<div class="al-row ks-al${a.on && !sk ? '' : ' off'}"><div class="al-main"><b class="num">${esc(alarmTime(a.time, ctx.use24))}</b><span><b>${esc(a.label || 'Alarm')}</b><small>${esc(sub)}</small></span></div>
+        ${ksCanSkip(a) && !sk ? `<button class="chip" data-act="ks-skip" data-node="${esc(t.node)}" data-id="${esc(a.id)}" ${busy ? 'disabled' : ''}>${icon('next')}${busy ? 'Skipping\u2026' : 'Skip<span class="ks-long"> next</span>'}</button>` : ''}</div>`;
+}).join('');
+const body = rows || `<div class="empty">${r.loading || !r.alarms && !r.error ? 'Looking\u2026' : r.error ? 'Couldn\u2019t read this tablet\u2019s alarms.' : 'No alarms on this tablet.'}</div>`;
+return `<div class="al-sect ks-tab"><small>${esc(t.own ? `${t.name} \u00b7 this tablet` : t.name)}</small><div class="al-list">${body}</div></div>`;
+};
+const html = k.kiosks.map(group).join('');
+return `<div class="ks-alarms"><div class="sect-t">Tablet alarms</div>${html}${skipped ? '<p class="hint">To bring a skipped ring back, turn that alarm off and on in Kiosk Satellite.</p>' : ''}</div>`;
 }
 function alarmForm(ctx, s) {
 const d = s.draft, places = ctx.alarmPlaces || {sats: [], phones: []}, names = alarmNames(ctx), people = alarmPeople(ctx.states);
@@ -12210,7 +12257,9 @@ const ALARMS_CSS = `
 .al-main:disabled{cursor:default}
 .al-main>b{font-size:26px;font-weight:700;min-width:5.2ch}
 .al-main>span{display:flex;flex-direction:column;min-width:0}.al-main small{color:var(--ink3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.al-ks{width:100%;box-sizing:border-box;margin-bottom:6px}.al-ks>.al-ks-t{flex:1;min-width:0}.al-ks small{max-width:none}.al-ks>.end{margin-left:auto;flex:none}
+.ks-alarms{margin:4px 0 10px}.ks-alarms .al-list{margin:0}.ks-tab{margin-top:8px}.ks-al .al-main{cursor:default}.ks-al>.chip{flex:none}.al-main>b{white-space:nowrap}
+.pg[data-layout=phone] .al-main{gap:10px;padding:8px 6px}.pg[data-layout=phone] .al-main>b{font-size:21px;min-width:0}.pg[data-layout=phone] .ks-long{display:none}
+.al-ks{width:100%;box-sizing:border-box;margin-bottom:6px}.al-ks>.al-ks-t{flex:1;min-width:0}.al-ks small{max-width:none}.al-ks>.end{margin-left:auto;flex:none!important}
 .al-form{display:flex;flex-direction:column;gap:12px}
 .al-top{display:flex;gap:10px}.al-top .field{min-width:0}.al-top .al-time{flex:none;width:9.5em;font-size:22px;font-weight:700}.al-top .field:last-child{flex:1}
 .al-sect small{display:block;color:var(--ink3);font-size:12px;margin:0 0 6px}
@@ -20159,7 +20208,7 @@ const d = new Date(h.datetime), hr = zHour(d);
 return {label: use24 ? `${hr}:00` : `${hr % 12 || 12}${hr < 12 ? 'a' : 'p'}`, condition: h.condition, temperature: h.temperature};
 });
 return {
-m, p, now, use24, tabs: this._tabs(), arrange: this._arrange, user: this._hass.user || null, kiosk: !!window.kioskSatellite, kioskName: this._kioskName, events: this._calShown(this._events), tickerEvents: this._tickerList(), states: this._hass.states,
+m, p, now, use24, tabs: this._tabs(), arrange: this._arrange, user: this._hass.user || null, kiosk: !!window.kioskSatellite, kioskName: this._kioskName, ksAlarms: this._ksAlarmsCtx(), events: this._calShown(this._events), tickerEvents: this._tickerList(), states: this._hass.states,
 timers: p.timersOn === false ? [] : timerList(this._hass.states, this._ksTimers, +now), ksTimers: this._ksTimers || null, sw: this._swGet(),
 services: this._hass.services || {}, carPending: this._carPending || {}, tempUnit: this._hass.config?.unit_system?.temperature, ann: this._ann.info ? {...this._ann, info: this._annInfo()} : this._ann, annInstalled: hasAnnounce(this._hass), annCan: this._annCan(), annTts: this._annTts, annTargetN: this._ann.info ? this._annTargets().ids.length : 0, hassLang: this._annLang(), country: this._hass.config?.country || '', annSets: this._store.household().announceSets || [], alarms: this._store.household().alarms || [], mediaDir: mediaDir(this._hass.config), alarmPlaces: alarmPlaces(this._hass, this._registries.devices || []),
 tilePage: this._tilePage || 0, scPage: this._scPage || 0, volShow: this._volShow || null, watchCleared: this._store.household().watchCleared || {}, camShortcuts: this._store.household().camShortcuts || {}, tilePhotos: this._store.household().tilePhotos || {},
@@ -20800,6 +20849,42 @@ _haptic() { try { navigator.vibrate?.(8); } catch { } }
 _alarmOpen(draft = null, edit = null) {
 this._alarmRecStop(false);
 this._sheet = draft ? {type: 'alarms', draft, edit} : {type: 'alarms'};
+if (!draft && this._ksAl) this._ksAl.at = 0;
+this._render();
+}
+_ksAlarmsCtx() {
+const s = this._sheet;
+if (s?.type !== 'alarms' || s.draft) return null;
+const kiosks = ksAlarmKiosks(this._hass?.services, this._kioskName);
+if (!kiosks.length) return null;
+this._ksLoad(kiosks);
+return {kiosks, by: this._ksAl.by, busy: this._ksAl.busy || null};
+}
+_ksLoad(kiosks, force = false) {
+const k = this._ksAl ||= {by: {}, at: 0};
+if (!force && Date.now() - k.at < 60e3) return;
+k.at = Date.now();
+for (const t of kiosks) {
+k.by[t.node] = {...k.by[t.node], loading: true};
+this._hass.connection.sendMessagePromise(ksListMessage(t.node))
+.then(res => { k.by[t.node] = {alarms: ksAlarmsFrom(res)}; }, () => { k.by[t.node] = {alarms: k.by[t.node]?.alarms || null, error: true}; })
+.then(() => { if (this._sheet?.type === 'alarms') this._render(); });
+}
+}
+async _ksSkip(node, id) {
+const k = this._ksAl, list = k?.by[node]?.alarms, a = list?.find(x => x.id === id);
+if (!a || k.busy) return;
+k.busy = `${node}/${id}`;
+this._render();
+try {
+const got = ksAlarmFrom((await this._hass.connection.sendMessagePromise(ksSkipMessage(node, id)))?.response);
+if (got) k.by[node] = {...k.by[node], alarms: list.map(x => (x.id === id ? got : x))};
+this._toast(`Skipped ${a.label || 'the alarm'} at ${alarmTime(a.time, this._use24())}`, 'check');
+} catch (e) {
+this._toast(`Couldn\u2019t skip it \u00b7 ${e?.message || e?.error?.message || 'the tablet didn\u2019t answer'}`, 'alert');
+}
+k.busy = null;
+this._ksLoad(ksAlarmKiosks(this._hass?.services, this._kioskName), true);
 this._render();
 }
 _alarmDraft(id = null) {
@@ -22041,6 +22126,7 @@ case 'alarm-new': return this._alarmOpen(this._alarmDraft());
 case 'alarm-edit': return this._alarmOpen(this._alarmDraft(id), id);
 case 'alarm-back': return this._alarmOpen();
 case 'alarm-on': return this._alarmToggle(id);
+case 'ks-skip': return this._ksSkip(el.dataset.node, id);
 case 'alarm-save': return this._alarmSave();
 case 'alarm-del': return this._alarmDelete(id);
 case 'alarm-day': case 'alarm-sat': case 'alarm-phone': {

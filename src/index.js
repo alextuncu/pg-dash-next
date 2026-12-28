@@ -103,6 +103,7 @@ import {vehicleDevices} from './core/vehicles.js';
 import {renderSports, teamSheet, teamMenuSheet} from './ui/sports.js';
 import {renderAnnounce, annPickSheet, annPickList, annSpeakerSheet, annGroupSheet, annVoiceSheet} from './ui/announce.js';
 import {alarmsSheet} from './ui/alarms.js';
+import {ksAlarmKiosks, ksAlarmsFrom, ksAlarmFrom, ksListMessage, ksSkipMessage} from './core/ksalarms.js';
 import {cleanAlarm, alarmRings, alarmAutoId, alarmAutomation, alarmEntity, alarmOn, alarmTime, alarmPlaces, alarmSays, alarmSoundName, alarmSoundId, mediaDir, ALARM_REC_MAX} from './core/alarms.js';
 import {hasAnnounce, micSupport, readInfo, recType, choiceTargets, annError, annSentLine, annShown, withAllPlayers, VOICE_SAMPLE, cleanVoice, voiceData, readEngines, readVoices, voiceSpot, annIdleChoice} from './core/announce.js';
 import {allTeams} from './core/sports.js';
@@ -1940,7 +1941,7 @@ class PgDash extends HTMLElement {
       return {label: use24 ? `${hr}:00` : `${hr % 12 || 12}${hr < 12 ? 'a' : 'p'}`, condition: h.condition, temperature: h.temperature};
     });
     return {
-      m, p, now, use24, tabs: this._tabs(), arrange: this._arrange, user: this._hass.user || null, kiosk: !!window.kioskSatellite, kioskName: this._kioskName, events: this._calShown(this._events), tickerEvents: this._tickerList(), states: this._hass.states,
+      m, p, now, use24, tabs: this._tabs(), arrange: this._arrange, user: this._hass.user || null, kiosk: !!window.kioskSatellite, kioskName: this._kioskName, ksAlarms: this._ksAlarmsCtx(), events: this._calShown(this._events), tickerEvents: this._tickerList(), states: this._hass.states,
       timers: p.timersOn === false ? [] : timerList(this._hass.states, this._ksTimers, +now), ksTimers: this._ksTimers || null, sw: this._swGet(),
       services: this._hass.services || {}, carPending: this._carPending || {}, tempUnit: this._hass.config?.unit_system?.temperature, ann: this._ann.info ? {...this._ann, info: this._annInfo()} : this._ann, annInstalled: hasAnnounce(this._hass), annCan: this._annCan(), annTts: this._annTts, annTargetN: this._ann.info ? this._annTargets().ids.length : 0, hassLang: this._annLang(), country: this._hass.config?.country || '', annSets: this._store.household().announceSets || [], alarms: this._store.household().alarms || [], mediaDir: mediaDir(this._hass.config), alarmPlaces: alarmPlaces(this._hass, this._registries.devices || []),
       tilePage: this._tilePage || 0, scPage: this._scPage || 0, volShow: this._volShow || null, watchCleared: this._store.household().watchCleared || {}, camShortcuts: this._store.household().camShortcuts || {}, tilePhotos: this._store.household().tilePhotos || {},
@@ -2691,6 +2692,44 @@ class PgDash extends HTMLElement {
   _alarmOpen(draft = null, edit = null) {
     this._alarmRecStop(false);
     this._sheet = draft ? {type: 'alarms', draft, edit} : {type: 'alarms'};
+    if (!draft && this._ksAl) this._ksAl.at = 0;   // the tablets' alarms are read again each time the list opens
+    this._render();
+  }
+  // Kiosk Satellite's own alarms (item 169, src/core/ksalarms.js): read through each kiosk's alarm_list action while the Alarms list
+  // is open (again after a minute, and after a skip), skipped one alarm at a time through alarm_skip. Any user may call them.
+  _ksAlarmsCtx() {
+    const s = this._sheet;
+    if (s?.type !== 'alarms' || s.draft) return null;
+    const kiosks = ksAlarmKiosks(this._hass?.services, this._kioskName);
+    if (!kiosks.length) return null;
+    this._ksLoad(kiosks);
+    return {kiosks, by: this._ksAl.by, busy: this._ksAl.busy || null};
+  }
+  _ksLoad(kiosks, force = false) {
+    const k = this._ksAl ||= {by: {}, at: 0};
+    if (!force && Date.now() - k.at < 60e3) return;
+    k.at = Date.now();
+    for (const t of kiosks) {
+      k.by[t.node] = {...k.by[t.node], loading: true};
+      this._hass.connection.sendMessagePromise(ksListMessage(t.node))
+        .then(res => { k.by[t.node] = {alarms: ksAlarmsFrom(res)}; }, () => { k.by[t.node] = {alarms: k.by[t.node]?.alarms || null, error: true}; })
+        .then(() => { if (this._sheet?.type === 'alarms') this._render(); });
+    }
+  }
+  async _ksSkip(node, id) {
+    const k = this._ksAl, list = k?.by[node]?.alarms, a = list?.find(x => x.id === id);
+    if (!a || k.busy) return;
+    k.busy = `${node}/${id}`;
+    this._render();
+    try {
+      const got = ksAlarmFrom((await this._hass.connection.sendMessagePromise(ksSkipMessage(node, id)))?.response);
+      if (got) k.by[node] = {...k.by[node], alarms: list.map(x => (x.id === id ? got : x))};
+      this._toast(`Skipped ${a.label || 'the alarm'} at ${alarmTime(a.time, this._use24())}`, 'check');
+    } catch (e) {
+      this._toast(`Couldn’t skip it · ${e?.message || e?.error?.message || 'the tablet didn’t answer'}`, 'alert');
+    }
+    k.busy = null;
+    this._ksLoad(ksAlarmKiosks(this._hass?.services, this._kioskName), true);
     this._render();
   }
   _alarmDraft(id = null) {
@@ -4072,6 +4111,7 @@ class PgDash extends HTMLElement {
       case 'alarm-edit': return this._alarmOpen(this._alarmDraft(id), id);
       case 'alarm-back': return this._alarmOpen();
       case 'alarm-on': return this._alarmToggle(id);
+      case 'ks-skip': return this._ksSkip(el.dataset.node, id);
       case 'alarm-save': return this._alarmSave();
       case 'alarm-del': return this._alarmDelete(id);
       case 'alarm-day': case 'alarm-sat': case 'alarm-phone': {

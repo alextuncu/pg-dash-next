@@ -328,7 +328,34 @@ export function mockHomeAssistant(house, {onChange = () => {}, clock = Date.now,
     return list.filter(e => e.uid === uid && (!rid || e.recurrence_id === rid || (range === 'THISANDFUTURE' && first && at(e) >= at(first))));
   };
   const calCheck = id => { if (!(get(id)?.attributes.supported_features & 1)) { const e = new Error('This calendar can’t be changed'); e.code = 'not_supported'; throw e; } };
+  // Two Kiosk Satellite tablets with their alarm actions (item 169): alarm_list answers, alarm_skip skips one alarm's next ring.
+  const ksDay = (d, hm) => { const [h, m] = hm.split(':').map(Number), t = new Date(); t.setHours(h, m, 0, 0); if (t <= Date.now()) t.setDate(t.getDate() + 1); return t; };
+  const ksNext = (a, from) => { const t = new Date(from); for (let i = 0; i < 8; i++, t.setDate(t.getDate() + 1)) if (t > Date.now() && (!a.days.length || a.days.includes(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][t.getDay()]))) return t; return null; };
+  const ksAl = {
+    ks_bedroom_tablet: [['w1', 'Wake up', '06:30'], ['w2', 'Snooze buster', '06:45'], ['w3', 'Out of bed', '07:00'], ['w4', 'Saturday run', '08:00', ['sat']], ['w5', 'Nap', '14:00', [], false]],
+    ks_living_room_display: [['l1', 'Bins out', '19:30', ['tue']]],
+  };
+  for (const [node, list] of Object.entries(ksAl)) ksAl[node] = list.map(([alarm_id, label, time, days = ['mon', 'tue', 'wed', 'thu', 'fri'], enabled = true]) => {
+    const a = {alarm_id, label, time, days, enabled, skipped_ring: null};
+    a.next_ring = enabled ? ksNext(a, ksDay(0, time))?.toISOString() || null : null;
+    return a;
+  });
+  const ksCall = msg => {
+    const m = /^(\w+)_alarm_(list|skip)$/.exec(msg.service), list = m && ksAl[m[1]];
+    if (!list) throw {code: 'not_found', message: `Action esphome.${msg.service} not found`};
+    if (m[2] === 'list') return {context: {}, response: {alarms: list.map(a => ({...a}))}};
+    const a = list.find(x => x.alarm_id === msg.service_data?.alarm_id);
+    if (!a || !a.enabled || !a.next_ring) throw {code: 'service_validation_error', message: 'No alarm has that id, or it is off'};
+    if (!(a.skipped_ring && Date.parse(a.skipped_ring) > Date.now())) {   // pressed twice skips one ring
+      const was = new Date(a.next_ring), after = new Date(was); after.setDate(after.getDate() + 1);
+      a.skipped_ring = a.next_ring;
+      a.next_ring = a.days.length ? ksNext(a, after)?.toISOString() || null : null;
+      if (!a.days.length) a.enabled = false;
+    }
+    return {context: {}, response: {...a}};
+  };
   const ANSWERS = {
+    call_service: msg => { if (msg.domain === 'esphome') return ksCall(msg); throw {code: 'not_supported', message: 'The demo answers only esphome actions here'}; },
     'calendar/event/create': ({entity_id, event}) => { calCheck(entity_id); calOf(entity_id).push(calEv(event, `demo-new-${Date.now()}`)); sent.push({calendar: 'create', entity_id, event}); return null; },
     'calendar/event/update': msg => {
       calCheck(msg.entity_id);
@@ -513,7 +540,7 @@ export function mockHomeAssistant(house, {onChange = () => {}, clock = Date.now,
     if (st) house.states[ent] = {...st, state: rings.size ? 'on' : 'off', last_updated: new Date(clock()).toISOString(), attributes: {...st.attributes, current: rings.size}};
     changed();
   }
-  hass.services = {notify: {mobile_app_sams_phone: {}, mobile_app_alexs_phone: {}, mobile_app_mias_phone: {}, mobile_app_leos_phone: {}, mobile_app_mias_tablet: {}}, script: {pg_dash_find_device: {}}};
+  hass.services = {notify: {mobile_app_sams_phone: {}, mobile_app_alexs_phone: {}, mobile_app_mias_phone: {}, mobile_app_leos_phone: {}, mobile_app_mias_tablet: {}}, script: {pg_dash_find_device: {}}, esphome: Object.fromEntries(Object.keys(ksAl).flatMap(n => [[`${n}_alarm_list`, {}], [`${n}_alarm_skip`, {}]]))};
 
   // HA-nnounce also gives Alarms somewhere to ring besides speakers: a kitchen display's Assist satellite and two phones with the app.
   if (announce) {
