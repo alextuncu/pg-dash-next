@@ -69,7 +69,7 @@ import {calWritable, calCan, calDraft, draftOf, draftProblem, calCreateMsg, calU
 import {calRange, calStep, cleanCalView} from './core/calmonth.js';
 import {renderTasks, famInfo, famItemSheet, famWhoSheet, choresSheet, homeFamCard, findSheet} from './ui/family.js';
 import {coinSound} from './ui/sound.js';
-import {TODO_NOTE, TODO_DUE_TIME, CHORES_AUTO_ID, ACTOR_MS, actorNow, cleanChore, cleanChores, choresAutomation, choresFrom, familyAddCalls, familyTickCalls, familyCommentCalls, familyRemoveCalls, coinSide} from './core/family.js';
+import {userPeople, TODO_NOTE, TODO_DUE_TIME, CHORES_AUTO_ID, ACTOR_MS, actorNow, cleanChore, cleanChores, choresAutomation, choresFrom, familyAddCalls, familyTickCalls, familyCommentCalls, familyRemoveCalls, coinSide} from './core/family.js';
 import {renderVehicles, carDetailsSheet, carMenuSheet, carRowMenuSheet, carPartMenuSheet, carMapSheet, carClimateSheet, carTiresSheet, carHistorySheet, carStartSheet, CAR_SAFETY} from './ui/vehicles.js';
 import {renderCovers, shadeRooms} from './ui/covers.js';
 import {homePlayers, homePlayersPatch, addPlayer, roomPlayersOn} from './core/players.js';
@@ -1380,7 +1380,7 @@ class PgDash extends HTMLElement {
       const lock = this._model.entities[s.id]?.kind === 'lock';
       const [res, log] = await Promise.all([ask(stateHistoryMessage(s.id, hours, now, lock)), ask(logbookMessage(s.id, hours, now)).catch(() => null)]);
       // Home Assistant users → their person's name, for "by Sam".
-      const people = Object.fromEntries(Object.values(this._hass.states).filter(x => x.entity_id.startsWith('person.') && x.attributes?.user_id).map(x => [x.attributes.user_id, x.attributes.friendly_name || x.entity_id]));
+      const people = userPeople(this._hass.states);
       entry = {status: 'ok', at: Date.now(), start, end: now, rows: whoDid(parseStateRows(res, s.id, start), log, people)};
     } catch (err) {
       entry = {status: 'error', at: Date.now()};
@@ -1410,7 +1410,7 @@ class PgDash extends HTMLElement {
     let entry;
     try {
       const [res, clim, log] = await Promise.all([ask(msgs.history), ask(msgs.climate), ask(msgs.logbook).catch(() => null)]);
-      const people = Object.fromEntries(Object.entries(this._hass.states).filter(([id, x]) => id.startsWith('person.') && x?.attributes?.user_id).map(([id, x]) => [x.attributes.user_id, x.attributes.friendly_name || id]));
+      const people = userPeople(this._hass.states);
       entry = {status: 'ok', at: Date.now(), rows: activityEvents(items, {res, clim, log, people, start, end})};
     } catch (err) {
       entry = {status: 'error', at: Date.now()};

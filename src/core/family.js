@@ -202,3 +202,6 @@ export function coinSide(rand = null) {
   if (c?.getRandomValues) { const a = new Uint8Array(1); c.getRandomValues(a); return a[0] & 1 ? 'tails' : 'heads'; }
   return Math.random() < 0.5 ? 'heads' : 'tails';
 }
+
+/** Home Assistant users to their person's name ({user id: name}), for "who did it" in histories (item 172: by the state's key, so a state without `entity_id` can't break it). */
+export const userPeople = states => Object.fromEntries(Object.entries(states || {}).filter(([id, x]) => id.startsWith('person.') && x?.attributes?.user_id).map(([id, x]) => [x.attributes.user_id, x.attributes.friendly_name || id]));

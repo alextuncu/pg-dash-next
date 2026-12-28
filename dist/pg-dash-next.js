@@ -6583,6 +6583,7 @@ const c = globalThis.crypto;
 if (c?.getRandomValues) { const a = new Uint8Array(1); c.getRandomValues(a); return a[0] & 1 ? 'tails' : 'heads'; }
 return Math.random() < 0.5 ? 'heads' : 'tails';
 }
+const userPeople = states => Object.fromEntries(Object.entries(states || {}).filter(([id, x]) => id.startsWith('person.') && x?.attributes?.user_id).map(([id, x]) => [x.attributes.user_id, x.attributes.friendly_name || id]));
 // \u2500\u2500 src/ui/html.js
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])); }
 const haIcons = () => typeof customElements === 'undefined' || !!customElements.get('ha-icon');
@@ -19797,7 +19798,7 @@ let entry;
 try {
 const lock = this._model.entities[s.id]?.kind === 'lock';
 const [res, log] = await Promise.all([ask(stateHistoryMessage(s.id, hours, now, lock)), ask(logbookMessage(s.id, hours, now)).catch(() => null)]);
-const people = Object.fromEntries(Object.values(this._hass.states).filter(x => x.entity_id.startsWith('person.') && x.attributes?.user_id).map(x => [x.attributes.user_id, x.attributes.friendly_name || x.entity_id]));
+const people = userPeople(this._hass.states);
 entry = {status: 'ok', at: Date.now(), start, end: now, rows: whoDid(parseStateRows(res, s.id, start), log, people)};
 } catch (err) {
 entry = {status: 'error', at: Date.now()};
@@ -19819,7 +19820,7 @@ this._hist.set(key, {status: 'loading', at: now});
 let entry;
 try {
 const [res, clim, log] = await Promise.all([ask(msgs.history), ask(msgs.climate), ask(msgs.logbook).catch(() => null)]);
-const people = Object.fromEntries(Object.entries(this._hass.states).filter(([id, x]) => id.startsWith('person.') && x?.attributes?.user_id).map(([id, x]) => [x.attributes.user_id, x.attributes.friendly_name || id]));
+const people = userPeople(this._hass.states);
 entry = {status: 'ok', at: Date.now(), rows: activityEvents(items, {res, clim, log, people, start, end})};
 } catch (err) {
 entry = {status: 'error', at: Date.now()};
