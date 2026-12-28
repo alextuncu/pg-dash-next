@@ -94,6 +94,11 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.13.0
+
+- 📊 **Sensor tiles**: any sensor (power, a battery, a counter) as a tile on Tiles Home, or as a shortcut on Classic Home.
+- 🧺 **Washers and dryers by hand**: Settings → Rooms → Washers & dryers chooses an appliance's sensors, or adds one PG Dash missed.
+
 ## What's new in 3.12.3
 
 - 📅 **Calendar**: an event's popup says when its calendar can't be changed, and the Calendars list marks view-only calendars.

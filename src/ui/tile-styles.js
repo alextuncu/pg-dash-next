@@ -132,7 +132,7 @@ ${TT}.tt-lt.on{border-color:rgba(var(--c),.6)}${TT}.tt-lt.on .tt-ic{background:r
 ${TH}:not([data-tfx=off]) .tt.tt-lt.on .tt-ic{box-shadow:0 0 calc(var(--v)*44px) calc(var(--v)*8px) rgba(var(--c),.62)}
 ${TT} .pct{font-size:30px;font-weight:650;letter-spacing:-.03em}
 ${TT}.tt-fan.on .tt-ic,${TT}.tt-shade.on .tt-ic,${TT}.tt-plain.on .tt-ic{background:var(--accent);color:#fff}
-${TT}.unavail{opacity:.6}
+${TT}.unavail{opacity:.6}${TT}.tt-sensor.on .tt-hd svg{color:var(--accent)}
 /* a helper: its value; a wide number or counter has − and + */
 ${TT} .tt-hd ha-icon{--mdc-icon-size:26px;flex:none}${TT} .tt-steps{display:flex;gap:10px;flex:none}${TT}.tt-hlp .tt-clip{max-width:100%}
 .tt-hstep{display:flex;align-items:center;justify-content:center;gap:28px;margin:10px 0 22px}.tt-hstep .tt-v{font-size:64px;font-weight:650;min-width:3ch;text-align:center}.tt-hstep .tt-v small{font-size:24px;margin-left:4px;color:var(--ink2)}

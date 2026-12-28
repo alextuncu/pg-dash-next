@@ -17,7 +17,6 @@ Ideas without a date.
 **Home and pages**
 
 - **Each Home Assistant card placed on its own on Classic Home** ([issue 52](https://github.com/power-geek-tech/pg-dash-next/issues/52)), so different cards can go in different columns in Arrange Home. Since 3.9.1 they can be put in order, but they still move as one card.
-- **Sensor tiles for any reading.** Tiles Home has *Room reading* tiles for temperature, humidity and air quality; this would let any sensor (power, a battery, a counter) be a tile, on Tiles and on Classic Home.
 - **Pages you make yourself, with PG Dash's own tiles.** Pages of Home Assistant cards are already possible; this would let a page hold PG Dash's own tiles for the devices, readings and actions you choose, such as a Network page with Pi-hole's filtering and a switch for the Wi-Fi.
 - **An Energy page.** A page of its own for the house's energy, built on Home Assistant's Energy dashboard: today's use and solar against other days, the grid, solar and battery flow, cost where Home Assistant has prices, and the devices using the most. Home's Energy card stays as the quick look.
 - **A rethink of the dock.** As pages are added, the dock may need to change how it works, perhaps by grouping some pages under one button. This needs a design first.

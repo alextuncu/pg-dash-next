@@ -272,7 +272,7 @@ export function menuSheet(ctx, s) {
   const {m, p} = ctx, id = s.id, isArea = id.startsWith('area.');
   const pz = m.ptzItems?.[id];   // a PTZ camera's position or patrol
   const fx = !pz && m.fxItem?.(id);   // a light's effect, preset or color (lightfx.js)
-  const sensor = !isArea && !m.entities[id] ? m.sensors?.[id] || m.readings?.[id] : null;   // a room sensor, held in the history panel
+  const sensor = !isArea && !m.entities[id] ? m.sensors?.[id] || m.readings?.[id] || m.sensorItem?.(id) : null;   // a room sensor, held in the history panel; any sensor shortcut (item 167)
   const e = isArea ? null : m.entities[id] || sensor;
   const alias = p.aliases[id], name = itemName(m, id);
   const roomName = isArea ? '' : m.rooms[e?.room]?.name || '';
@@ -491,7 +491,7 @@ export const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switche
  * list (Clock Mode's quick actions): its title, its count and an entry of its own to put first.
  */
 export function pickerSheet(m, chosen, group, query, pick = null, ids = false) {
-  const src = pick?.source || null, GROUPS = src === 'climate' ? CLIMATE_PICKS : src === 'camera' ? CAM_PICKS : src === 'pgbutton' ? PG_PICKS : src === 'lightmon' ? ['Lights'] : PICKER_GROUPS;
+  const src = pick ? pick.source || null : 'shortcuts', GROUPS = src === 'climate' ? CLIMATE_PICKS : src === 'camera' ? CAM_PICKS : src === 'pgbutton' ? PG_PICKS : src === 'lightmon' ? ['Lights'] : src === 'shortcuts' ? SC_PICKS : PICKER_GROUPS;
   const counts = Object.fromEntries(GROUPS.map(g => [g, g === pick?.leadGroup ? pick.leadCount : pickerItems(m, g, '', src).length]));
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('plus')}</span><div><h2>${pick ? esc(pick.title) : 'Add shortcuts'}</h2><span>${pick ? pick.note : `<b>${chosen.length}</b> on this display`}</span></div><span class="end"><button class="btn primary" data-act="close-sheet" style="height:44px">Done</button></span></div>
     <div class="picker-top"><div class="seg picker-tabs" style="margin:0">${GROUPS.filter(g => counts[g]).map(g => `<button data-act="pgroup" data-g="${esc(g)}" aria-pressed="${g === group}">${esc(g === 'Device buttons' ? 'More' : g)} <span style="opacity:.5">${counts[g]}</span></button>`).join('')}</div>
@@ -510,6 +510,9 @@ export function pickerList(m, chosen, group, query, ids = false, source = null) 
     return `<button class="pick ${on ? 'sel' : ''}" data-act="pick" data-id="${esc(e.id)}"><span class="ic">${entityIcon(e)}</span><span style="min-width:0"><b>${esc(e.name)}${room ? `<small class="pk-room">${esc(room)}</small>` : ''}</b>${room && !ids ? '' : `<small>${esc(query ? `${e.group} · ${e.id}` : e.id)}</small>`}</span><span class="st">${on ? icon('check') : ''}</span></button>`;
   }).join('');
 }
+
+/** Home's own shortcuts: the usual groups, and any sensor to read at a glance (item 167). */
+const SC_PICKS = [...PICKER_GROUPS, 'Sensors'];
 
 /** The Climate page's shortcut picker (2.37.0): only what a tap turns on or off, or opens and closes. */
 const CLIMATE_PICKS = ['Lights', 'Fans', 'Switches', 'Shades'];
@@ -544,6 +547,11 @@ function pickerItems(m, group, query, source = null) {
     if (group === PG_LEAD) return [];
     return [...(group === 'Locks' ? [] : pickerItems(m, group, query)), ...locks].filter(e => (!group || (e.kind === 'light' ? group === 'Lights' : e.group === group))
       && (!q || `${e.kind === 'light' && m.rooms[e.room] ? `${m.rooms[e.room].name} ` : ''}${e.name}`.toLowerCase().includes(q) || e.id.includes(q)));
+  }
+  if (source === 'shortcuts') {   // item 167: Home's shortcuts can be any sensor too, read-only, after the rest
+    const sens = group && group !== 'Sensors' ? [] : (m.sensorList?.() || []).filter(s => !m.entities[s.id]).map(s => ({...s, name: s.fullName, group: 'Sensors'}))
+      .filter(s => !q || `${m.rooms[s.room]?.name || ''} ${s.name}`.toLowerCase().includes(q) || s.id.includes(q));
+    return group === 'Sensors' ? sens : [...pickerItems(m, group, query), ...sens];
   }
   const lights = Object.values(m.entities).filter(e => e.kind === 'light').sort((a, b) => a.name.localeCompare(b.name));
   const roomOf = e => (e.kind === 'light' && m.rooms[e.room] ? `${m.rooms[e.room].name} ` : '');

@@ -11,6 +11,7 @@ import {vehicleDevices} from './vehicles.js';
 import {carList} from './cars.js';
 import {attachPtz} from './ptz.js';
 import {fxResolver} from './lightfx.js';
+import {sensorResolver} from './sensortiles.js';
 import {laundryDevices} from './laundry.js';
 import {remoteIndex, remoteFor} from './remote.js';
 import {usDate} from './time.js';
@@ -447,6 +448,7 @@ export function buildModel(ha, opts = {}) {
     unassignedRooms: Object.values(rooms).filter(r => !r.floor || !floors.some(f => f.floor_id === r.floor)).map(r => r.id),
     ptzItems,   // a PTZ camera's positions and patrols by item id (ptz.js)
     fxItem: fxResolver(entities, aliases),   // a light's effect, preset or color as a shortcut, by item id (lightfx.js)
+    ...(r => ({sensorItem: r.item, sensorList: r.list}))(sensorResolver(ha.states || {}, registry, devices, rooms, {aliases, units, exclude, readingText})),   // any sensor as a tile or shortcut (item 167)
     rooms, entities, players, offlinePlayers: offline, mediaAll: mediaAll.sort((a, b) => a.name.localeCompare(b.name)),
     sensors,    // temperature and humidity sensors by id; `left` says why one isn't in its room's reading
     readings: extra,   // sensors added to a room by hand, by id

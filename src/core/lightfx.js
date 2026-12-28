@@ -59,4 +59,4 @@ export function fxResolver(entities, aliases) {
 }
 
 /** A shortcut's item: an entity, or a light's effect, preset or color. */
-export const shortcutItem = (m, id) => m.entities[id] || m.fxItem?.(id) || null;
+export const shortcutItem = (m, id) => m.entities[id] || m.fxItem?.(id) || m.sensorItem?.(id) || null;   // item 167: a sensor, read-only

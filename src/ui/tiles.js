@@ -3,7 +3,7 @@
 // and holds are PG Dash's own: a light is a `data-tile` like every device tile, anything else names an existing action and menu.
 import {airvacBusy, airvacStatus} from '../core/airvac.js';
 import {devIcon} from './player.js';
-import {icon} from './icons.js';
+import {icon, guessIcon} from './icons.js';
 import {esc, entityIcon, glowOf, menuSwitch, rowId, choresMineSwitch} from './html.js';
 import {RR, RR_TEMP, RR_HUM, roomReadings, rrSection} from '../core/roomclimate.js';
 import {swActive, swElapsed, swText} from '../core/stopwatch.js';
@@ -247,6 +247,13 @@ export const TILE_VIEWS = {
     const v = s.kind === 'reading' ? s.text : s.value != null ? `${tlR(s.value)}${s.kind === 'humidity' ? '%' : '°'}` : '–', name = tlName(ctx, id, s.name);
     const ph = roomPhoto(ctx, s.room);
     return {cls: ph.cls.trim(), label: `${name}: ${v}`, body: `${ph.pic}${tlHd(s.kind === 'humidity' ? 'droplet' : 'thermo', name)}<div><div class="tt-v num">${esc(v ?? '–')}</div><div class="tt-s">${esc(ctx.m.rooms[s.room]?.name || (s.available === false ? 'Offline' : ''))}</div></div>`};
+  },
+  // Any sensor (item 167): its value large, its room (or Offline) under it; lit while a binary sensor is on.
+  sensor: (ctx, id, z) => {
+    const s = ctx.m.sensorItem?.(id);
+    if (!s) return null;
+    const name = tlName(ctx, id, s.fullName), sub = !s.available ? '' : ctx.m.rooms[s.room]?.name || '';
+    return {cls: `tt-sensor${s.lit ? ' on' : ''}${s.available ? '' : ' unavail'}`, label: `${name}: ${s.text}`, body: `${tlHd(guessIcon(s), name)}<div><div class="tt-v${/^-?\d/.test(s.text) ? ' num' : ''}">${esc(s.text)}</div>${sub ? `<div class="tt-s">${esc(sub)}</div>` : ''}</div>`};
   },
   // Room climate (item 109): the room's picture (whenever it has one), its first reading large and the rest beside it; a tap opens their history.
   roomclimate: (ctx, id, z) => {

@@ -1536,6 +1536,7 @@ class PgDash extends HTMLElement {
       if (s?.room && m.sensors?.[id]) { this._sheet = {type: 'history', room: s.room, id, range: '24h', back: null}; this._loadHistory(); return this._render(); }
       return this._moreInfo(id);
     }
+    if (c.id === 'sensor') return this._moreInfo(id);   // item 167: its Home Assistant popup, with its history
     if (c.id === 'roomclimate') {   // item 109: the room's sensor history at its first shown reading that has one
       const rid = id.slice(RR.length), rs = roomReadings(m, rid, this._profile), x = rs.find(r => r.sensor) || roomReadings(m, rid).find(r => r.sensor);
       if (x) { this._sheet = {type: 'history', room: rid, id: x.sensor, range: '24h', back: null}; this._loadHistory(); return this._render(); }
@@ -2421,7 +2422,7 @@ class PgDash extends HTMLElement {
       html = personSheet(ctx, s.id, s.map);
     }
     else if (s.type === 'item') {
-      if (!s.id.startsWith('area.') && !ctx.m.entities[s.id] && !ctx.m.sensors?.[s.id] && !ctx.m.readings?.[s.id] && !ctx.m.ptzItems?.[s.id] && !ctx.m.fxItem?.(s.id)) { this._sheet = null; return this._renderSheet(ctx); }
+      if (!s.id.startsWith('area.') && !ctx.m.entities[s.id] && !ctx.m.sensors?.[s.id] && !ctx.m.readings?.[s.id] && !ctx.m.ptzItems?.[s.id] && !ctx.m.fxItem?.(s.id) && !ctx.m.sensorItem?.(s.id)) { this._sheet = null; return this._renderSheet(ctx); }
       html = menuSheet(ctx, s);
     } else if (s.type === 'timer') html = timerSheet(ctx, s);
     else if (s.type === 'stopwatch') { html = stopwatchSheet(ctx); this._swFast(); }
@@ -5247,7 +5248,7 @@ class PgDash extends HTMLElement {
         if (tg === 'camera') { root.querySelector('[data-picker-list]').innerHTML = pickerList(this._model, camScIds(this._ctx(), this._sheet.cam), this._sheet.group, t.value, this._profile.showIds, 'camera'); return; }
         if (tg === 'lightmon') { root.querySelector('[data-picker-list]').innerHTML = pickerList(this._model, this._profile.lightsIgnored, this._sheet.group, t.value, this._profile.showIds, 'lightmon'); return; }
         if (tg === 'pgbutton') { const pk = pgPicker(this._ctx(), this._tabs()); root.querySelector('[data-picker-list]').innerHTML = (t.value || this._sheet.group !== pk.leadGroup ? '' : pk.lead) + pickerList(this._model, pk.chosen, this._sheet.group, t.value, this._profile.showIds, 'pgbutton'); return; }
-        root.querySelector('[data-picker-list]').innerHTML = (tg === 'clock' && !t.value ? clockPicker(this._model, this._profile).lead : '') + pickerList(this._model, tg === 'clock' ? clockActions(this._profile.clock) : tg === 'climate' ? this._profile.climateShortcuts : this._profile.shortcuts, this._sheet.group, t.value, this._profile.showIds, tg === 'climate' ? 'climate' : null);
+        root.querySelector('[data-picker-list]').innerHTML = (tg === 'clock' && !t.value ? clockPicker(this._model, this._profile).lead : '') + pickerList(this._model, tg === 'clock' ? clockActions(this._profile.clock) : tg === 'climate' ? this._profile.climateShortcuts : this._profile.shortcuts, this._sheet.group, t.value, this._profile.showIds, tg === 'climate' ? 'climate' : tg === 'clock' ? null : 'shortcuts');
       } else if (t.matches('[data-ra-search]') && this._sheet?.type === 'room-activity') {   // item 165: only the list redraws, so the box keeps its place
         this._sheet = {...this._sheet, q: t.value, more: 0};
         const list = root.querySelector('[data-ra-list]');

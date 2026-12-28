@@ -359,6 +359,8 @@ export function shortcutButton(item, ctx) {
   // Arranging: drag anywhere to move; the red badge removes it from this display's shortcuts.
   if (b.on) return `<div class="sc${b.cls}" ${b.attrs} data-key="sc-${esc(e.id)}-mv">${b.badge}<span class="ic">${entityIcon(e)}</span><span>${esc(e.name)}</span></div>`;
   if (!e.available) return `<button class="sc unavail" ${b.attrs} data-key="sc-${esc(e.id)}"><span class="ic">${entityIcon(e)}</span><span>${esc(e.name)}<small>Offline</small></span></button>`;
+  // A sensor (item 167): read-only, its value under its name; a tap opens its Home Assistant popup, with its history.
+  if (e.kind === 'reading' && !ctx.m.entities[e.id]) return `<button class="sc sc-read${e.lit ? ' on' : ''}" data-act="more" ${b.attrs} data-id="${esc(e.id)}" data-key="sc-${esc(e.id)}" aria-label="${esc(`${e.name}: ${e.text}`)}"><span class="ic">${entityIcon(e)}</span><span>${esc(e.name)}<small>${esc(e.text)}</small></span></button>`;
   // 3.7.1: its photo, as Device tiles show them on this display: round in place of the icon (Round), or behind the button (Photo).
   const pic = shortcutPic(ctx, e.id);
   return `<button class="sc ${e.on ? (e.kind === 'light' ? 'on lit' : 'on') : ''}${pic.cls}" data-act="run" ${b.attrs} data-id="${esc(e.id)}" data-key="sc-${esc(e.id)}">${pic.bg}<span class="ic">${pic.ic || entityIcon(e)}</span><span>${esc(e.name)}</span></button>`;

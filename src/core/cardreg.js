@@ -12,7 +12,7 @@ import {haKey, haConfig, haCardName, haCardOf, homeHaCards} from './hacards.js';
 import {RR, roomReadings} from './roomclimate.js';
 
 /** The groups of the Add panel, in its order. */
-export const CARD_KINDS = ['House', 'Weather & climate', 'Lights, fans, shades', 'Scenes', 'Scripts', 'Automations', 'Helpers', 'Speakers & TVs', 'Cameras', 'Doors & security', 'Vehicles', 'Appliances & plugs', 'Rooms', 'People', 'Calendar & to-dos', 'Sports', 'Other'];
+export const CARD_KINDS = ['House', 'Weather & climate', 'Sensors', 'Lights, fans, shades', 'Scenes', 'Scripts', 'Automations', 'Helpers', 'Speakers & TVs', 'Cameras', 'Doors & security', 'Vehicles', 'Appliances & plugs', 'Rooms', 'People', 'Calendar & to-dos', 'Sports', 'Other'];
 
 const ents = (m, f) => Object.values(m.entities).filter(f).sort((a, b) => a.name.localeCompare(b.name));
 const one = (id, name, sub = '') => [{id, name, sub}];
@@ -44,6 +44,10 @@ export const CARD_REG = [
   {id: 'climate', name: 'Thermostat', icon: 'thermo', sizes: 'sw', kind: 'Weather & climate', open: 'tiles-open', menu: 'item', match: id => id.startsWith('climate.'), items: ({m}) => ents(m, ofKind('climate')).map(thing(m))},
   {id: 'reading', name: 'Room reading', icon: 'thermo', sizes: 'sw', kind: 'Weather & climate', open: 'tiles-open', menu: 'item', match: (id, m) => !!(m?.sensors?.[id] || m?.readings?.[id]),
     items: ({m}) => [...Object.values(m.sensors || {}).filter(s => !s.left), ...Object.values(m.readings || {})].map(s => ({id: s.id, name: s.name, sub: roomName(m, s)})).sort((a, b) => a.name.localeCompare(b.name))},
+  // Any sensor (3.13.0, item 167): its value as Home Assistant reports it; a tap opens its popup in Home Assistant, with its history.
+  // After Room reading, so a room's temperature or humidity sensor stays a Room reading.
+  {id: 'sensor', name: 'Sensor', icon: 'gauge', sizes: 'sw', kind: 'Sensors', open: 'tiles-open', menu: 'tile-card', match: (id, m) => !m?.entities?.[id] && !!m?.sensorItem?.(id),
+    items: ({m}) => (m.sensorList?.() || []).filter(s => !(m.entities[s.id] || m.sensors?.[s.id] || m.readings?.[s.id])).map(s => ({id: s.id, name: s.fullName, sub: [m.rooms[s.room]?.name, s.text].filter(Boolean).join(' · ')}))},
   // Room climate (3.7.0, item 109): one room's picture and its readings; its hold menu shows or hides each one on this display.
   {id: 'roomclimate', name: 'Room climate', icon: 'thermo', sizes: 'swl', kind: 'Weather & climate', open: 'tiles-open', menu: 'tile-card', match: id => id.startsWith(RR),
     items: ({m}) => Object.values(m.rooms).filter(r => roomReadings(m, r.id).length).sort((a, b) => a.name.localeCompare(b.name)).map(r => ({id: `${RR}${r.id}`, name: r.name, sub: `Room climate · ${roomReadings(m, r.id).map(x => x.name).join(', ')}`}))},
@@ -128,6 +132,7 @@ export function cardExists(id, ctx) {
   if (c.id === 'appliance') return (ctx.m.laundry || []).some(a => `wash.${a.id}` === id);
   if (c.id === 'team') return c.items(ctx).some(x => x.id === id);
   if (c.id === 'reading') return !!(ctx.m.sensors?.[id] || ctx.m.readings?.[id]);
+  if (c.id === 'sensor') return !ctx.m.entities[id] && !!ctx.m.sensorItem?.(id);
   if (c.id === 'roomclimate') return roomReadings(ctx.m, id.slice(RR.length)).length > 0;
   if (c.id === 'person') return ctx.m.people.some(x => x.id === id);
   if (c.id === 'today') return ctx.m.people.some(x => `today~${x.id}` === id);
