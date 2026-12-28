@@ -12146,7 +12146,7 @@ return s.draft ? alarmForm(ctx, s) : alarmList(ctx);
 function alarmList(ctx) {
 const admin = !!ctx.user?.is_admin, alarms = ctx.alarms || [], names = alarmNames(ctx), now = ctx.now;
 const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('bell')}</span><div><h2>Alarms</h2><span>${alarms.length ? `${alarms.length} in the house` : 'None yet'}</span></div><span class="end">${closeX}</span></div>${clockTabs(ctx, 'alarm')}`;
-const ks = ctx.kiosk ? `<button class="pick al-ks" data-act="alarms-ks"><span class="ic">${icon('tablet')}</span><span style="min-width:0"><b>This tablet\u2019s own alarms</b><small>Set in Kiosk Satellite; they ring here even with PG Dash closed</small></span><span class="end">${icon('chev')}</span></button>` : '';
+const ks = ctx.kiosk ? `<button class="pick al-ks" data-act="alarms-ks"><span class="ic">${icon('tablet')}</span><span class="al-ks-t"><b>This tablet\u2019s own alarms</b><small>Set in Kiosk Satellite; they ring here even with PG Dash closed</small></span><span class="end">${icon('chev')}</span></button>` : '';
 const people = Object.fromEntries(alarmPeople(ctx.states).map(x => [x.id, x.name]));
 const row = a => {
 const on = alarmOn(a, ctx.states), at = nextRing(a, now, on);
@@ -12210,7 +12210,7 @@ const ALARMS_CSS = `
 .al-main:disabled{cursor:default}
 .al-main>b{font-size:26px;font-weight:700;min-width:5.2ch}
 .al-main>span{display:flex;flex-direction:column;min-width:0}.al-main small{color:var(--ink3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.al-ks{width:100%;margin-bottom:6px}
+.al-ks{width:100%;box-sizing:border-box;margin-bottom:6px}.al-ks>.al-ks-t{flex:1;min-width:0}.al-ks small{max-width:none}.al-ks>.end{margin-left:auto;flex:none}
 .al-form{display:flex;flex-direction:column;gap:12px}
 .al-top{display:flex;gap:10px}.al-top .field{min-width:0}.al-top .al-time{flex:none;width:9.5em;font-size:22px;font-weight:700}.al-top .field:last-child{flex:1}
 .al-sect small{display:block;color:var(--ink3);font-size:12px;margin:0 0 6px}
