@@ -94,6 +94,11 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.14.0
+
+- ⏰ **Skip a tablet's alarm**: woke up early? The Alarms popup skips the next ring of any Kiosk Satellite tablet's alarm, one alarm at a time.
+- 🧩 **Home Assistant cards on Compact and Mini**: one tap shows them in a popup, and a tall Compact screen keeps them under the room card.
+
 ## What's new in 3.13.0
 
 - 📊 **Sensor tiles**: any sensor (power, a battery, a counter) as a tile on Tiles Home, or as a shortcut on Classic Home.

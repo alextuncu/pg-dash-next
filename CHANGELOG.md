@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.14.0 (2026-12-28)
+
+**Added**
+
+- **Skip a tablet alarm's next ring.** The Alarms popup (tap the time, then Alarm) now lists every Kiosk Satellite tablet's own alarms, one group per tablet, with this tablet first. **Skip next** skips that alarm's next ring and no other, so three alarms 15 minutes apart can each be skipped on their own. A repeating alarm rings again on its next day; a one-time alarm turns off. A skipped one reads *Skipping Tue · next Wed*. It works from any display and any login, through the tablet's own `alarm_list` and `alarm_skip` actions, which Kiosk Satellite adds to Home Assistant when **Expose kiosk entities** is on (its *Settings > ESPHome*). There's no undo from PG Dash: turning the alarm off and on in Kiosk Satellite brings the ring back.
+- **Home Assistant cards on Compact and Mini** ([#54](https://github.com/power-geek-tech/pg-dash-next/issues/54), [#55](https://github.com/power-geek-tech/pg-dash-next/issues/55)): the note at the foot of Shortcuts is now a button, *2 Home Assistant cards · Show*, that opens them in a popup. On a Compact screen at least 850 px tall, such as a browser window at half width, they sit under the room card instead, which then takes only the height its devices need. Wall tablets keep their Compact Home as it was.
+
+**Changed**
+
+- **Settings → About** starts with **Software update**. The Dashboard Tutorial moved down, right above Support PG Dash.
+
+**Fixed**
+
+- **A car stuck on *Starting…*.** The check that waits for a car to start or stop now runs on its own, so it no longer stalls after the card is reloaded or while something is being dragged. Tap *Starting…* or *Stopping…* to stop waiting.
+- **The Alarms popup on a Kiosk Satellite tablet:** *This tablet's own alarms* fills its row, with its arrow at the right edge. Alarm times no longer wrap onto two lines.
+- Room activity can no longer stop on a state Home Assistant sends without its id.
+
 ## 3.13.0 (2026-12-27)
 
 **Added**
