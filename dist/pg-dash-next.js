@@ -9224,6 +9224,13 @@ const strip = b.on ? `<div class="ha-h"><b>${esc(haCardName(c, haConfig(c.yaml).
 return `<section class="card hacard${b.cls}" ${b.attrs} data-key="hac-${esc(c.id)}">${strip}${haHost(key)}</section>`;
 }).join('')}</div>`;
 }
+function haCardsSheet(ctx) {
+const list = homeHaCards(ctx.p), name = {compact: 'Compact', mini: 'Mini'}[ctx.layout?.name];
+const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('grid')}</span><div><h2>Home Assistant cards</h2><span>${list.length} on Home${name ? ` \u00b7 not shown in ${name}` : ''}</span></div>${haCloseX}</div>`;
+const cards = list.map(c => `<section class="card hacard"><div class="ha-h"><b>${esc(haCardName(c, haConfig(c.yaml).config))}</b></div>${haHost(haKey(c.id))}</section>`).join('');
+return `${head}<div class="hac-sheet">${cards || '<div class="empty">No Home Assistant cards on Home.</div>'}</div>
+    <p class="hint">${icon('info')} A wider window shows them on Home. <button class="linkbtn" data-act="set-open" data-v="navigation">Layout &amp; Pages</button></p>`;
+}
 function haTileView(ctx, key) {
 const c = haCardOf(ctx.p, key);
 if (!c) return null;
@@ -9739,10 +9746,12 @@ return `<section class="card sc-card a-sc${edit ? ' editing' : ''}${open ? '' : 
     ${edit ? '' : haAway(ctx)}
   </section>`;
 }
-function haAway({p, layout}) {
-const name = {compact: 'Compact', mini: 'Mini'}[layout?.name], n = name && showsCard(p, 'hacards') ? homeHaCards(p).length : 0;
-return n ? `<button class="ha-away" data-act="set-open" data-v="navigation" data-key="ha-away">${icon('grid')}<span>${n} Home Assistant card${n === 1 ? '' : 's'} not shown in ${name}</span>${icon('chev')}</button>` : '';
+function haAway(ctx) {
+const {p, layout} = ctx, name = {compact: 'Compact', mini: 'Mini'}[layout?.name], n = name && !compactHa(ctx) && showsCard(p, 'hacards') ? homeHaCards(p).length : 0;
+return n ? (t => `<button class="ha-away" data-act="ha-away" data-key="ha-away" aria-label="${t}. Show them" title="${t}">${icon('grid')}<span>${n} Home Assistant card${n === 1 ? '' : 's'}</span><b>Show</b>${icon('chev')}</button>`)(`${n} Home Assistant card${n === 1 ? '' : 's'} not shown in ${name}`) : '';
 }
+const COMPACT_HA_MIN_H = 850;
+const compactHa = ({p, layout}) => layout?.name === 'compact' && (layout.height || 0) >= COMPACT_HA_MIN_H && showsCard(p, 'hacards') && homeHaCards(p).length > 0;
 const PHONE_SC_PAGE = 6;
 function scPages(ctx, items) {
 const pages = [];
@@ -9832,10 +9841,11 @@ if (kind && ctx.arrange === 'home-cards') return arrangeHome(ctx, kind);
 const shows = id => hasCard(ctx, id) && (kind ? showsCard(p, id) : id !== 'status' || showsStatus(p));
 if (kind && !homeCards(kind).some(shows)) return emptyHome();
 const cards = {clock: () => hero(ctx, issues), glance: () => glanceCard(ctx), agenda: () => agenda(ctx), people: () => peopleCard(ctx), room: () => (homeRoomId(ctx) ? roomSection(ctx) : houseSection(ctx)), status: () => statusCard(ctx), energy: () => energyCard(ctx), shades: () => shadesCard(ctx), media: () => mediaCard(ctx), camera: () => cameraCard(ctx), sports: () => sportsCard(ctx), chores: () => ctx.homeFam?.(ctx, 'chores') || '', todo: () => ctx.homeFam?.(ctx, 'todo') || '', sc: () => shortcutsCard(ctx), hacards: () => haCardsHome(ctx)};
-const draw = ids => ids.filter(shows).map(id => cards[id]()).join('');
+const cmpHa = compactHa(ctx), card = id => (cmpHa && id === 'room' ? `<div class="cmp-left" data-key="cmp-left">${cards.room()}${haCardsHome(ctx)}</div>` : cards[id]());
+const draw = ids => ids.filter(shows).map(card).join('');
 if (kind === 'portrait') return `<div class="home view" data-key="home" style='grid-template-areas:${homeAreas(homeArrangement(p, kind).filter(shows))}'><div class="col">${draw(homeArrangement(p, kind))}</div></div>`;
 const cols = homeArrangement(p, 'wide').map(c => c.filter(shows)), own = kind === 'wide' && (homeMoved(p, 'wide') || cols.some(c => !c.length));
-return `<div class="home view${own ? ' own' : ''}" data-key="home"${own ? ` style="grid-template-columns:${homeColumns(cols)}"` : ''}>
+return `<div class="home view${own ? ' own' : ''}${cmpHa ? ' cmp-ha' : ''}" data-key="home"${own ? ` style="grid-template-columns:${homeColumns(cols)}"` : ''}>
     ${cols.filter(c => !own || c.length).map(c => `<div class="col">${draw(c)}</div>`).join('\n    ')}
   </div>`;
 }
@@ -13015,7 +13025,8 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .ct-sw{grid-template-columns:repeat(5,52px);justify-content:start}
 /* rows size to their content: never squeeze a 2-line shortcut or a tile's status line */
 .sc-card .shortcuts{grid-auto-rows:max-content}
-.ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:8px 2px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;text-align:left;cursor:pointer;flex:none}
+.ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:9px 12px;border:1px solid rgba(var(--glow),.45);border-radius:var(--r-md,14px);background:rgba(var(--glow),.14);color:var(--accent);font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer;flex:none}.ha-away>b{flex:none;font-weight:700}
+.a-sc .shortcuts+.ha-away{margin-top:10px}
 .av-read{display:flex;gap:16px;align-items:stretch;margin-top:16px}.av-read>div{flex:1;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--r-lg,18px);background:var(--track)}
 .av-read small{color:var(--ink2);font-size:13px}.av-read b{font-size:34px;font-weight:700;line-height:1.1}
 .av-step{display:flex;align-items:center;justify-content:space-between;gap:10px}.av-step .iconbtn[disabled]{opacity:.35}
@@ -13027,7 +13038,12 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .ic-pick{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;border:1px solid var(--stroke);background:var(--tile);color:var(--ink);cursor:pointer;padding:0}
 .ic-pick svg,.ic-pick ha-icon{width:24px;height:24px;--mdc-icon-size:24px}.ic-pick.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .ic-mdi{display:flex;gap:8px;align-items:center;margin-top:8px}.ic-mdi .search{min-width:0}.ic-mdi ha-icon{--mdc-icon-size:20px;flex:none}
-.ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ha-away svg{width:16px;height:16px;flex:none}
+.hac-sheet{display:flex;flex-direction:column;gap:12px}.hac-sheet .hacard{margin:0}
+.pg:not([data-layout=phone]) #sheet-root .sheet.s-hacards{width:min(760px,calc(100% - 48px))}
+.pg[data-layout=compact] .home.cmp-ha .cmp-left{grid-area:room;display:flex;flex-direction:column;gap:var(--gap,14px);min-height:0}
+.pg[data-layout=compact] .home.cmp-ha .cmp-left>.a-room{flex:0 1 auto;max-height:62%;min-height:0}
+.pg[data-layout=compact] .home.cmp-ha .cmp-left>.a-hacards{flex:1 1 0;min-height:180px;overflow:auto;display:flex;flex-direction:column;gap:var(--gap,14px)}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */
 .pg:not([data-layout=mini]):not([data-layout=phone]) .sc-card .sc:not(.add){min-height:100px}
@@ -20509,6 +20525,7 @@ html = cameraSheet(ctx, s.id, this._camNow(ctx.m), this._ptzMoving?.until > Date
 if (!html) { this._sheet = null; return this._renderSheet(ctx); }
 }
 else if (s.type === 'alarms') html = alarmsSheet(ctx, s);
+else if (s.type === 'hacards') html = haCardsSheet(ctx);
 else if (s.type === 'fam-item') html = famItemSheet(ctx, s);
 else if (s.type === 'fam-who') html = famWhoSheet(ctx);
 else if (s.type === 'chores') html = choresSheet(ctx, s);
@@ -23044,6 +23061,7 @@ this._save({clock: {...this._profile.clock, [k]: v, ...(k === 'tapClose' ? {tapV
 return this._syncNative();
 }
 case 'set-open': return this._openSection(el.dataset.v || null);
+case 'ha-away': this._sheet = {type: 'hacards'}; return this._render();
 case 'set-find': {
 const label = el.dataset.label;
 this._openSection(el.dataset.v);

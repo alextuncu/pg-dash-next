@@ -239,7 +239,8 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .ct-sw{grid-template-columns:repeat(5,52px);justify-content:start}
 /* rows size to their content: never squeeze a 2-line shortcut or a tile's status line */
 .sc-card .shortcuts{grid-auto-rows:max-content}
-.ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:8px 2px 0;border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;text-align:left;cursor:pointer;flex:none}
+.ha-away{display:flex;align-items:center;gap:8px;width:100%;margin-top:auto;padding:9px 12px;border:1px solid rgba(var(--glow),.45);border-radius:var(--r-md,14px);background:rgba(var(--glow),.14);color:var(--accent);font:inherit;font-size:13px;font-weight:600;text-align:left;cursor:pointer;flex:none}.ha-away>b{flex:none;font-weight:700}
+.a-sc .shortcuts+.ha-away{margin-top:10px}
 .av-read{display:flex;gap:16px;align-items:stretch;margin-top:16px}.av-read>div{flex:1;display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:var(--r-lg,18px);background:var(--track)}
 .av-read small{color:var(--ink2);font-size:13px}.av-read b{font-size:34px;font-weight:700;line-height:1.1}
 .av-step{display:flex;align-items:center;justify-content:space-between;gap:10px}.av-step .iconbtn[disabled]{opacity:.35}
@@ -251,7 +252,12 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .ic-pick{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;border:1px solid var(--stroke);background:var(--tile);color:var(--ink);cursor:pointer;padding:0}
 .ic-pick svg,.ic-pick ha-icon{width:24px;height:24px;--mdc-icon-size:24px}.ic-pick.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .ic-mdi{display:flex;gap:8px;align-items:center;margin-top:8px}.ic-mdi .search{min-width:0}.ic-mdi ha-icon{--mdc-icon-size:20px;flex:none}
-.ha-away svg{width:16px;height:16px;flex:none}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ha-away svg{width:16px;height:16px;flex:none}
+.hac-sheet{display:flex;flex-direction:column;gap:12px}.hac-sheet .hacard{margin:0}
+.pg:not([data-layout=phone]) #sheet-root .sheet.s-hacards{width:min(760px,calc(100% - 48px))}
+.pg[data-layout=compact] .home.cmp-ha .cmp-left{grid-area:room;display:flex;flex-direction:column;gap:var(--gap,14px);min-height:0}
+.pg[data-layout=compact] .home.cmp-ha .cmp-left>.a-room{flex:0 1 auto;max-height:62%;min-height:0}
+.pg[data-layout=compact] .home.cmp-ha .cmp-left>.a-hacards{flex:1 1 0;min-height:180px;overflow:auto;display:flex;flex-direction:column;gap:var(--gap,14px)}.ha-away span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Item 57: every shortcut the same size whatever its name: a 34px icon, 8px, and two 17px lines (cut short after that) make 100px.
    Mini and phone shortcuts are one row each: two 15px lines fit in Mini's 44px. */
 .pg:not([data-layout=mini]):not([data-layout=phone]) .sc-card .sc:not(.add){min-height:100px}

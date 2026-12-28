@@ -29,6 +29,18 @@ export function haCardsHome(ctx) {
   }).join('')}</div>`;
 }
 
+/**
+ * Home's Home Assistant cards in a popup (item 170, GitHub #54/#55): what Compact and Mini have no place for on Home, opened from the
+ * notice at the foot of Shortcuts. Each card under its name, scrolling; a wider window shows them on Home.
+ */
+export function haCardsSheet(ctx) {
+  const list = homeHaCards(ctx.p), name = {compact: 'Compact', mini: 'Mini'}[ctx.layout?.name];
+  const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('grid')}</span><div><h2>Home Assistant cards</h2><span>${list.length} on Home${name ? ` · not shown in ${name}` : ''}</span></div>${haCloseX}</div>`;
+  const cards = list.map(c => `<section class="card hacard"><div class="ha-h"><b>${esc(haCardName(c, haConfig(c.yaml).config))}</b></div>${haHost(haKey(c.id))}</section>`).join('');
+  return `${head}<div class="hac-sheet">${cards || '<div class="empty">No Home Assistant cards on Home.</div>'}</div>
+    <p class="hint">${icon('info')} A wider window shows them on Home. <button class="linkbtn" data-act="set-open" data-v="navigation">Layout &amp; Pages</button></p>`;
+}
+
 /** Its Tiles picture: the strip and the card, which scrolls inside the tile when it's taller. */
 export function haTileView(ctx, key) {
   const c = haCardOf(ctx.p, key);

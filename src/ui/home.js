@@ -579,12 +579,17 @@ export function shortcutsCard(ctx) {
 }
 /**
  * Compact and Mini have no room for Home Assistant cards (GitHub #55): rather than lose them without a word, the Shortcuts card ends
- * with a line saying how many aren't shown here, which opens Layout & Pages (a wider layout shows them).
+ * with a button saying how many aren't shown here, which opens them in a popup (item 170). A tall Compact shows them instead.
  */
-export function haAway({p, layout}) {
-  const name = {compact: 'Compact', mini: 'Mini'}[layout?.name], n = name && showsCard(p, 'hacards') ? homeHaCards(p).length : 0;
-  return n ? `<button class="ha-away" data-act="set-open" data-v="navigation" data-key="ha-away">${icon('grid')}<span>${n} Home Assistant card${n === 1 ? '' : 's'} not shown in ${name}</span>${icon('chev')}</button>` : '';
+export function haAway(ctx) {
+  const {p, layout} = ctx, name = {compact: 'Compact', mini: 'Mini'}[layout?.name], n = name && !compactHa(ctx) && showsCard(p, 'hacards') ? homeHaCards(p).length : 0;
+  return n ? (t => `<button class="ha-away" data-act="ha-away" data-key="ha-away" aria-label="${t}. Show them" title="${t}">${icon('grid')}<span>${n} Home Assistant card${n === 1 ? '' : 's'}</span><b>Show</b>${icon('chev')}</button>`)(`${n} Home Assistant card${n === 1 ? '' : 's'} not shown in ${name}`) : '';
 }
+
+/** The height from which Compact has room for Home Assistant cards under the room's devices (item 170): a desktop window, not a wall tablet. */
+export const COMPACT_HA_MIN_H = 850;
+/** Does Compact draw Home's Home Assistant cards under the room card? Only when it's this tall, and the cards aren't hidden from Home. */
+export const compactHa = ({p, layout}) => layout?.name === 'compact' && (layout.height || 0) >= COMPACT_HA_MIN_H && showsCard(p, 'hacards') && homeHaCards(p).length > 0;
 
 /** How many shortcuts a phone's Home shows at once: three rows of two. */
 export const PHONE_SC_PAGE = 6;
@@ -710,11 +715,13 @@ export function renderHome(ctx) {
   const shows = id => hasCard(ctx, id) && (kind ? showsCard(p, id) : id !== 'status' || showsStatus(p));
   if (kind && !homeCards(kind).some(shows)) return emptyHome();
   const cards = {clock: () => hero(ctx, issues), glance: () => glanceCard(ctx), agenda: () => agenda(ctx), people: () => peopleCard(ctx), room: () => (homeRoomId(ctx) ? roomSection(ctx) : houseSection(ctx)), status: () => statusCard(ctx), energy: () => energyCard(ctx), shades: () => shadesCard(ctx), media: () => mediaCard(ctx), camera: () => cameraCard(ctx), sports: () => sportsCard(ctx), chores: () => ctx.homeFam?.(ctx, 'chores') || '', todo: () => ctx.homeFam?.(ctx, 'todo') || '', sc: () => shortcutsCard(ctx), hacards: () => haCardsHome(ctx)};
-  const draw = ids => ids.filter(shows).map(id => cards[id]()).join('');
+  // A tall Compact (item 170): the room card takes the height its devices need, and Home's Home Assistant cards fill the rest of its column.
+  const cmpHa = compactHa(ctx), card = id => (cmpHa && id === 'room' ? `<div class="cmp-left" data-key="cmp-left">${cards.room()}${haCardsHome(ctx)}</div>` : cards[id]());
+  const draw = ids => ids.filter(shows).map(card).join('');
   if (kind === 'portrait') return `<div class="home view" data-key="home" style='grid-template-areas:${homeAreas(homeArrangement(p, kind).filter(shows))}'><div class="col">${draw(homeArrangement(p, kind))}</div></div>`;
   // Short landscape screens place the same cards by grid area, so the order here doesn't matter to them.
   const cols = homeArrangement(p, 'wide').map(c => c.filter(shows)), own = kind === 'wide' && (homeMoved(p, 'wide') || cols.some(c => !c.length));
-  return `<div class="home view${own ? ' own' : ''}" data-key="home"${own ? ` style="grid-template-columns:${homeColumns(cols)}"` : ''}>
+  return `<div class="home view${own ? ' own' : ''}${cmpHa ? ' cmp-ha' : ''}" data-key="home"${own ? ` style="grid-template-columns:${homeColumns(cols)}"` : ''}>
     ${cols.filter(c => !own || c.length).map(c => `<div class="col">${draw(c)}</div>`).join('\n    ')}
   </div>`;
 }

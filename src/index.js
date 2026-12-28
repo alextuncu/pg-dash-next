@@ -49,7 +49,7 @@ import {startLesson, lessonBack, lessonNext, lessonTap, lessonAt, lessonSlide, l
 import {roomOf, homeSpace, spaceNamePatch, spaceTogglePatch} from './core/spaces.js';
 import {spaceAddSheet, spaceAddList, spaceNameSheet} from './ui/spaces.js';
 import {haConfig, haCustomTag, haKey, haCardOf, haCardName, newHaId, MAX_HA_CARDS, haDashboards, haDashMessage, haDashCards, haCopyYaml, homeHaCards, pageHaCards, haPageOf, haPageKey, MAX_HA_PAGES} from './core/hacards.js';
-import {haEditSheet, haMenuSheet, haCopySheet, cardPageView, ownPageSheet} from './ui/hacards.js';
+import {haEditSheet, haMenuSheet, haCopySheet, cardPageView, ownPageSheet, haCardsSheet} from './ui/hacards.js';
 import {findList, BROWSE_PAGE, foundSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
 import {laundryDevices, laundryCandidates} from './core/laundry.js';
 import {displayUnits, shows24, weatherIn, convertTemp, shownClimate} from './core/units.js';
@@ -2294,6 +2294,7 @@ class PgDash extends HTMLElement {
       if (!html) { this._sheet = null; return this._renderSheet(ctx); }
     }
     else if (s.type === 'alarms') html = alarmsSheet(ctx, s);
+    else if (s.type === 'hacards') html = haCardsSheet(ctx);
     else if (s.type === 'fam-item') html = famItemSheet(ctx, s);
     else if (s.type === 'fam-who') html = famWhoSheet(ctx);
     else if (s.type === 'chores') html = choresSheet(ctx, s);
@@ -5056,6 +5057,7 @@ class PgDash extends HTMLElement {
         return this._syncNative();
       }
       case 'set-open': return this._openSection(el.dataset.v || null);
+      case 'ha-away': this._sheet = {type: 'hacards'}; return this._render();
       case 'set-find': {
         // A search result: open its section, then bring the setting into view and mark it for a moment.
         const label = el.dataset.label;
