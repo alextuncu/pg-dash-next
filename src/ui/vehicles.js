@@ -168,7 +168,8 @@ export function carStartChips(ctx, car) {
   const c = carControls(car, ctx.states || {}, ctx.services), pend = ctx.carPending?.[car.id];
   if (!c) return [];
   const v = `data-v="${esc(car.id)}"`;
-  if (pend) return [`<button class="chip car-btn on" disabled>${icon('power')}${pend.what === 'stop' ? 'Stopping…' : 'Starting…'}</button>`];
+  // A tap stops waiting (item 174): the buttons come back at once, without waiting the two minutes.
+  if (pend) return [`<button class="chip car-btn on" data-act="car-wait-off" ${v} aria-label="${pend.what === 'stop' ? 'Stopping' : 'Starting'} ${esc(car.name)}. Tap to stop waiting" title="Tap to stop waiting">${icon('power')}${pend.what === 'stop' ? 'Stopping…' : 'Starting…'}</button>`];
   if (c.running && c.stop) return [`<button class="chip car-btn on" data-act="car-stop" ${v} aria-pressed="true">${icon('power')}Stop</button>`, c.extend && ctx.states?.[c.extend]?.state !== 'unavailable' ? `<button class="chip car-btn" data-act="car-extend" ${v}>${icon('plus')}Extend</button>` : ''].filter(Boolean);
   const start = `<button class="chip car-btn${c.running ? ' on' : ''}" data-act="car-start" ${v} ${c.offline ? 'disabled title="The car isn’t answering"' : ''}>${icon('power')}${c.running ? 'Running' : 'Start'}</button>`;
   return [start, c.running === null && c.stop && c.stop.kind !== 'switch' ? `<button class="chip car-btn" data-act="car-stop" ${v}>${icon('power')}Stop</button>` : ''].filter(Boolean);

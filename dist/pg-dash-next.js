@@ -10980,7 +10980,7 @@ function carStartChips(ctx, car) {
 const c = carControls(car, ctx.states || {}, ctx.services), pend = ctx.carPending?.[car.id];
 if (!c) return [];
 const v = `data-v="${esc(car.id)}"`;
-if (pend) return [`<button class="chip car-btn on" disabled>${icon('power')}${pend.what === 'stop' ? 'Stopping\u2026' : 'Starting\u2026'}</button>`];
+if (pend) return [`<button class="chip car-btn on" data-act="car-wait-off" ${v} aria-label="${pend.what === 'stop' ? 'Stopping' : 'Starting'} ${esc(car.name)}. Tap to stop waiting" title="Tap to stop waiting">${icon('power')}${pend.what === 'stop' ? 'Stopping\u2026' : 'Starting\u2026'}</button>`];
 if (c.running && c.stop) return [`<button class="chip car-btn on" data-act="car-stop" ${v} aria-pressed="true">${icon('power')}Stop</button>`, c.extend && ctx.states?.[c.extend]?.state !== 'unavailable' ? `<button class="chip car-btn" data-act="car-extend" ${v}>${icon('plus')}Extend</button>` : ''].filter(Boolean);
 const start = `<button class="chip car-btn${c.running ? ' on' : ''}" data-act="car-start" ${v} ${c.offline ? 'disabled title="The car isn\u2019t answering"' : ''}>${icon('power')}${c.running ? 'Running' : 'Start'}</button>`;
 return [start, c.running === null && c.stop && c.stop.kind !== 'switch' ? `<button class="chip car-btn" data-act="car-stop" ${v}>${icon('power')}Stop</button>` : ''].filter(Boolean);
@@ -18967,7 +18967,7 @@ this._onPop = ev => { this._dropTouch(); this._onPopState(ev); };
 addEventListener('popstate', this._onPop);
 this._onBlur = () => this._dropTouch();
 addEventListener('blur', this._onBlur);
-if (this._model) { this._startTimers(); this._watch(); this._render(); }
+if (this._model) { this._startTimers(); this._watch(); this._carRun(); this._render(); }
 }
 disconnectedCallback() {
 this._flushSetpoints();
@@ -20311,9 +20311,9 @@ if (this._view === 'calendar' && this._model) this._loadMonth();
 _render() {
 if (!this._model || !this.shadowRoot) return;
 this._followZone();
+if (this._carPending && Object.keys(this._carPending).length) this._carCheck();
 if (this._drag) { this._dirty = true; return; }
 if (this._view === 'settings' && this._section === 'find') this._loadUsage();
-if (this._carPending && Object.keys(this._carPending).length) this._carCheck();
 if (this._view === 'home') this._comingsCheck();
 if ((this._view === 'announce' || this._section === 'announce' || this._sheet?.type === 'alarms') && hasAnnounce(this._hass)) this._annLoad();
 const ctx = this._ctx(), pg = this.shadowRoot.querySelector('.pg'), p = this._profile;
@@ -21680,8 +21680,16 @@ this._toast(s.done, 'check');
 _carWatch(car, what, c) {
 if (c?.running === null || !c) { this._toast(`${what === 'stop' ? 'Stop' : 'Start'} sent to ${car.name} \u00b7 it may take a minute`, 'power'); return this._render(); }
 this._carPending = {...this._carPending, [car.id]: {what, at: Date.now(), updated: car.updated}};
-this._carTimer ||= setInterval(() => this._render(), 2000);
+this._carRun();
 this._render();
+}
+_carRun() {
+if (this._carTimer || !Object.keys(this._carPending || {}).length) return;
+this._carTimer = setInterval(() => {
+const n = Object.keys(this._carPending || {}).length;
+this._carCheck();
+if (Object.keys(this._carPending || {}).length !== n) { if (this._drag) this._dirty = true; else this._render(); }
+}, 2000);
 }
 _carCheck() {
 const now = Date.now(), left = {};
@@ -21893,6 +21901,7 @@ case 'mpower': this._keepPlayer(); this._call(powerCalls(e, el.dataset.v === 'on
 case 'lock': this._call(lockCalls(e, true)); this._toast(`Locking ${e.fullName}\u2026`, 'lock'); return this._optimistic(id, {state: 'locking'});
 case 'car-lock': this._call(lockCalls({id}, true)); this._toast(`Locking ${this._haName(id)}\u2026`, 'lock'); return;
 case 'car-unlock': return this._sensitive({id, domain: 'lock', fullName: this._haName(id)}, 'unlock');
+case 'car-wait-off': { const {[el.dataset.v]: gone, ...rest} = this._carPending || {}; if (!gone) return; this._carPending = rest; if (!Object.keys(rest).length) { clearInterval(this._carTimer); this._carTimer = null; } return this._render(); }
 case 'car-start': case 'car-stop': case 'car-extend': {
 const car = (m.cars || []).find(c => c.id === el.dataset.v), c = car && carControls(car, this._hass.states, this._hass.services);
 if (!c) return;
