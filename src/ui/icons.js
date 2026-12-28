@@ -155,7 +155,7 @@ export function guessIcon(e) {
   if (e.kind === 'switch' && e.deviceClass === 'outlet') return 'plug';
   if (e.kind === 'vacuum') return 'vacuum';
   if (e.kind === 'humidifier') return 'droplet';
-  if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people'}[e.deviceClass] || 'gauge';
+  if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people', power: 'bolt', energy: 'bolt', current: 'bolt', voltage: 'bolt', illuminance: 'sun', irradiance: 'sun', wind_speed: 'wind'}[e.deviceClass] || 'gauge';
   const text = `${e.name || ''} ${e.id || ''}`;
   for (const [re, ic] of GUESSES) if (re.test(text)) return ic;
   return {light: 'bulb', switch: 'plug', fan: 'fan', media: 'speaker', script: 'sparkle', scene: 'sparkles', input_boolean: 'power', button: 'power', input_button: 'power', automation: 'repeat', input_number: 'gauge', input_select: 'apps', counter: 'plus', input_text: 'input', input_datetime: 'clock'}[e.kind === 'action' || e.kind === 'helper' ? e.domain : e.kind] || 'sparkle';

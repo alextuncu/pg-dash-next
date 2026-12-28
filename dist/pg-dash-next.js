@@ -1,9 +1,9 @@
-// PG Dash (Next) v3.12.3 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v3.13.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '3.12.3';
+const PG_DASH_VERSION = '3.13.0';
 // \u2500\u2500 src/core/airvac.js
 const VAC = {pause: 4, stop: 8, home: 16, fanSpeed: 32, locate: 512, spot: 1024, start: 8192};
 const HUM_MODES = 1;
@@ -1005,7 +1005,32 @@ if (!cache.has(id)) cache.set(id, resolveFx(entities, id, aliases));
 return cache.get(id);
 };
 }
-const shortcutItem = (m, id) => m.entities[id] || m.fxItem?.(id) || null;
+const shortcutItem = (m, id) => m.entities[id] || m.fxItem?.(id) || m.sensorItem?.(id) || null;
+// \u2500\u2500 src/core/sensortiles.js
+const SENSOR_DOMAINS = ['sensor', 'binary_sensor', 'number', 'input_number'];
+const isSensorDomain = id => SENSOR_DOMAINS.includes(String(id).split('.')[0]);
+const NO_READING = new Set(['unavailable', 'unknown']);
+function sensorResolver(states, registry, devices, rooms, {aliases = {}, units = {}, exclude = new Set(), readingText}) {
+const cache = new Map();
+const item = id => {
+if (cache.has(id)) return cache.get(id);
+const s = states?.[id], reg = registry.get(id) || {};
+let out = null;
+if (s && isSensorDomain(id) && !reg.hidden && !exclude.has(id)) {
+const a = s.attributes || {}, roomId = reg.area_id || devices.get(reg.device_id)?.area_id || null, room = rooms[roomId] || null;
+const entityName = reg.has_entity_name ? reg.name || '' : '';
+const name = displayName({friendly: a.friendly_name || id, area: room?.names, override: aliases[id], entityName});
+const fullName = aliases[id] || displayName({friendly: a.friendly_name || id, entityName});
+out = {id, domain: id.split('.')[0], kind: 'reading', name: name || fullName || id, fullName: fullName || name || id, room: room ? roomId : null, state: s.state,
+available: !NO_READING.has(s.state), deviceClass: a.device_class || null, unit: a.unit_of_measurement || '', icon: a.icon || null, ...readingText({...s, entity_id: id}, units)};
+}
+cache.set(id, out);
+return out;
+};
+let all = null;
+const list = () => (all ||= Object.keys(states || {}).filter(isSensorDomain).map(item).filter(Boolean).sort((a, b) => a.fullName.localeCompare(b.fullName)));
+return {item, list};
+}
 // \u2500\u2500 src/core/laundry.js
 const OFF = new Set(['unavailable', 'unknown', '']);
 const APPLIANCE = /\b(washer|dryer|washing machine|clothes dryer|tumble dryer|wash ?tower|wash ?combo|washer ?dryer|laundry)\b/i;
@@ -1625,6 +1650,7 @@ floors: floors.map(f => ({id: f.floor_id, name: f.name, rooms: Object.values(roo
 unassignedRooms: Object.values(rooms).filter(r => !r.floor || !floors.some(f => f.floor_id === r.floor)).map(r => r.id),
 ptzItems,
 fxItem: fxResolver(entities, aliases),
+...(r => ({sensorItem: r.item, sensorList: r.list}))(sensorResolver(ha.states || {}, registry, devices, rooms, {aliases, units, exclude, readingText})),
 rooms, entities, players, offlinePlayers: offline, mediaAll: mediaAll.sort((a, b) => a.name.localeCompare(b.name)),
 sensors,
 readings: extra,
@@ -6407,7 +6433,7 @@ if (e.kind === 'cover') return e.access ? 'garage' : 'blinds';
 if (e.kind === 'switch' && e.deviceClass === 'outlet') return 'plug';
 if (e.kind === 'vacuum') return 'vacuum';
 if (e.kind === 'humidifier') return 'droplet';
-if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people'}[e.deviceClass] || 'gauge';
+if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people', power: 'bolt', energy: 'bolt', current: 'bolt', voltage: 'bolt', illuminance: 'sun', irradiance: 'sun', wind_speed: 'wind'}[e.deviceClass] || 'gauge';
 const text = `${e.name || ''} ${e.id || ''}`;
 for (const [re, ic] of GUESSES) if (re.test(text)) return ic;
 return {light: 'bulb', switch: 'plug', fan: 'fan', media: 'speaker', script: 'sparkle', scene: 'sparkles', input_boolean: 'power', button: 'power', input_button: 'power', automation: 'repeat', input_number: 'gauge', input_select: 'apps', counter: 'plus', input_text: 'input', input_datetime: 'clock'}[e.kind === 'action' || e.kind === 'helper' ? e.domain : e.kind] || 'sparkle';
@@ -7270,7 +7296,7 @@ ${TT}.tt-lt.on{border-color:rgba(var(--c),.6)}${TT}.tt-lt.on .tt-ic{background:r
 ${TH}:not([data-tfx=off]) .tt.tt-lt.on .tt-ic{box-shadow:0 0 calc(var(--v)*44px) calc(var(--v)*8px) rgba(var(--c),.62)}
 ${TT} .pct{font-size:30px;font-weight:650;letter-spacing:-.03em}
 ${TT}.tt-fan.on .tt-ic,${TT}.tt-shade.on .tt-ic,${TT}.tt-plain.on .tt-ic{background:var(--accent);color:#fff}
-${TT}.unavail{opacity:.6}
+${TT}.unavail{opacity:.6}${TT}.tt-sensor.on .tt-hd svg{color:var(--accent)}
 /* a helper: its value; a wide number or counter has \u2212 and + */
 ${TT} .tt-hd ha-icon{--mdc-icon-size:26px;flex:none}${TT} .tt-steps{display:flex;gap:10px;flex:none}${TT}.tt-hlp .tt-clip{max-width:100%}
 .tt-hstep{display:flex;align-items:center;justify-content:center;gap:28px;margin:10px 0 22px}.tt-hstep .tt-v{font-size:64px;font-weight:650;min-width:3ch;text-align:center}.tt-hstep .tt-v small{font-size:24px;margin-left:4px;color:var(--ink2)}
@@ -9563,6 +9589,7 @@ const e = {...item, name: item.fullName || item.name}, b = itemBits(ctx, 'shortc
 if (isFxId(item.id)) return fxButton(item, b);
 if (b.on) return `<div class="sc${b.cls}" ${b.attrs} data-key="sc-${esc(e.id)}-mv">${b.badge}<span class="ic">${entityIcon(e)}</span><span>${esc(e.name)}</span></div>`;
 if (!e.available) return `<button class="sc unavail" ${b.attrs} data-key="sc-${esc(e.id)}"><span class="ic">${entityIcon(e)}</span><span>${esc(e.name)}<small>Offline</small></span></button>`;
+if (e.kind === 'reading' && !ctx.m.entities[e.id]) return `<button class="sc sc-read${e.lit ? ' on' : ''}" data-act="more" ${b.attrs} data-id="${esc(e.id)}" data-key="sc-${esc(e.id)}" aria-label="${esc(`${e.name}: ${e.text}`)}"><span class="ic">${entityIcon(e)}</span><span>${esc(e.name)}<small>${esc(e.text)}</small></span></button>`;
 const pic = shortcutPic(ctx, e.id);
 return `<button class="sc ${e.on ? (e.kind === 'light' ? 'on lit' : 'on') : ''}${pic.cls}" data-act="run" ${b.attrs} data-id="${esc(e.id)}" data-key="sc-${esc(e.id)}">${pic.bg}<span class="ic">${pic.ic || entityIcon(e)}</span><span>${esc(e.name)}</span></button>`;
 }
@@ -10421,7 +10448,7 @@ function menuSheet(ctx, s) {
 const {m, p} = ctx, id = s.id, isArea = id.startsWith('area.');
 const pz = m.ptzItems?.[id];
 const fx = !pz && m.fxItem?.(id);
-const sensor = !isArea && !m.entities[id] ? m.sensors?.[id] || m.readings?.[id] : null;
+const sensor = !isArea && !m.entities[id] ? m.sensors?.[id] || m.readings?.[id] || m.sensorItem?.(id) : null;
 const e = isArea ? null : m.entities[id] || sensor;
 const alias = p.aliases[id], name = itemName(m, id);
 const roomName = isArea ? '' : m.rooms[e?.room]?.name || '';
@@ -10581,7 +10608,7 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(i
 }
 const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Buttons', 'Device buttons'];
 function pickerSheet(m, chosen, group, query, pick = null, ids = false) {
-const src = pick?.source || null, GROUPS = src === 'climate' ? CLIMATE_PICKS : src === 'camera' ? CAM_PICKS : src === 'pgbutton' ? PG_PICKS : src === 'lightmon' ? ['Lights'] : PICKER_GROUPS;
+const src = pick ? pick.source || null : 'shortcuts', GROUPS = src === 'climate' ? CLIMATE_PICKS : src === 'camera' ? CAM_PICKS : src === 'pgbutton' ? PG_PICKS : src === 'lightmon' ? ['Lights'] : src === 'shortcuts' ? SC_PICKS : PICKER_GROUPS;
 const counts = Object.fromEntries(GROUPS.map(g => [g, g === pick?.leadGroup ? pick.leadCount : pickerItems(m, g, '', src).length]));
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('plus')}</span><div><h2>${pick ? esc(pick.title) : 'Add shortcuts'}</h2><span>${pick ? pick.note : `<b>${chosen.length}</b> on this display`}</span></div><span class="end"><button class="btn primary" data-act="close-sheet" style="height:44px">Done</button></span></div>
     <div class="picker-top"><div class="seg picker-tabs" style="margin:0">${GROUPS.filter(g => counts[g]).map(g => `<button data-act="pgroup" data-g="${esc(g)}" aria-pressed="${g === group}">${esc(g === 'Device buttons' ? 'More' : g)} <span style="opacity:.5">${counts[g]}</span></button>`).join('')}</div>
@@ -10597,6 +10624,7 @@ const room = e.kind === 'light' && !query ? m.rooms[e.room]?.name || '' : '';
 return `<button class="pick ${on ? 'sel' : ''}" data-act="pick" data-id="${esc(e.id)}"><span class="ic">${entityIcon(e)}</span><span style="min-width:0"><b>${esc(e.name)}${room ? `<small class="pk-room">${esc(room)}</small>` : ''}</b>${room && !ids ? '' : `<small>${esc(query ? `${e.group} \u00b7 ${e.id}` : e.id)}</small>`}</span><span class="st">${on ? icon('check') : ''}</span></button>`;
 }).join('');
 }
+const SC_PICKS = [...PICKER_GROUPS, 'Sensors'];
 const CLIMATE_PICKS = ['Lights', 'Fans', 'Switches', 'Shades'];
 const CLIMATE_KIND = {light: 'Lights', fan: 'Fans', switch: 'Switches', cover: 'Shades'};
 const CAM_PICKS = ['Lights', 'Switches', 'Fans', 'Shades', 'Garage & gates', 'Locks', 'Scenes', 'Scripts'];
@@ -10627,6 +10655,11 @@ const locks = Object.values(m.entities).filter(e => e.kind === 'lock').map(e => 
 if (group === PG_LEAD) return [];
 return [...(group === 'Locks' ? [] : pickerItems(m, group, query)), ...locks].filter(e => (!group || (e.kind === 'light' ? group === 'Lights' : e.group === group))
 && (!q || `${e.kind === 'light' && m.rooms[e.room] ? `${m.rooms[e.room].name} ` : ''}${e.name}`.toLowerCase().includes(q) || e.id.includes(q)));
+}
+if (source === 'shortcuts') {
+const sens = group && group !== 'Sensors' ? [] : (m.sensorList?.() || []).filter(s => !m.entities[s.id]).map(s => ({...s, name: s.fullName, group: 'Sensors'}))
+.filter(s => !q || `${m.rooms[s.room]?.name || ''} ${s.name}`.toLowerCase().includes(q) || s.id.includes(q));
+return group === 'Sensors' ? sens : [...pickerItems(m, group, query), ...sens];
 }
 const lights = Object.values(m.entities).filter(e => e.kind === 'light').sort((a, b) => a.name.localeCompare(b.name));
 const roomOf = e => (e.kind === 'light' && m.rooms[e.room] ? `${m.rooms[e.room].name} ` : '');
@@ -14232,7 +14265,7 @@ else phase = Math.min(toRise, toSet) < TWILIGHT ? (morning ? 'dawn' : 'dusk') : 
 return {phase, sun: up, f};
 }
 // \u2500\u2500 src/core/cardreg.js
-const CARD_KINDS = ['House', 'Weather & climate', 'Lights, fans, shades', 'Scenes', 'Scripts', 'Automations', 'Helpers', 'Speakers & TVs', 'Cameras', 'Doors & security', 'Vehicles', 'Appliances & plugs', 'Rooms', 'People', 'Calendar & to-dos', 'Sports', 'Other'];
+const CARD_KINDS = ['House', 'Weather & climate', 'Sensors', 'Lights, fans, shades', 'Scenes', 'Scripts', 'Automations', 'Helpers', 'Speakers & TVs', 'Cameras', 'Doors & security', 'Vehicles', 'Appliances & plugs', 'Rooms', 'People', 'Calendar & to-dos', 'Sports', 'Other'];
 const ents = (m, f) => Object.values(m.entities).filter(f).sort((a, b) => a.name.localeCompare(b.name));
 const one = (id, name, sub = '') => [{id, name, sub}];
 const ofKind = k => e => e.kind === k;
@@ -14253,6 +14286,8 @@ const CARD_REG = [
 {id: 'climate', name: 'Thermostat', icon: 'thermo', sizes: 'sw', kind: 'Weather & climate', open: 'tiles-open', menu: 'item', match: id => id.startsWith('climate.'), items: ({m}) => ents(m, ofKind('climate')).map(thing(m))},
 {id: 'reading', name: 'Room reading', icon: 'thermo', sizes: 'sw', kind: 'Weather & climate', open: 'tiles-open', menu: 'item', match: (id, m) => !!(m?.sensors?.[id] || m?.readings?.[id]),
 items: ({m}) => [...Object.values(m.sensors || {}).filter(s => !s.left), ...Object.values(m.readings || {})].map(s => ({id: s.id, name: s.name, sub: roomName(m, s)})).sort((a, b) => a.name.localeCompare(b.name))},
+{id: 'sensor', name: 'Sensor', icon: 'gauge', sizes: 'sw', kind: 'Sensors', open: 'tiles-open', menu: 'tile-card', match: (id, m) => !m?.entities?.[id] && !!m?.sensorItem?.(id),
+items: ({m}) => (m.sensorList?.() || []).filter(s => !(m.entities[s.id] || m.sensors?.[s.id] || m.readings?.[s.id])).map(s => ({id: s.id, name: s.fullName, sub: [m.rooms[s.room]?.name, s.text].filter(Boolean).join(' \u00b7 ')}))},
 {id: 'roomclimate', name: 'Room climate', icon: 'thermo', sizes: 'swl', kind: 'Weather & climate', open: 'tiles-open', menu: 'tile-card', match: id => id.startsWith(RR),
 items: ({m}) => Object.values(m.rooms).filter(r => roomReadings(m, r.id).length).sort((a, b) => a.name.localeCompare(b.name)).map(r => ({id: `${RR}${r.id}`, name: r.name, sub: `Room climate \u00b7 ${roomReadings(m, r.id).map(x => x.name).join(', ')}`}))},
 {id: 'light', name: 'Light', icon: 'bulb', sizes: 'sw', kind: 'Lights, fans, shades', open: 'toggle', menu: 'light', match: id => id.startsWith('light.'), items: ({m}) => ents(m, ofKind('light')).map(thing(m))},
@@ -14319,6 +14354,7 @@ if (c.id === 'car') return (ctx.m.cars || []).some(x => `car.${x.id}` === id);
 if (c.id === 'appliance') return (ctx.m.laundry || []).some(a => `wash.${a.id}` === id);
 if (c.id === 'team') return c.items(ctx).some(x => x.id === id);
 if (c.id === 'reading') return !!(ctx.m.sensors?.[id] || ctx.m.readings?.[id]);
+if (c.id === 'sensor') return !ctx.m.entities[id] && !!ctx.m.sensorItem?.(id);
 if (c.id === 'roomclimate') return roomReadings(ctx.m, id.slice(RR.length)).length > 0;
 if (c.id === 'person') return ctx.m.people.some(x => x.id === id);
 if (c.id === 'today') return ctx.m.people.some(x => `today~${x.id}` === id);
@@ -14617,6 +14653,12 @@ if (!s) return null;
 const v = s.kind === 'reading' ? s.text : s.value != null ? `${tlR(s.value)}${s.kind === 'humidity' ? '%' : '\u00b0'}` : '\u2013', name = tlName(ctx, id, s.name);
 const ph = roomPhoto(ctx, s.room);
 return {cls: ph.cls.trim(), label: `${name}: ${v}`, body: `${ph.pic}${tlHd(s.kind === 'humidity' ? 'droplet' : 'thermo', name)}<div><div class="tt-v num">${esc(v ?? '\u2013')}</div><div class="tt-s">${esc(ctx.m.rooms[s.room]?.name || (s.available === false ? 'Offline' : ''))}</div></div>`};
+},
+sensor: (ctx, id, z) => {
+const s = ctx.m.sensorItem?.(id);
+if (!s) return null;
+const name = tlName(ctx, id, s.fullName), sub = !s.available ? '' : ctx.m.rooms[s.room]?.name || '';
+return {cls: `tt-sensor${s.lit ? ' on' : ''}${s.available ? '' : ' unavail'}`, label: `${name}: ${s.text}`, body: `${tlHd(guessIcon(s), name)}<div><div class="tt-v${/^-?\d/.test(s.text) ? ' num' : ''}">${esc(s.text)}</div>${sub ? `<div class="tt-s">${esc(sub)}</div>` : ''}</div>`};
 },
 roomclimate: (ctx, id, z) => {
 const rid = id.slice(RR.length), R = ctx.m.rooms[rid];
@@ -19819,6 +19861,7 @@ const s = m.sensors?.[id] || m.readings?.[id];
 if (s?.room && m.sensors?.[id]) { this._sheet = {type: 'history', room: s.room, id, range: '24h', back: null}; this._loadHistory(); return this._render(); }
 return this._moreInfo(id);
 }
+if (c.id === 'sensor') return this._moreInfo(id);
 if (c.id === 'roomclimate') {
 const rid = id.slice(RR.length), rs = roomReadings(m, rid, this._profile), x = rs.find(r => r.sensor) || roomReadings(m, rid).find(r => r.sensor);
 if (x) { this._sheet = {type: 'history', room: rid, id: x.sensor, range: '24h', back: null}; this._loadHistory(); return this._render(); }
@@ -20546,7 +20589,7 @@ if (!ctx.m.people.some(x => x.id === s.id)) { this._sheet = null; return this._r
 html = personSheet(ctx, s.id, s.map);
 }
 else if (s.type === 'item') {
-if (!s.id.startsWith('area.') && !ctx.m.entities[s.id] && !ctx.m.sensors?.[s.id] && !ctx.m.readings?.[s.id] && !ctx.m.ptzItems?.[s.id] && !ctx.m.fxItem?.(s.id)) { this._sheet = null; return this._renderSheet(ctx); }
+if (!s.id.startsWith('area.') && !ctx.m.entities[s.id] && !ctx.m.sensors?.[s.id] && !ctx.m.readings?.[s.id] && !ctx.m.ptzItems?.[s.id] && !ctx.m.fxItem?.(s.id) && !ctx.m.sensorItem?.(s.id)) { this._sheet = null; return this._renderSheet(ctx); }
 html = menuSheet(ctx, s);
 } else if (s.type === 'timer') html = timerSheet(ctx, s);
 else if (s.type === 'stopwatch') { html = stopwatchSheet(ctx); this._swFast(); }
@@ -23130,7 +23173,7 @@ const tg = this._sheet.target;
 if (tg === 'camera') { root.querySelector('[data-picker-list]').innerHTML = pickerList(this._model, camScIds(this._ctx(), this._sheet.cam), this._sheet.group, t.value, this._profile.showIds, 'camera'); return; }
 if (tg === 'lightmon') { root.querySelector('[data-picker-list]').innerHTML = pickerList(this._model, this._profile.lightsIgnored, this._sheet.group, t.value, this._profile.showIds, 'lightmon'); return; }
 if (tg === 'pgbutton') { const pk = pgPicker(this._ctx(), this._tabs()); root.querySelector('[data-picker-list]').innerHTML = (t.value || this._sheet.group !== pk.leadGroup ? '' : pk.lead) + pickerList(this._model, pk.chosen, this._sheet.group, t.value, this._profile.showIds, 'pgbutton'); return; }
-root.querySelector('[data-picker-list]').innerHTML = (tg === 'clock' && !t.value ? clockPicker(this._model, this._profile).lead : '') + pickerList(this._model, tg === 'clock' ? clockActions(this._profile.clock) : tg === 'climate' ? this._profile.climateShortcuts : this._profile.shortcuts, this._sheet.group, t.value, this._profile.showIds, tg === 'climate' ? 'climate' : null);
+root.querySelector('[data-picker-list]').innerHTML = (tg === 'clock' && !t.value ? clockPicker(this._model, this._profile).lead : '') + pickerList(this._model, tg === 'clock' ? clockActions(this._profile.clock) : tg === 'climate' ? this._profile.climateShortcuts : this._profile.shortcuts, this._sheet.group, t.value, this._profile.showIds, tg === 'climate' ? 'climate' : tg === 'clock' ? null : 'shortcuts');
 } else if (t.matches('[data-ra-search]') && this._sheet?.type === 'room-activity') {
 this._sheet = {...this._sheet, q: t.value, more: 0};
 const list = root.querySelector('[data-ra-list]');
