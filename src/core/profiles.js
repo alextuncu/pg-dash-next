@@ -175,6 +175,14 @@ export function setupPhotoPatch(s, p) {
   if (s.photos === 'no') return {deviceTiles: s.tiles === 'large' ? 'large' : 'small'};
   return {};
 }
+/**
+ * Item 200: what a display built by first-run setup starts with, beyond its answers (never on an update, an upgraded display or
+ * an edit): the photo answers, Airing tips on, and Tile Home's Compact tiles. Bigger is a choice away in Settings.
+ */
+export function newDisplayPatch(s, p) {
+  const ph = setupPhotoPatch(s, p);
+  return {...ph, airTips: true, tiles: {...(ph.tiles || cleanTiles(p?.tiles)), space: 'compact'}};
+}
 export function photoLinkPatch(p, on) {
   const t = cleanTiles(p?.tiles);
   if (!on) return {roomTiles: p?.roomTiles === 'photos' ? 'large' : p?.roomTiles || 'large', tiles: {...t, roomPhoto: 'plain'}};
