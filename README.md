@@ -99,6 +99,7 @@ Most homes need no other configuration. If you do, see the [card options](docs/S
 - ⭐ **Shortcuts are now Favorites**, and **scripts show in their rooms**: anything Home Assistant puts in a room, ready to tap.
 - ↩️ **Back in popups**: go back one step from Browse media and other popups opened from a popup; X closes them all.
 - 🔎 **Find a Device** fills the screen with compact rows; hold one to copy its full entity ID.
+- 🛡️ **Ask before switching** for lights and fans, and 📋 **Copy details** for a bug report, with names and IDs taken out.
 
 ## What's new in 3.14.0
 

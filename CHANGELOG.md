@@ -6,6 +6,9 @@
 
 - **Scripts in their rooms.** Scripts, helper buttons and toggles that Home Assistant puts in a room now show in that room, as buttons beside its scenes: tap to run, and a toggle shows when it's on. Each can be renamed, reordered or hidden like a scene, and **Find a Device** can put one in a room that has none (**Add to a room**), not only on Home.
 - **Back in popups.** A popup opened from another one, such as a player's **Browse media** or a light opened from its room, has a **Back** button at the top left that returns to the one before. The **X** and a tap outside close them all.
+- **Ask before switching, for lights and fans.** Hold a light or fan (or open its popup) and turn on **Ask before switching**: a tap, a room's toggle, a Tile Home tile, a slider, a level, a color or a speed all ask *Are you sure?* first. After a yes, its popup works freely until it closes. **All off** doesn't ask.
+- **Details for a bug report.** Settings → About → **Copy details** shows, then copies, what a bug report needs: the versions, the browser, the screen and layout, the pages switched on, how many of each kind of entity, and the last errors PG Dash caught. Names, entity IDs, web and IP addresses and tokens are taken out, and nothing is sent anywhere.
+- **Turn on a TV that can't turn itself on.** A TV such as a Samsung Frame, with no way to turn on in its own integration, now gets **Turn on** when Home Assistant has another way: another player or a power switch on the same device, or the **Wake on LAN** integration with the TV's network address. See the [FAQ](docs/FAQ.md).
 - **Find a Device, tidier and wider.** It fills the Settings page on a computer or tablet, and each result is a compact row: the name and entity ID, then what it is and where it shows, several across on a wide screen. Press and hold a result to see its full entity ID, and tap it to copy.
 
 **Changed**
@@ -13,11 +16,16 @@
 - **Shortcuts are now Favorites**, everywhere: Home's card and tile, the Climate page's and a camera's, the press-and-hold menus, Find a Device and Settings. Nothing about them changes but the name.
 - A media tile's press-and-hold menu says **Change media player**, as Classic Home's does.
 - The guides say **Settings → Marketplace** where they used to mention HACS.
+- **Settings → Family is tidier** on laptops and tablets: four cards in reading order, with to-do lists and chores together, and the coin flip sounds beside who's using the display.
+- **Settings → Announcements:** quiet hours is now a real on/off switch (HA-nnounce's own), and the rows that only showed HA-nnounce's settings are gone; administrators still open its options from there. A voice's play button reads its sample **on this display**, so no speaker needs to be ticked.
+- **New displays start with room photos on** (with Round device tiles and names on photos), **Airing tips on**, and Tile Home's **Compact** tile size. Setup's photo questions start on these answers. Displays you already have don't change.
 
 **Fixed**
 
 - **The keyboard no longer covers Rename** on a phone: a popup with a text box moves up above the keyboard, and on a tablet it centers in the space the keyboard leaves.
 - **Press-and-hold menus show the right icon.** A speaker with "clock" in its name showed a lock; every camera now shows the camera icon, whatever it's called.
+- **Tile Home's Favorites tile shows names again**, beside each icon.
+- **Screen resolution on a computer:** choosing Small or Medium in This Device no longer shrinks a 2K or 4K screen (the text size follows the real screen), and 2K and 4K screens no longer get the extra-roomy spacing that crowded them.
 - **A thermostat named after its device keeps its name.** A Cielo Home unit called *Gym HVAC* in the Gym showed only *HVAC* (or *Gym*); it shows *Gym HVAC* now.
 
 ## 3.14.0 (2026-12-28)
