@@ -148,6 +148,11 @@ ${TT} .tt-bulbs i{width:12px;height:12px;border-radius:6px;background:var(--trac
 ${TT}.tt-sky{background:#3f6ea6;color:#fff;border-color:transparent;text-shadow:0 1px 6px rgba(10,30,60,.55)}
 ${TT}.tt-sky :is(.tt-hd,.tt-s,small){color:#fff}
 ${TT}.tt-sky .wxsky{position:absolute;inset:0;border-radius:inherit}
+${TT}.clk.sky-wx{background:#3f6ea6;color:#fff;border-color:transparent;text-shadow:0 1px 6px rgba(10,30,60,.55);--ink:#fff;--ink2:rgba(255,255,255,.82)}
+${TT}.clk.sky-wx .wxsky{position:absolute;inset:0;border-radius:inherit}
+${TT}.clk .tt-clk-wx{position:absolute;top:12px;right:14px;z-index:1;display:flex;align-items:center;gap:6px;font-size:22px}
+${TT}.clk .tt-clk-wx svg.i{width:26px;height:26px}${TT}.clk .tt-clk-wx small{font-size:13px;color:var(--ink2);margin-left:4px}
+${TT}.clk.tt-s .tt-clk-wx{top:8px;right:10px;font-size:16px}${TT}.clk.tt-s .tt-clk-wx svg.i{width:20px;height:20px}
 ${TT} .tt-split{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 ${TT} .tt-hours{display:grid;grid-template-columns:repeat(var(--n),minmax(44px,1fr));gap:8px;text-align:center;font-size:16px}
 ${TT} .tt-hours span{display:grid;justify-items:center;gap:4px}${TT} .tt-hours svg.i{width:26px;height:26px}${TT} .tt-hours b{font-size:19px}

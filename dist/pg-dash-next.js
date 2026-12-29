@@ -2941,7 +2941,7 @@ const cleanAt = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.
 const cleanPic = v => (v === 'off' || isTilePhoto(v) ? v : null);
 const cleanFocus = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && !(a[0] === 50 && a[1] === 50) ? [a[0], a[1]] : null);
 const cleanItem = x => (x && typeof x === 'object' && typeof x.card === 'string' && CARD_ID.test(x.card)
-? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(x.noRead ? {noRead: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
+? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(x.noRead ? {noRead: true} : {}), ...(x.wx ? {wx: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
 const noAt = ({at, ...x}) => x;
 function cleanScreen(s, i) {
 if (!s || typeof s !== 'object') return null;
@@ -3013,6 +3013,7 @@ return {...y, ...(ph ? {photo: ph} : {}), ...(fo && ph !== 'off' ? {focus: fo} :
 })})),
 remove: (sc, {screen, i}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.filter((_, j) => j !== i)})),
 size: (sc, {screen, i, size}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, size} : x))})),
+wx: (sc, {screen, i, on}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : on ? {...x, wx: true} : (({wx: _, ...y}) => y)(x)))})),
 noRead: (sc, {screen, i, off}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : off ? {...x, noRead: true} : (({noRead: _, ...y}) => y)(x)))})),
 keep: (sc, {screen, i, keep}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : keep ? {...x, keep: true} : (({keep: _, ...y}) => y)(x)))})),
 move: (sc, {screen, i, by = 0, to = null, grid = null}) => {
@@ -7391,6 +7392,11 @@ ${TT} .tt-bulbs i{width:12px;height:12px;border-radius:6px;background:var(--trac
 ${TT}.tt-sky{background:#3f6ea6;color:#fff;border-color:transparent;text-shadow:0 1px 6px rgba(10,30,60,.55)}
 ${TT}.tt-sky :is(.tt-hd,.tt-s,small){color:#fff}
 ${TT}.tt-sky .wxsky{position:absolute;inset:0;border-radius:inherit}
+${TT}.clk.sky-wx{background:#3f6ea6;color:#fff;border-color:transparent;text-shadow:0 1px 6px rgba(10,30,60,.55);--ink:#fff;--ink2:rgba(255,255,255,.82)}
+${TT}.clk.sky-wx .wxsky{position:absolute;inset:0;border-radius:inherit}
+${TT}.clk .tt-clk-wx{position:absolute;top:12px;right:14px;z-index:1;display:flex;align-items:center;gap:6px;font-size:22px}
+${TT}.clk .tt-clk-wx svg.i{width:26px;height:26px}${TT}.clk .tt-clk-wx small{font-size:13px;color:var(--ink2);margin-left:4px}
+${TT}.clk.tt-s .tt-clk-wx{top:8px;right:10px;font-size:16px}${TT}.clk.tt-s .tt-clk-wx svg.i{width:20px;height:20px}
 ${TT} .tt-split{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 ${TT} .tt-hours{display:grid;grid-template-columns:repeat(var(--n),minmax(44px,1fr));gap:8px;text-align:center;font-size:16px}
 ${TT} .tt-hours span{display:grid;justify-items:center;gap:4px}${TT} .tt-hours svg.i{width:26px;height:26px}${TT} .tt-hours b{font-size:19px}
@@ -10155,7 +10161,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'check-fix', 'disp-del', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'check-fix', 'disp-del', 'tile-wx', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -14902,20 +14908,22 @@ const TILE_VIEWS = {
 clock: (ctx, id, z) => {
 const c = clockParts(ctx.now, ctx.use24), date = usDate(ctx.now, {weekday: 'long', month: 'long', day: 'numeric'});
 const alarm = z === 'l' || z === 'w' ? alarmLines(ctx, z === 'l' ? 3 : 1) : '';
-const t = cleanTiles(ctx.p.tiles), look = t.clock, secs = t.clockSec && ctx.motion?.mode === 'on', label = `${c.time}${c.ampm ? ` ${c.ampm}` : ''}, ${date}`;
-const pills = watchPills(ctx, z === 'l' ? 3 : z === 'w' ? 1 : 0), sky = daySky(ctx), lit = sky.html ? ` sky-${sky.phase}` : '';
+const t = cleanTiles(ctx.p.tiles), look = t.clock, secs = t.clockSec && ctx.motion?.mode === 'on', label = `${c.time}${c.ampm ? ` ${c.ampm}` : ''}, ${date}${ctx.tileItem?.wx && ctx.weather?.entity ? `, ${weatherLabel(ctx.weather.entity.state)} ${tlR(ctx.weather.entity.temperature)}\u00b0` : ''}`;
+const pills = watchPills(ctx, z === 'l' ? 3 : z === 'w' ? 1 : 0), w = ctx.tileItem?.wx ? ctx.weather?.entity : null;
+const sky = w ? {html: ctx.tileFx === 'off' ? '' : skyScene(w.state, skyNight(ctx.states, ctx.now)).replace('data-key="wxsky"', `data-key="wxsky-${esc(ctx.tileKey || 'tt')}"`), phase: 'wx'} : daySky(ctx), lit = sky.html ? ` sky-${sky.phase}` : '';
+const wxTag = w ? `<div class="tt-clk-wx" aria-hidden="true">${icon(weatherIcon(w.state))}<b class="num">${tlR(w.temperature)}\u00b0</b>${z !== 's' && ctx.weather.hi != null ? `<small class="num">H ${tlR(ctx.weather.hi)}\u00b0 \u00b7 L ${tlR(ctx.weather.lo)}\u00b0</small>` : ''}</div>` : '';
 const greet = `${alarm}<div><div class="tt-greet">${esc(greetingFor(zHour(ctx.now), primaryName(ctx)))}</div><div class="tt-s">${esc(date)}</div></div>`;
 const side = `<div class="tt-clk-side"><div class="tt-s">${esc(date)}</div>${alarm}${pills}</div>`;
 if (look !== 'digital' && look !== 'stacked') {
 const lk = look === 'character' && z === 's' ? 'plain' : look;
 const dial = `<div class="tt-dial" data-key="tt-dial-${lk}">${analogFace({now: ctx.now, look: lk, seconds: secs, label: timeText(ctx.now, ctx.use24)})}</div>`;
-return {cls: `clk tt-an tt-an-${lk}${lit}`, label, body: `${sky.html}${dial}${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
+return {cls: `clk tt-an tt-an-${lk}${lit}`, label, body: `${sky.html}${wxTag}${dial}${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
 }
 const sec = secs ? `<span class="tt-sec" data-tsec>:${String(zSecond(ctx.now)).padStart(2, '0')}</span>` : '';
 const [hh, mm] = c.time.split(':');
-if (look === 'stacked') return {cls: `clk tt-stk${lit}`, label, body: `${sky.html}<div class="tt-clock tt-stack num"><span>${hh}</span><span>${mm}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</span></div>${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
-if (z === 'w') return {cls: `clk tt-dw${lit}`, label, body: `${sky.html}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>${side}`};
-return {cls: `clk${lit}`, label, body: `${sky.html}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>
+if (look === 'stacked') return {cls: `clk tt-stk${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock tt-stack num"><span>${hh}</span><span>${mm}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</span></div>${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
+if (z === 'w') return {cls: `clk tt-dw${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>${side}`};
+return {cls: `clk${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>
       ${z === 'l' ? greet : ''}
       ${pills}`};
 },
@@ -15363,7 +15371,7 @@ const pairs = live.map(x => [x.card, x.size, !!x.keep, x.at]);
 const shown = si === 0 && ctx.arrange !== 'tiles' ? shownTiles(pairs, alertIds, grid, smaller) : shownTiles(pairs, [], grid, smaller);
 if (si === 0) waitingAll.push(...shown.waiting);
 const idx = new Map(s.items.map((x, i) => [x.card, i]));
-const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {card: x.id, size: x.size, at: x.at, photo: s.items[idx.get(x.id)]?.photo, focus: s.items[idx.get(x.id)]?.focus}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
+const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {...(s.items[idx.get(x.id)] || {}), card: x.id, size: x.size, at: x.at}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
 const used = shown.tiles.reduce((n, x) => (x.at ? Math.max(n, x.at[1] + tileDims(x.size)[1]) : n), 0);
 const rows = ctx.arrange === 'tiles' ? grid.rows : Math.max(grid.rows - 1, used || 1);
 return `<div class="tt-page" data-screen="${si}" data-key="ttp-${esc(s.id)}" style="--rows:${rows}"${ctx.arrange === 'tiles' ? ` data-section="tiles:${si}"` : ''} aria-label="${esc(s.name)}">${html || `<div class="tt-none">Press and hold here to add a card</div>`}</div>`;
@@ -15405,6 +15413,7 @@ return `${hist ? `<div class="actions-list tt-menu">${hist}</div>` : ''}<div cla
     ${screenPicture(ctx, now, si, i)}
     ${tilePicRows(ctx, c, it, at)}
     ${photoRows(ctx, it.card)}
+    ${c?.id === 'clock' && ctx.weather?.entity ? menuSwitch('tile-wx', 'sun', 'Weather on the clock', 'Its sky and the temperature, as the Outside tile shows them', !!it.wx, `data-v="${esc(at)}"`) : ''}
     ${c?.id === 'room' ? menuSwitch('tile-noread', 'thermo', 'Temperature & humidity', 'On this tile \u00b7 off when a thermostat tile is beside it', !it.noRead, `data-v="${esc(at)}"`) : ''}
     ${menuSwitch('tile-keep', 'check', 'Always show', 'Nothing that comes forward covers it', !!it.keep, `data-v="${esc(at)}"`)}
     ${row(`data-act="tile-arrange"`, 'grid', 'Arrange this screen', 'Drag the tiles into order')}
@@ -20266,7 +20275,7 @@ this._render();
 }
 _tileEdit(op, args, toast = null) {
 const ctx = this._ctx(), now = tilesNow(ctx), before = now.screens;
-const pinned = ['remove', 'size', 'keep', 'noRead', 'change'].includes(op) ? pinScreen(before, args.screen, now.grid) : before;
+const pinned = ['remove', 'size', 'keep', 'noRead', 'wx', 'change'].includes(op) ? pinScreen(before, args.screen, now.grid) : before;
 let after = TILE_EDITS[op](pinned, args);
 if (op === 'size' && after !== pinned) {
 const items = pinned[args.screen].items, spots = items[args.i]?.at && dropTile(items.map(x => [x.card, x.size, false, x.at]), args.i, items[args.i].at, now.grid, args.size);
@@ -23111,6 +23120,7 @@ if (z === 'custom') { this.shadowRoot.querySelector(`[data-tile-own="${el.datase
 return this._tileEdit('photo', {screen, i, photo: z === 'off' ? 'off' : null, focus: z === 'off' ? null : undefined});
 }
 case 'tile-pic-focus': { const [screen, i] = el.dataset.v.split(':').map(Number), f = el.dataset.f.split(',').map(Number); return this._tileEdit('photo', {screen, i, focus: f}); }
+case 'tile-wx': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('wx', {screen, i, on: !it?.wx}); }
 case 'tile-noread': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('noRead', {screen, i, off: !it?.noRead}); }
 case 'tile-keep': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('keep', {screen, i, keep: !it?.keep}); }
 case 'tile-remove': { const [screen, i] = el.dataset.v.split(':').map(Number), now = tilesNow(this._ctx()), it = now.screens[screen]?.items[i]; this._sheet = null;

@@ -163,22 +163,24 @@ export const TILE_VIEWS = {
   clock: (ctx, id, z) => {
     const c = clockParts(ctx.now, ctx.use24), date = usDate(ctx.now, {weekday: 'long', month: 'long', day: 'numeric'});
     const alarm = z === 'l' || z === 'w' ? alarmLines(ctx, z === 'l' ? 3 : 1) : '';
-    const t = cleanTiles(ctx.p.tiles), look = t.clock, secs = t.clockSec && ctx.motion?.mode === 'on', label = `${c.time}${c.ampm ? ` ${c.ampm}` : ''}, ${date}`;
-    const pills = watchPills(ctx, z === 'l' ? 3 : z === 'w' ? 1 : 0), sky = daySky(ctx), lit = sky.html ? ` sky-${sky.phase}` : '';
+    const t = cleanTiles(ctx.p.tiles), look = t.clock, secs = t.clockSec && ctx.motion?.mode === 'on', label = `${c.time}${c.ampm ? ` ${c.ampm}` : ''}, ${date}${ctx.tileItem?.wx && ctx.weather?.entity ? `, ${weatherLabel(ctx.weather.entity.state)} ${tlR(ctx.weather.entity.temperature)}°` : ''}`;
+    const pills = watchPills(ctx, z === 'l' ? 3 : z === 'w' ? 1 : 0), w = ctx.tileItem?.wx ? ctx.weather?.entity : null;   // 201: Weather on the clock
+    const sky = w ? {html: ctx.tileFx === 'off' ? '' : skyScene(w.state, skyNight(ctx.states, ctx.now)).replace('data-key="wxsky"', `data-key="wxsky-${esc(ctx.tileKey || 'tt')}"`), phase: 'wx'} : daySky(ctx), lit = sky.html ? ` sky-${sky.phase}` : '';
+    const wxTag = w ? `<div class="tt-clk-wx" aria-hidden="true">${icon(weatherIcon(w.state))}<b class="num">${tlR(w.temperature)}°</b>${z !== 's' && ctx.weather.hi != null ? `<small class="num">H ${tlR(ctx.weather.hi)}° · L ${tlR(ctx.weather.lo)}°</small>` : ''}</div>` : '';
     const greet = `${alarm}<div><div class="tt-greet">${esc(greetingFor(zHour(ctx.now), primaryName(ctx)))}</div><div class="tt-s">${esc(date)}</div></div>`;
     // Beside a dial, the stacked numbers or the one-line time on a wide tile, there's room for the date, one alarm and one pill.
     const side = `<div class="tt-clk-side"><div class="tt-s">${esc(date)}</div>${alarm}${pills}</div>`;
     if (look !== 'digital' && look !== 'stacked') {   // a dial; Bolt is too small to read on a small tile, so it gets the plain dial there
       const lk = look === 'character' && z === 's' ? 'plain' : look;
       const dial = `<div class="tt-dial" data-key="tt-dial-${lk}">${analogFace({now: ctx.now, look: lk, seconds: secs, label: timeText(ctx.now, ctx.use24)})}</div>`;
-      return {cls: `clk tt-an tt-an-${lk}${lit}`, label, body: `${sky.html}${dial}${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
+      return {cls: `clk tt-an tt-an-${lk}${lit}`, label, body: `${sky.html}${wxTag}${dial}${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
     }
     const sec = secs ? `<span class="tt-sec" data-tsec>:${String(zSecond(ctx.now)).padStart(2, '0')}</span>` : '';
     const [hh, mm] = c.time.split(':');
-    if (look === 'stacked') return {cls: `clk tt-stk${lit}`, label, body: `${sky.html}<div class="tt-clock tt-stack num"><span>${hh}</span><span>${mm}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</span></div>${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
+    if (look === 'stacked') return {cls: `clk tt-stk${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock tt-stack num"><span>${hh}</span><span>${mm}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</span></div>${z === 'l' ? greet + pills : z === 'w' ? side : ''}`};
     // Wide: the time beside its side column, as the stacked numbers have it. Under the time, the date, alarm and pills were cut off.
-    if (z === 'w') return {cls: `clk tt-dw${lit}`, label, body: `${sky.html}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>${side}`};
-    return {cls: `clk${lit}`, label, body: `${sky.html}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>
+    if (z === 'w') return {cls: `clk tt-dw${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>${side}`};
+    return {cls: `clk${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock num">${c.time}${sec}${c.ampm ? `<small>${c.ampm}</small>` : ''}</div>
       ${z === 'l' ? greet : ''}
       ${pills}`};
   },
@@ -664,7 +666,7 @@ export function renderTiles(ctx) {
     const shown = si === 0 && ctx.arrange !== 'tiles' ? shownTiles(pairs, alertIds, grid, smaller) : shownTiles(pairs, [], grid, smaller);
     if (si === 0) waitingAll.push(...shown.waiting);
     const idx = new Map(s.items.map((x, i) => [x.card, i]));
-    const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {card: x.id, size: x.size, at: x.at, photo: s.items[idx.get(x.id)]?.photo, focus: s.items[idx.get(x.id)]?.focus}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
+    const html = shown.tiles.map(x => tileHtml({...fxCtx, screenName: s.name}, {...(s.items[idx.get(x.id)] || {}), card: x.id, size: x.size, at: x.at}, `${si}:${idx.has(x.id) ? idx.get(x.id) : -1}`, {came: x.came})).join('');
     // While arranging, every row is there to drop on; otherwise an unused last row gives the others its height
     const used = shown.tiles.reduce((n, x) => (x.at ? Math.max(n, x.at[1] + tileDims(x.size)[1]) : n), 0);
     const rows = ctx.arrange === 'tiles' ? grid.rows : Math.max(grid.rows - 1, used || 1);
@@ -718,6 +720,7 @@ export function tileGroup(ctx, at) {
     ${screenPicture(ctx, now, si, i)}
     ${tilePicRows(ctx, c, it, at)}
     ${photoRows(ctx, it.card)}
+    ${c?.id === 'clock' && ctx.weather?.entity ? menuSwitch('tile-wx', 'sun', 'Weather on the clock', 'Its sky and the temperature, as the Outside tile shows them', !!it.wx, `data-v="${esc(at)}"`) : ''}
     ${c?.id === 'room' ? menuSwitch('tile-noread', 'thermo', 'Temperature & humidity', 'On this tile · off when a thermostat tile is beside it', !it.noRead, `data-v="${esc(at)}"`) : ''}
     ${menuSwitch('tile-keep', 'check', 'Always show', 'Nothing that comes forward covers it', !!it.keep, `data-v="${esc(at)}"`)}
     ${row(`data-act="tile-arrange"`, 'grid', 'Arrange this screen', 'Drag the tiles into order')}

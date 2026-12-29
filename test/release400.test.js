@@ -127,3 +127,17 @@ test('183: shutters on Security and in Protect This House: only ever closed, off
   assert.equal(sentText(plan.go), '1 shutter closing');
   assert.equal(planLine(plan.go[0]), 'Close cover.patio');
 });
+
+import {cleanTiles, TILE_EDITS} from '../src/core/tileset.js';
+
+test('201: Weather on the clock is a per-tile choice, kept and switched; a screen draws each tile with its own settings (212’s too)', async () => {
+  const t = cleanTiles({sets: {m: [{name: 'Home', items: [{card: 'clock', size: 'w', wx: true}, {card: 'area.den', noRead: true}]}]}});
+  assert.deepEqual(t.sets.m[0].items.map(x => [x.card, !!x.wx, !!x.noRead]), [['clock', true, false], ['area.den', false, true]]);
+  const off = TILE_EDITS.wx(t.sets.m, {screen: 0, i: 0, on: false});
+  assert.equal('wx' in off[0].items[0], false);
+  assert.equal(TILE_EDITS.wx(off, {screen: 0, i: 0, on: true})[0].items[0].wx, true);
+  const fs = await import('node:fs');
+  const tiles = fs.readFileSync(new URL('../src/ui/tiles.js', import.meta.url), 'utf8');
+  assert.match(tiles, /tileHtml\(\{\.\.\.fxCtx, screenName: s\.name\}, \{\.\.\.\(s\.items\[idx\.get\(x\.id\)\] \|\| \{\}\)/, 'the screen keeps each tile’s own settings when it places them');
+  assert.match(tiles, /menuSwitch\('tile-wx'/);
+});
