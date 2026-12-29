@@ -233,3 +233,17 @@ test('200: a display built by setup starts with photos, Round tiles, names on ph
   assert.equal(up.upgrade, true); assert.equal(up.photos, undefined, 'an upgraded display isn’t given them');
   assert.equal(startSetup(defaultProfile('e'), {edit: true}).photos, undefined);
 });
+
+test('211: a thermostat tile in heat or cool mode but idle is tinted, with an outlined badge; heating is brighter; off stays neutral', async () => {
+  const {TILE_VIEWS} = await import('../src/ui/tiles.js');
+  const {buildModel} = await import('../src/core/model.js');
+  const {normalizeProfile} = await import('../src/core/profiles.js');
+  const th = (state, action) => ({state, attributes: {friendly_name: 'Hall', current_temperature: 20, temperature: 21, hvac_action: action, supported_features: 1, hvac_modes: ['off', 'heat']}});
+  const view = (state, action) => { const ha = {states: {'climate.hall': th(state, action)}, areas: [], devices: [], entities: [{entity_id: 'climate.hall'}]}; const m = buildModel(ha, {});
+    return TILE_VIEWS.climate({m, p: normalizeProfile({id: 'x'}), states: ha.states}, 'climate.hall', 'w'); };
+  assert.match(view('heat', 'heating').cls, /tt-heat/);
+  const idle = view('heat', 'idle');
+  assert.match(idle.cls, /tt-armed tt-arm-heat/); assert.match(idle.body, /tt-do armed heat/);
+  assert.match(view('cool', 'idle').cls, /tt-arm-cool/);
+  assert.doesNotMatch(view('off', 'off').cls, /tt-armed|tt-heat/);
+});
