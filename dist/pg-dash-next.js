@@ -4394,6 +4394,10 @@ if (s.photos === 'yes') return {...photoLinkPatch(p, true), deviceTiles: s.tiles
 if (s.photos === 'no') return {deviceTiles: s.tiles === 'large' ? 'large' : 'small'};
 return {};
 }
+function newDisplayPatch(s, p) {
+const ph = setupPhotoPatch(s, p);
+return {...ph, airTips: true, tiles: {...(ph.tiles || cleanTiles(p?.tiles)), space: 'compact'}};
+}
 function photoLinkPatch(p, on) {
 const t = cleanTiles(p?.tiles);
 if (!on) return {roomTiles: p?.roomTiles === 'photos' ? 'large' : p?.roomTiles || 'large', tiles: {...t, roomPhoto: 'plain'}};
@@ -8601,7 +8605,8 @@ function startSetup(profile, {rooms = {}, edit = false, phone = false, others = 
 const upgrade = !edit && isConfigured(profile);
 const room = profile.room && rooms[profile.room] ? profile.room : upgrade && phone && !profile.room ? '' : undefined;
 const ask = !edit && !upgrade && others.length > 0;
-return {edit, upgrade, step: ask ? 'start' : !edit && !upgrade ? 'name' : 'os', others: ask ? others : [], start: ask ? null : 'new', syncWith: null, deviceName: profile.deviceName || '', os: profile.os, deviceType: profile.deviceType, deviceSize: profile.deviceSize, room, preset: null, draft: null};
+return {edit, upgrade, step: ask ? 'start' : !edit && !upgrade ? 'name' : 'os', others: ask ? others : [], start: ask ? null : 'new', syncWith: null, deviceName: profile.deviceName || '', os: profile.os, deviceType: profile.deviceType, deviceSize: profile.deviceSize, room, preset: null, draft: null,
+...(!edit && !upgrade ? {photos: 'yes', tiles: 'small', photoNames: 'show'} : {})};
 }
 function startQuick(profile, quick = 'preset') {
 return {edit: true, upgrade: false, quick, step: quick === 'adjust' ? 'review' : 'preset', preset: profile.preset, draft: null};
@@ -23328,7 +23333,7 @@ if (cals) { this._loadEvents(); if (this._cal.events.length) this._loadMonth(); 
 return;
 }
 if (s.start === 'sync') return this._linkTo(s.syncWith, {os: s.os, deviceType: s.deviceType, deviceSize: s.deviceSize, deviceName: s.deviceName?.trim() || null}, s.edit, s.leftover === 'delete' ? leftoversFor(s).map(o => o.id) : []);
-const patch = {...setupPatch(s), ...(s.edit || s.upgrade ? {} : setupPhotoPatch(s, this._profile)), ...(s.draft ? quickPatch(s.draft) : {})}, name = m.rooms[patch.room]?.name;
+const patch = {...setupPatch(s), ...(s.edit || s.upgrade ? {} : newDisplayPatch(s, this._profile)), ...(s.draft ? quickPatch(s.draft) : {})}, name = m.rooms[patch.room]?.name;
 if (!s.edit && s.room === '' && s.spaceName != null) Object.assign(patch, spaceNamePatch(this._profile, s.spaceName));
 if (name && !patch.name && this._profile.name === 'New display') patch.name = `${name} display`;
 if (!s.edit) patch.seen = deviceMark();

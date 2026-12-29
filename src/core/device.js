@@ -229,7 +229,8 @@ export function startSetup(profile, {rooms = {}, edit = false, phone = false, ot
   const room = profile.room && rooms[profile.room] ? profile.room : upgrade && phone && !profile.room ? '' : undefined;
   // `others` (syncChoices): with any, a new display is asked first whether it's new or synced with one of them (`start`, `syncWith`).
   const ask = !edit && !upgrade && others.length > 0;
-  return {edit, upgrade, step: ask ? 'start' : !edit && !upgrade ? 'name' : 'os', others: ask ? others : [], start: ask ? null : 'new', syncWith: null, deviceName: profile.deviceName || '', os: profile.os, deviceType: profile.deviceType, deviceSize: profile.deviceSize, room, preset: null, draft: null};
+  return {edit, upgrade, step: ask ? 'start' : !edit && !upgrade ? 'name' : 'os', others: ask ? others : [], start: ask ? null : 'new', syncWith: null, deviceName: profile.deviceName || '', os: profile.os, deviceType: profile.deviceType, deviceSize: profile.deviceSize, room, preset: null, draft: null,
+    ...(!edit && !upgrade ? {photos: 'yes', tiles: 'small', photoNames: 'show'} : {})};   // 200: a new display starts with photos on, Round tiles, names shown
 }
 /** Quick Setup from Settings. Adjusting starts from the display's own settings; nothing is suggested over them. */
 export function startQuick(profile, quick = 'preset') {

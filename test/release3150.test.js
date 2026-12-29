@@ -217,3 +217,19 @@ test('199: a computer’s larger text follows its real screen, not the size chos
   const d = (deviceType, deviceSize) => densityFor({deviceType, deviceSize}, resolveLayout({width: 2560, height: 1300, deviceType}));
   assert.deepEqual([d('desktop', 'pc-large'), d('desktop', 'pc-4k'), d('tablet', 'large')], ['standard', 'standard', 'roomy']);
 });
+
+test('200: a display built by setup starts with photos, Round tiles, names on photos, Airing tips and Compact Tile Home; updates keep theirs', async () => {
+  const {startSetup} = await import('../src/core/device.js');
+  const {defaultProfile, normalizeProfile, newDisplayPatch} = await import('../src/core/profiles.js');
+  const s = startSetup(defaultProfile('n'), {});
+  assert.deepEqual([s.photos, s.tiles, s.photoNames], ['yes', 'small', 'show'], 'the photo questions start on the new defaults; each can be changed');
+  const p = newDisplayPatch(s, defaultProfile('n'));
+  assert.deepEqual([p.roomTiles, p.deviceTiles, p.photoNames, p.roomPopPhoto, p.airTips, p.tiles.space, p.tiles.roomPhoto], ['photos', 'smallphoto', true, true, true, 'compact', 'photo']);
+  assert.equal(newDisplayPatch({...s, photos: 'no', tiles: 'large'}, defaultProfile('n')).deviceTiles, 'large', 'an answer wins');
+  const d = defaultProfile('x');
+  assert.deepEqual([d.roomsGray, d.roomIcons, d.roomActivity, d.roomCamera, d.airTips], [false, 'text', true, true, false], 'the defaults themselves are unchanged, so updates change nothing');
+  assert.equal(normalizeProfile({id: 'old', room: 'den', tiles: {space: 'standard'}}).tiles.space, 'standard');
+  const up = startSetup({...defaultProfile('u'), room: 'den', layout: 'wide'}, {rooms: {den: {}}});
+  assert.equal(up.upgrade, true); assert.equal(up.photos, undefined, 'an upgraded display isn’t given them');
+  assert.equal(startSetup(defaultProfile('e'), {edit: true}).photos, undefined);
+});
