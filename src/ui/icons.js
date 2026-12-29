@@ -140,12 +140,13 @@ export function icon(name, cls = '') {
   return `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ICON_PATHS.bulb}</svg>`;
 }
 
+// A lock needs its own word: "clock" isn't one (item 187).
 const GUESSES = [
   [/fan/i, 'fan'], [/ceiling|overhead|recess|can light|chandelier/i, 'ceiling'], [/desk/i, 'desk'], [/lamp|bedside|nightstand/i, 'lamp'],
   [/closet|wardrobe/i, 'closet'], [/stair/i, 'stairs'], [/tv|television|theater|shield|roku/i, 'tv'], [/speaker|sonos|echo|nest|audio|sound/i, 'speaker'],
   [/monitor|screen|display/i, 'monitor'], [/bath|shower|vanity|tub/i, 'bath'], [/bed|sleep/i, 'bed'], [/good ?night|night/i, 'moon'],
   [/morning|wake|sun|bright/i, 'sun'], [/kid|playroom|toy/i, 'bear'], [/yard|garden|tree|porch/i, 'tree'], [/grill|fire|heat/i, 'flame'],
-  [/garage/i, 'garage'], [/door|lock/i, 'lock'], [/movie|game/i, 'game'], [/music|play/i, 'music'], [/love|sexy|romance/i, 'heart'],
+  [/garage/i, 'garage'], [/door|(?:^|[^a-z])lock/i, 'lock'], [/movie|game/i, 'game'], [/music|play/i, 'music'], [/love|sexy|romance/i, 'heart'],
   [/kitchen|dinner|cook/i, 'utensils'], [/sofa|relax|living|family/i, 'sofa'], [/car|drive/i, 'car'], [/clean|vacuum/i, 'sparkles'],
   [/away|leave|security/i, 'shield'], [/zz|nap/i, 'sleep'],
 ];
@@ -154,6 +155,8 @@ export function guessIcon(e) {
   if (e.kind === 'cover') return e.access ? 'garage' : 'blinds';
   if (e.kind === 'switch' && e.deviceClass === 'outlet') return 'plug';
   if (e.kind === 'vacuum') return 'vacuum';
+  if (e.kind === 'camera' || String(e.id || '').startsWith('camera.')) return 'camera';   // every camera the same, whatever it's called (item 187)
+  if (e.kind === 'media') { const t = `${e.name || ''} ${e.id || ''}`; return /tv|television|theater|shield|roku/i.test(t) ? 'tv' : /monitor|screen|display/i.test(t) ? 'monitor' : 'speaker'; }   // a player is a speaker, TV or screen, never a lock or a moon (item 187)
   if (e.kind === 'humidifier') return 'droplet';
   if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people', power: 'bolt', energy: 'bolt', current: 'bolt', voltage: 'bolt', illuminance: 'sun', irradiance: 'sun', wind_speed: 'wind'}[e.deviceClass] || 'gauge';
   const text = `${e.name || ''} ${e.id || ''}`;
