@@ -1582,6 +1582,7 @@ item = {...base, kind: 'automation', on: s.state === 'on', icon: a.icon || null}
 const deviceButton = domain === 'button' && !!reg.device_id;
 item = {...base, kind: 'action', group: deviceButton ? 'Device buttons' : SHORTCUT_DOMAINS[domain], on: s.state === 'on', icon: a.icon || null};
 (deviceButton ? deviceButtons : shortcuts).push(id);
+if (room && !deviceButton) room.scenes.push(id);
 }
 if (item) entities[id] = item;
 }
@@ -9503,7 +9504,8 @@ const sec = `scenes:${roomId}`;
 const ids = arranged(ctx.p, sec, (ctx.m.rooms[roomId]?.scenes || []).filter(id => ctx.m.entities[id]));
 return ids.length ? `<div class="rscenes" ${sectionAttr(sec)}>${ids.map(id => {
 const s = ctx.m.entities[id], b = itemBits(ctx, sec, id);
-return `<button class="chip${b.cls}" ${b.on ? '' : `data-act="run" data-id="${esc(id)}"`} ${b.attrs} data-key="scn-${esc(id)}${b.on ? '-mv' : ''}">${b.badge}${entityIcon(s)}${esc(s.name)}</button>`;
+const tog = s.domain === 'input_boolean' ? ` aria-pressed="${!!s.on}"` : '';
+return `<button class="chip${b.cls}${tog && s.on ? ' on' : ''}" ${b.on ? '' : `data-act="run" data-id="${esc(id)}"`}${tog} ${b.attrs} data-key="scn-${esc(id)}${b.on ? '-mv' : ''}">${b.badge}${entityIcon(s)}${esc(s.name)}</button>`;
 }).join('')}</div>` : '<div class="rscenes"></div>';
 }
 function climateFor(m, roomId) {
@@ -13596,6 +13598,7 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .room-panel .tiles{gap:10px}
 .room-panel .tile{min-height:104px}
 .room-panel .rscenes{margin-top:0;padding-top:0}
+.rscenes .chip[aria-pressed=true]{background:rgba(var(--glow),.2);border-color:rgba(var(--glow),.6);color:var(--accent)}   /* 192: a toggle helper that's on */
 .room-panel .np{margin-top:0}
 .room-panel .more-off{margin-top:10px;height:40px}
 /* Room photo in the popup (item 120): the room's picture behind the heading only, out to the popup's edges (the sheet clips it, so no

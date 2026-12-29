@@ -227,7 +227,8 @@ export function sceneChips(ctx, roomId) {
   const ids = arranged(ctx.p, sec, (ctx.m.rooms[roomId]?.scenes || []).filter(id => ctx.m.entities[id]));
   return ids.length ? `<div class="rscenes" ${sectionAttr(sec)}>${ids.map(id => {
     const s = ctx.m.entities[id], b = itemBits(ctx, sec, id);
-    return `<button class="chip${b.cls}" ${b.on ? '' : `data-act="run" data-id="${esc(id)}"`} ${b.attrs} data-key="scn-${esc(id)}${b.on ? '-mv' : ''}">${b.badge}${entityIcon(s)}${esc(s.name)}</button>`;
+    const tog = s.domain === 'input_boolean' ? ` aria-pressed="${!!s.on}"` : '';   // 192: a toggle helper says whether it's on
+    return `<button class="chip${b.cls}${tog && s.on ? ' on' : ''}" ${b.on ? '' : `data-act="run" data-id="${esc(id)}"`}${tog} ${b.attrs} data-key="scn-${esc(id)}${b.on ? '-mv' : ''}">${b.badge}${entityIcon(s)}${esc(s.name)}</button>`;
   }).join('')}</div>` : '<div class="rscenes"></div>';
 }
 

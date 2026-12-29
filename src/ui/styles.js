@@ -805,6 +805,7 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .room-panel .tiles{gap:10px}
 .room-panel .tile{min-height:104px}
 .room-panel .rscenes{margin-top:0;padding-top:0}
+.rscenes .chip[aria-pressed=true]{background:rgba(var(--glow),.2);border-color:rgba(var(--glow),.6);color:var(--accent)}   /* 192: a toggle helper that's on */
 .room-panel .np{margin-top:0}
 .room-panel .more-off{margin-top:10px;height:40px}
 /* Room photo in the popup (item 120): the room's picture behind the heading only, out to the popup's edges (the sheet clips it, so no

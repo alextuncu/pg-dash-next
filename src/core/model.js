@@ -372,6 +372,8 @@ export function buildModel(ha, opts = {}) {
       const deviceButton = domain === 'button' && !!reg.device_id;
       item = {...base, kind: 'action', group: deviceButton ? 'Device buttons' : SHORTCUT_DOMAINS[domain], on: s.state === 'on', icon: a.icon || null};
       (deviceButton ? deviceButtons : shortcuts).push(id);
+      // 192: a script, button or toggle helper Home Assistant puts in a room is one of that room's chips, beside its scenes.
+      if (room && !deviceButton) room.scenes.push(id);
     }
     if (item) entities[id] = item;
   }
