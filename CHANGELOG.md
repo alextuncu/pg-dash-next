@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.15.0
+
+**Added**
+
+- **Scripts in their rooms.** Scripts, helper buttons and toggles that Home Assistant puts in a room now show in that room, as buttons beside its scenes: tap to run, and a toggle shows when it's on. Each can be renamed, reordered or hidden like a scene, and **Find a Device** can put one in a room that has none (**Add to a room**), not only on Home.
+- **Back in popups.** A popup opened from another one, such as a player's **Browse media** or a light opened from its room, has a **Back** button at the top left that returns to the one before. The **X** and a tap outside close them all.
+- **Find a Device, tidier and wider.** It fills the Settings page on a computer or tablet, and each result is a compact row: the name and entity ID, then what it is and where it shows, several across on a wide screen. Press and hold a result to see its full entity ID, and tap it to copy.
+
+**Changed**
+
+- **Shortcuts are now Favorites**, everywhere: Home's card and tile, the Climate page's and a camera's, the press-and-hold menus, Find a Device and Settings. Nothing about them changes but the name.
+- A media tile's press-and-hold menu says **Change media player**, as Classic Home's does.
+- The guides say **Settings → Marketplace** where they used to mention HACS.
+
+**Fixed**
+
+- **The keyboard no longer covers Rename** on a phone: a popup with a text box moves up above the keyboard, and on a tablet it centers in the space the keyboard leaves.
+- **Press-and-hold menus show the right icon.** A speaker with "clock" in its name showed a lock; every camera now shows the camera icon, whatever it's called.
+- **A thermostat named after its device keeps its name.** A Cielo Home unit called *Gym HVAC* in the Gym showed only *HVAC* (or *Gym*); it shows *Gym HVAC* now.
+
 ## 3.14.0 (2026-12-28)
 
 **Added**
