@@ -239,7 +239,7 @@ export function annVoiceSheet(ctx, s) {
   const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('megaphone')}</span><div><h2>Voice</h2><span>${s.forAlarm ? 'For this alarm' : 'For typed messages on this display'}</span></div><span class="end">${closeX}</span></div>`;
   const engName = id => engines.find(e => e.id === id)?.name || id || 'Home Assistant';
   const tkey = (e, l, v) => `${e || ''}|${l || ''}|${v || ''}`;
-  const play = (attrs, k, label) => `<button class="ann-pclear" data-act="ann-voice-test" ${attrs} ${n && !s.testing ? '' : 'disabled'} aria-label="${esc(`Hear ${label}`)}" title="Hear it">${icon(s.testing === k ? 'refresh' : 'play')}</button>`;
+  const play = (attrs, k, label) => `<button class="ann-pclear" data-act="ann-voice-test" ${attrs} ${!s.testing ? '' : 'disabled'} aria-label="${esc(`Hear ${label} on this display`)}" title="Hear it on this display">${icon(s.testing === k ? 'refresh' : 'play')}</button>`;
   const row = (sel, attrs, k, name, sub) => `<div class="ann-prow ann-vrow${sel ? ' sel' : ''}"><button class="ann-pmain" data-act="ann-voice-pick" ${attrs} aria-pressed="${sel}">${icon(sel ? 'check' : 'megaphone')}<b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>${play(attrs, k, name)}</div>`;
   const houseRow = row(!cur, 'data-house="1"', '|||', 'House voice', `HA-nnounce’s own · ${engName(house)}`);
   let body;
@@ -260,7 +260,7 @@ export function annVoiceSheet(ctx, s) {
     else list = voices.map(v => row(!!cur && cur.engine === eng.id && cur.voice === v.id && (cur.language || '') === (lang || ''), at(v.id, v.name), tkey(eng.id, lang, v.id), v.name, eng.id === house ? '' : eng.name)).join('');
     body = `${chips}${langs}<div class="sect-t">Voices</div><div class="ann-vlist">${list}</div>`;
   }
-  const hint = !n ? `<p class="hint">${icon('info')} ${s.forAlarm ? 'Choose the alarm’s speakers to hear a voice.' : 'Tick a speaker on the page to hear a voice.'}</p>` : '';
+  const hint = `<p class="hint">${icon('info')} The play button reads a short sample on this display${n ? '; where it can’t, on the ticked speakers' : ''}.</p>`;   // 196
   const res = s.result ? `<p class="ann-result ${s.result.ok ? 'ok' : 'bad'}" role="status">${icon(s.result.ok ? 'check' : 'alert')} ${esc(s.result.text)}</p>` : '';
   return `${head}${houseRow}${body}${hint}${res}
     <p class="hint">Voices come from each text-to-speech engine in Home Assistant, so which ones there are depends on the engines set up. ${s.forAlarm ? 'The alarm keeps this voice.' : 'This display keeps this voice until it’s changed here.'} The house voice is set by an administrator in HA-nnounce’s options and isn’t changed here.</p>
@@ -288,17 +288,18 @@ export function annSettings(ctx, {setCard, pageCard, setRow}) {
   const setList = setCard('Speaker groups', `<p class="set-note">A tap ticks the group’s speakers · every display · <b>Save group</b> on the page, or here</p>
     ${sets.map(s => `<div class="set-row inline"><div><b>${esc(s.name)}</b><span>${s.ids.length === 1 ? '1 speaker' : `${s.ids.length} speakers`}${s.id === p.announceDefault ? ' · default on this display' : ''}</span></div><button class="chip" data-act="ann-set-edit" data-id="${esc(s.id)}">${icon('pencil')}Change</button></div>`).join('')}
     <div class="set-row inline"><div><b>New group</b><span>Choose speakers and give them a name</span></div><button class="chip" data-act="ann-set-edit" ${info ? '' : 'disabled'}>${icon('plus')}New group</button></div>`, {key: 'ann-sets'});
+  // 196: only what can be changed from here. Quiet hours is HA-nnounce's own switch; its volume, chime, longest recording and
+  // speakers are in its options, an administrator's to change in Home Assistant (the button below).
   let theirs;
   if (info) {
-    const d = info.defaults, q = info.quiet;
-    theirs = setRow('Volume', d.setVolume && d.volume != null ? `${d.volume}% · restored after` : 'Each speaker keeps its own volume')
-      + setRow('Chime', annChimeName(d.chime)) + setRow('Longest recording', annMmss(d.maxDuration))
-      + setRow('Quiet hours', !q.enabled ? 'Off' : `${q.start && q.end ? `${q.start}–${q.end}` : 'On a schedule'} · ${q.mode === 'skip' ? 'speakers skipped' : 'volume turned down'}${q.active ? ' · now' : ''}`)
-      + setRow('Typed messages', info.tts ? `Read by ${esc((ctx.annTts?.engines || []).find(e => e.id === info.ttsEngine)?.name || 'HA text-to-speech')}, in the house voice` : 'No text-to-speech engine in Home Assistant')
-      + setRow('Speakers it may use', `${info.speakers.length} · chosen in its options`);
+    const q = info.quiet, qs = ctx.annQuiet, on = qs ? ctx.states?.[qs]?.state === 'on' : !!q.enabled;
+    const when = `${q.start && q.end ? `${q.start}–${q.end}` : 'On a schedule'} · ${q.mode === 'skip' ? 'speakers skipped' : 'volume turned down'}${q.active ? ' · now' : ''}`;
+    theirs = qs ? `<div class="set-row inline"><div><b>Quiet hours</b><span>${on ? when : 'Off · every announcement plays at its volume'}</span></div>
+          <button class="set-switch" data-act="ann-quiet" data-id="${esc(qs)}" role="switch" aria-checked="${on}" aria-label="Quiet hours"><span class="switch ${on ? 'on' : ''}"><i></i></span></button></div>`
+      : setRow('Quiet hours', !q.enabled ? 'Off' : when);
   } else theirs = `<div class="empty">${a.status === 'error' ? esc(a.error || 'HA-nnounce didn’t answer.') : 'Asking HA-nnounce…'} <button class="chip" data-act="ann-load">${icon('refresh')}Try again</button></div>`;
   const open = ctx.user?.is_admin ? `<button class="chip" data-act="ha-page" data-path="/config/integrations/integration/hannounce">${icon('settings')}Open HA-nnounce’s options</button>` : '<span class="hint">An administrator changes these in Home Assistant.</span>';
-  const ha = setCard('HA-nnounce’s settings', `<p class="set-note">HA-nnounce’s, whole house, shown only · a message can pick its own chime, volume, voice</p>${theirs}<div class="ann-links">${open}</div>`, {key: 'ann-theirs'});
+  const ha = setCard('HA-nnounce’s settings', `<p class="set-note">Whole house · its chime, volume, longest recording and speakers are in its options</p>${theirs}<div class="ann-links">${open}</div>`, {key: 'ann-theirs'});
   // The bottom card, a "Good to know" list as Sports and Vehicles end (3.0.0; the same markup as settings.js's infoList).
   const good = `<ul class="set-info"><li><b>Through HA-nnounce.</b> Announcements play your voice or a typed message on your speakers through the free HA-nnounce integration.</li>
     <li><b>PG Dash installs nothing and keeps no recordings.</b> HA-nnounce cleans up the sound, adds its chime, sets each speaker’s volume and puts it back, and follows its quiet hours.</li>
