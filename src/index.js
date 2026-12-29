@@ -21,7 +21,7 @@ import {esc, morph, hsToRgb, setData, numberDock} from './ui/html.js';
 import {homeKind, homeArrangement, keepHidden} from './core/homelayout.js';
 import {createAttention, newAttention, seenAll} from './core/attention.js';
 import {groupable, joinCalls, unjoinCalls} from './core/groups.js';
-import {renderHome, homeCardSheet, addBoxSheet, sourceSheet, homeCardName, colorFor, speedLabel, roomDeviceIds, hasCard, showsCard, homeCamId} from './ui/home.js';
+import {homeRoomId, renderHome, homeCardSheet, addBoxSheet, sourceSheet, homeCardName, colorFor, speedLabel, roomDeviceIds, hasCard, showsCard, homeCamId} from './ui/home.js';
 import {energyParts, energySeries, ENERGY_HOURS, ENERGY_REFRESH} from './core/energy.js';
 import {zoomPress, zoomOpen, zoomClose, zoomsHere, ZOOM_IN_MS, ZOOM_OUT_MS} from './ui/zoom.js';
 import {renderTiles, fitRoomChips, tilesNow, tileGroup, withTileGroup, tileCardSheet, tileAddSheet, tileAddList, tilePopSheet, classicAddSheet, cardName, paintBlurs, tileSpot} from './ui/tiles.js';
@@ -4488,6 +4488,7 @@ class PgDash extends HTMLElement {
       case 'update-notes': return this._loadUpdateNotes();
       case 'update-later': if (this._sheet?.type === 'update-notes') this._sheet = null; this._toast('The update notice is hidden until the next version', 'check', () => this._save({updateLater: this._profile.updateLater})); return this._save({updateLater: el.dataset.v || null});
       case 'home-room-open': this._sheet = {type: 'home-room'}; return this._render();
+      case 'room-tsize': { const rid = homeRoomId(this._ctx()), {[rid]: _was, ...rest} = this._profile.roomTileSize || {}; return rid ? this._save({roomTileSize: el.dataset.v ? {...rest, [rid]: el.dataset.v} : rest}) : undefined; }   // 202
       // The Custom Home room: Add devices (search and kinds), taking one off, and its name.
       case 'space-add': this._sheet = {type: 'space-add', q: '', kind: 'all'}; return this._render();
       case 'space-kind': this._sheet = {...this._sheet, kind: el.dataset.v}; return this._render();
