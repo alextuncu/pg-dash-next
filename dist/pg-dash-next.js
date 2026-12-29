@@ -5849,6 +5849,7 @@ const PHONE_CSS = `
 .pg[data-layout=phone] .layout-row .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .pg[data-layout=phone] .layout-row .seg button{justify-content:center;padding:0 6px}
 .pg[data-layout=phone] .set-row.inline>div:first-child{flex:1 1 0}
+.pg[data-layout=phone] .set-row.dsp-row{flex-wrap:wrap}.pg[data-layout=phone] .set-row.dsp-row>div:first-child{flex:1 1 100%}   /* two buttons: under the text */
 .pg[data-layout=phone] .gh-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}   /* all three on one line (item 152) */
 .pg[data-layout=phone] .gh-row{flex-wrap:wrap}
 .pg[data-layout=phone] .gh-links .chip{flex-direction:column;justify-content:center;gap:3px;height:54px;padding:0 4px;border-radius:14px;min-width:0;font-size:12px}.pg[data-layout=phone] .gh-links .chip>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -17036,7 +17037,7 @@ return setCard('', `<div class="set-row"><div><b>Name</b><span>${ctx.sync?.other
 + formatsCard(ctx)
 + lockCard(p)
 + setCard('Device profile', deviceRow(p, detected) + syncRow(ctx.sync)
-+ `<div class="set-row inline"><div><b>Displays</b><span>Rename them, tidy up old ones, or copy a link that sets up a new browser with one</span></div><div class="row-chips"><button class="chip" data-act="disp-open">${icon('tablet')}Manage displays</button><button class="chip" data-act="disp-link">${icon('copy')}Copy setup link</button></div></div>`);
++ `<div class="set-row inline dsp-row"><div><b>Displays</b><span>Rename them, tidy up old ones, or copy a link that sets up a new browser with one</span></div><div class="row-chips"><button class="chip" data-act="disp-open">${icon('tablet')}Manage displays</button><button class="chip" data-act="disp-link">${icon('copy')}Copy setup link</button></div></div>`);
 }
 function syncRow(sync) {
 if (!sync) return '';
