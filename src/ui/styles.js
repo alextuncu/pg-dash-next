@@ -658,6 +658,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .find-list .pick .st{background:none;color:var(--ink3)}.find-list .find-on .st{color:var(--good)}.find-list .find-add .st{color:var(--accent)}
 .find-why{margin-top:0}.find-often{margin:2px 0 4px}
 /* 191: Find a Device fills the pane, and its results are one- or two-line rows, several across on a wide screen */
+#sheet-root .bug-pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--track);border-radius:12px;padding:12px 14px;margin:0 0 12px;max-height:50vh;overflow:auto;user-select:text}
 .set-pane .set-col.set-wide{max-width:none;columns:auto}
 .find-list .players-pick{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));max-height:none;overflow:visible;gap:6px}
 .find-list .pick.find-row{min-height:0;padding:8px 10px;gap:10px;border-radius:14px}

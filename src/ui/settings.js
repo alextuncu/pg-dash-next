@@ -248,6 +248,8 @@ export const githubCard = () => `<section class="card" data-key="github-card">
         <div class="card-h"><h3>Power Geek Tech on GitHub</h3></div>
         <div class="set-row gh-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div>
           <div class="set-links gh-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}<span><span class="gh-long">Open on </span>GitHub</span></a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}<span>Report<span class="gh-long"> a</span> bug</span></a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}<span>Other Apps</span></a></div></div>
+        <div class="set-row gh-row bug-row"><div><b>Details for a bug report</b><span>Versions, this browser and screen, and errors, with names, IDs and addresses taken out. You see it first; nothing is sent</span></div>
+          <div class="set-links"><button class="chip bug-chip" data-act="bug-report">${icon('copy')}<span>Copy details</span></button></div></div>
       </section>`;
 
 /** The very bottom of About: a thank-you, and Ko-fi and Patreon for anyone who'd like to support PG Dash. */

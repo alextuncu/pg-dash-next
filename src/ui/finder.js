@@ -91,6 +91,13 @@ function pickedRow(ctx, i, w, sel) {
 
 /** One entity: where it is, why, and everything that can be done about it on this display. */
 /** Held in Find a Device (item 191): the item's full entity ID, a tap copies it. */
+/** Item 177: the bug report's preview, and Copy (the text is redacted already: core/bugreport.js). */
+export function bugReportSheet(text) {
+  return `${headOf('copy', 'Bug report details', 'Names, IDs and addresses taken out')}<pre class="bug-pre">${esc(text)}</pre>
+    <div class="sheet-actions"><button class="btn primary" data-act="copy-id" data-v="${esc(text)}">${icon('copy')}Copy</button></div>
+    <p class="set-note">Paste it into your report on GitHub. Nothing is sent from here.</p>`;
+}
+
 export function findIdSheet(ctx, id) {
   const name = ctx.find?.items?.find?.(i => i.id === id)?.name || ctx.m.entities[id]?.name || id;
   return `${headOf('copy', name, 'Entity ID')}
