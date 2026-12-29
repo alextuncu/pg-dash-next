@@ -3,12 +3,15 @@
 
 /** The doorbell setting of a display: on, which doorbell (null: each one), its camera (null: found), and for how long. */
 export const BELL_SECS = [15, 30, 60, 120];
-export const BELL_DEFAULT = {on: false, id: null, cam: null, secs: 60};
+export const BELL_DEFAULT = {on: false, id: null, cam: null, secs: 60, buttons: []};
+/** Item 179: at most this many buttons under the doorbell's camera. */
+export const BELL_MAX = 4;
 
 export function cleanDoorbell(v) {
   const d = v && typeof v === 'object' ? v : {};
   const id = s => (typeof s === 'string' && /^[a-z_]+\.[\w]+$/.test(s) ? s : null);
-  return {on: d.on === true, id: id(d.id), cam: id(d.cam), secs: BELL_SECS.includes(d.secs) ? d.secs : 60};
+  const buttons = [...new Set((Array.isArray(d.buttons) ? d.buttons : []).filter(x => id(x)))].slice(0, BELL_MAX);
+  return {on: d.on === true, id: id(d.id), cam: id(d.cam), secs: BELL_SECS.includes(d.secs) ? d.secs : 60, buttons};
 }
 
 const isBell = (id, s) => s?.attributes?.device_class === 'doorbell' && (id.startsWith('event.') || id.startsWith('binary_sensor.'));

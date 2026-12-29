@@ -36,11 +36,11 @@ test('178: a ring, a second ring, but not a restart, an old event, motion, or an
 });
 
 test('178: per display, off by default, on for a new tablet only; one doorbell or all of them; 15 s to 2 min', () => {
-  assert.deepEqual(defaultProfile('x').doorbell, {on: false, id: null, cam: null, secs: 60});
-  assert.deepEqual(normalizeProfile({id: 'old'}).doorbell, {on: false, id: null, cam: null, secs: 60}, 'an update never turns it on');
+  assert.deepEqual(defaultProfile('x').doorbell, {on: false, id: null, cam: null, secs: 60, buttons: []});
+  assert.deepEqual(normalizeProfile({id: 'old'}).doorbell, {on: false, id: null, cam: null, secs: 60, buttons: []}, 'an update never turns it on');
   assert.equal(newDisplayPatch({deviceType: 'tablet'}, defaultProfile('n')).doorbell.on, true);
   assert.equal(newDisplayPatch({deviceType: 'phone'}, defaultProfile('n')).doorbell, undefined);
-  assert.deepEqual(cleanDoorbell({on: true, id: 'bad id', secs: 7}), {on: true, id: null, cam: null, secs: 60});
+  assert.deepEqual(cleanDoorbell({on: true, id: 'bad id', secs: 7}), {on: true, id: null, cam: null, secs: 60, buttons: []});
   const bells = [{id: 'event.a'}, {id: 'event.b'}];
   assert.equal(watchedBells({on: false}, bells).length, 0);
   assert.equal(watchedBells({on: true, id: null}, bells).length, 2);
@@ -56,4 +56,13 @@ test('178: the popup closes by itself unless pinned, Clock Mode gives way, the k
   assert.match(idx, /this\._checkBell\(before, hass\.states\)/);
   const lock = fs.readFileSync(new URL('../src/core/lock.js', import.meta.url), 'utf8');
   assert.match(lock, /'bell-on', 'bell-secs'/);
+});
+
+test('179: up to 4 doorbell buttons, per display, run with the camera favorites’ safety rules', async () => {
+  assert.deepEqual(cleanDoorbell({buttons: ['lock.a', 'lock.a', 'cover.g', 'light.p', 'script.x', 'scene.y', 'bad']}).buttons, ['lock.a', 'cover.g', 'light.p', 'script.x']);
+  const fs = await import('node:fs');
+  const sheets = fs.readFileSync(new URL('../src/ui/sheets.js', import.meta.url), 'utf8');
+  assert.match(sheets, /export function bellButtonsPart[\s\S]{0,400}camShortcut\(ctx, 'bell-sc'/, 'the same buttons as a camera’s favorites: cam-sc-run, so a lock asks and a garage opens its panel');
+  const idx = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(idx, /target === 'bell'\)[\s\S]{0,300}BELL_MAX/);
 });

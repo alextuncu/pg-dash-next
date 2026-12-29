@@ -647,6 +647,12 @@ function camShortcutsPart(ctx, cam) {
   return `<div class="cv-sc csc" data-key="cv-sc">${ids.length ? `<div class="sect-t">Favorites</div><div class="shortcuts csc-list" ${sectionAttr(sec)}>${ids.map(id => camShortcut(ctx, sec, m.entities[id])).join('')}</div>` : ''}${add ? `<div class="cv-more">${add}</div>` : ''}</div>`;
 }
 
+/** Item 179: the doorbell's buttons, this display's choice, under its camera; a tap runs them as a camera favorite's would. */
+export function bellButtonsPart(ctx) {
+  const ids = (ctx.p.doorbell?.buttons || []).filter(id => ctx.m.entities[id]);
+  return ids.length ? `<div class="cv-sc csc bell-sc" data-key="bell-sc"><div class="csc-list shortcuts">${ids.map(id => camShortcut(ctx, 'bell-sc', ctx.m.entities[id])).join('')}</div></div>` : '';
+}
+
 const CAM_SC_STATE = {locked: 'Locked', unlocked: 'Unlocked', locking: 'Locking…', unlocking: 'Unlocking…', jammed: 'Jammed', open: 'Open', closed: 'Closed', opening: 'Opening…', closing: 'Closing…'};
 function camShortcut(ctx, sec, e) {
   const b = itemBits(ctx, sec, e.id), key = `cvsc-${esc(e.id)}`, safety = e.kind === 'lock' || (e.kind === 'cover' && e.access);
