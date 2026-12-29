@@ -193,3 +193,13 @@ test('196: Announcements settings: quiet hours is HA-nnounce’s own switch, the
   assert.match(idx, /callApi\('POST', 'tts_get_url', \{engine_id: engine, message: VOICE_SAMPLE/);
   assert.match(idx, /new Audio\(this\._hass\.hassUrl \? this\._hass\.hassUrl\(r\.path\) : r\.path\)/);
 });
+
+test('197: Settings → Family is four cards: the page, Lists & chores, On this display (who and sounds), Ring device', async () => {
+  const fs = await import('node:fs');
+  const f = fs.readFileSync(new URL('../src/ui/family.js', import.meta.url), 'utf8');
+  const body = f.slice(f.indexOf('export function familySettings'), f.indexOf('/** Settings → Family → Chores (item 146)'));
+  assert.deepEqual([...body.matchAll(/setCard\('([^']+)'/g)].map(x => x[1]), ['Lists & chores', 'On this display']);
+  assert.match(body, /Coin flip sounds/); assert.ok(!/fam-sounds|'To-do lists'|'Who’s acting'/.test(body), 'the old cards are gone');
+  assert.match(body, /\+ ringCard\(ctx, setCard\);/);
+  assert.match(f, /Which phone rings · this login/);
+});
