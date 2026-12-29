@@ -36,13 +36,15 @@ const WHITES = [2200, 2700, 3500, 4500, 6000];
 const HUE_MODE_RE = /^(hs|xy|rgb|rgbw|rgbww)$/;
 
 /** The shared Rename · Move · Hide controls, plus Add to shortcuts, as a row of chips (where a richer panel opens on hold). */
-function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = null, pics = '') {
+function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = null, pics = '', asks = null) {
   if (locked) return '';
   // Held out of All off (3.0.0): the same toggle as the hold menu's row, worded for what it is.
   const e = m.entities[id], shade = e?.kind === 'cover', out = skip?.includes(id);
   const allOff = skip && e ? `<button class="chip ghost" data-act="alloff-toggle" data-id="${esc(id)}" title="${esc(shade ? 'Open every one and Close every one leave it where it is' : 'All off, All lights off and the screen saver’s Lights off leave it on')}">${icon(out ? 'power' : 'hand')}${out ? (shade ? 'Include in Open all and Close all' : 'Include in All off') : (shade ? 'Exclude from Open all and Close all' : 'Exclude from All off')}</button>` : '';
+  // 176: Ask before switching, as the hold menu's row, on/off as a chip (lights and fans).
+  const ask = asks == null ? '' : `<button class="chip ghost${asks ? ' on' : ''}" data-act="ask-first" data-id="${esc(id)}" aria-pressed="${asks}" title="Are you sure? before a tap or a slider changes it, on this display">${icon('shield')}${asks ? 'Asks before switching' : 'Ask before switching'}</button>`;
   return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In favorites' : 'Add to favorites'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>${e ? `<button class="chip ghost" data-act="icon-open" data-id="${esc(id)}">${icon('brush')}Change icon</button>` : ''}
-    ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${pics}</div>`;
+    ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${ask}${pics}</div>`;
 }
 
 /** The panes a light's panel offers: White (shades of white), Color, and Effects (its effects and saved presets). */
@@ -66,7 +68,7 @@ export function lightPaneTab(e, tab) {
   return tabs.includes(tab) ? tab : (!plainEffect(e.effect) && tabs.includes('effects')) ? 'effects' : usingColor && tabs.includes('color') ? 'color' : tabs[0];
 }
 
-export function lightSheet(e, m, section, {tab, inShortcuts = null, locked = false, ids = false, skip = null, pics = ''} = {}) {
+export function lightSheet(e, m, section, {tab, inShortcuts = null, locked = false, ids = false, skip = null, pics = '', asks = null} = {}) {
   const pct = e.on ? (e.dimmable ? e.brightness || 100 : 100) : 0;
   const room = m.rooms[e.room]?.name || '';
   const tabs = lightTabs(e), cur = lightPaneTab(e, tab);
@@ -86,7 +88,7 @@ export function lightSheet(e, m, section, {tab, inShortcuts = null, locked = fal
           <button class="btn ${e.on ? '' : 'primary'}" data-act="toggle" data-id="${esc(e.id)}">${icon('power')}${e.on ? 'Turn off' : 'Turn on'}</button>
           <button class="btn" data-act="more" data-id="${esc(e.id)}">More settings</button>
         </div>
-        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics)}
+        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics, asks)}
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
@@ -115,7 +117,7 @@ function effectsPane(e) {
 }
 
 /** A fan's panel: speed (a slider, steps or percent), presets, oscillation and direction — whichever it supports. */
-export function fanSheet(e, m, section, {inShortcuts = null, locked = false, ids = false, skip = null, pics = ''} = {}) {
+export function fanSheet(e, m, section, {inShortcuts = null, locked = false, ids = false, skip = null, pics = '', asks = null} = {}) {
   const room = m.rooms[e.room]?.name || '', n = e.speeds, id = esc(e.id), step = fanStep(e);
   const frac = e.on ? (n ? step / n : 1) : 0;
   const steps = !n ? [] : n <= 6 ? [...Array(n)].map((_, i) => [i + 1, speedLabel(e, i + 1)]) : [25, 50, 75, 100].map(p => [Math.max(1, Math.round(p * n / 100)), `${p}%`]);
@@ -134,7 +136,7 @@ export function fanSheet(e, m, section, {inShortcuts = null, locked = false, ids
           <button class="btn ${e.on ? '' : 'primary'}" data-act="toggle" data-id="${id}">${icon('power')}${e.on ? 'Turn off' : 'Turn on'}</button>
           <button class="btn" data-act="more" data-id="${id}">More settings</button>
         </div>
-        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics)}
+        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics, asks)}
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
@@ -258,6 +260,7 @@ function itemActions(ctx, id, section, tile = null) {
     if (section === 'home-camera' && m.cameras.filter(c => m.entities[c]).length > 1) out.push(['home-cam-open', 'swap', 'Change camera', 'Show another one on Home', '']);
     if (section === 'cameras' && homeKind(ctx.layout?.name)) out.push(['home-cam-toggle', 'home', 'Show on Home', 'A card of its own on this display’s Home', idA, showsCard(ctx.p, 'camera') && homeCamId(ctx) === id]);
   }
+  if (e.kind === 'light' || e.kind === 'fan') out.push(['ask-first', 'shield', 'Ask before switching', 'Are you sure? before a tap or a slider changes it, on this display', idA, (ctx.p.askFirst || []).includes(id)]);   // 176
   if (sc) out.push(sc);
   if (rm) out.push(rm);
   return out;

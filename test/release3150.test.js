@@ -122,3 +122,23 @@ test('175: Tile Home’s Favorites tile puts each name beside its icon, so a sho
   assert.match(css, /\.tt-scg \.sc\{min-height:0;height:62px;flex-direction:row/);
   assert.match(css, /\.tt-scg \.sc>span:not\(\.ic\)\{flex:1 1 auto;min-width:0;min-height:1\.2em/);
 });
+
+test('176: a light or fan can Ask before switching: its hold menu and popup offer it; tap, slider, levels, color and speed all ask', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  const sh = fs.readFileSync(new URL('../src/ui/sheets.js', import.meta.url), 'utf8');
+  assert.match(sh, /if \(e\.kind === 'light' \|\| e\.kind === 'fan'\) out\.push\(\['ask-first'/);
+  assert.match(sh, /data-act="ask-first"[^`]*Ask before switching/);
+  const asks = idx.match(/this\._askChange\(/g).length;
+  assert.ok(asks >= 10, `every change goes through _askChange (${asks})`);
+  for (const a of ['level', 'kelvin', 'fan-preset', 'fan-osc', 'fan-dir']) assert.match(idx, new RegExp(`case '${a}': if \\(this\\._askChange\\(`), a);
+  assert.match(idx, /if \(pop\?\.id === e\.id && pop\.asked\) return false;/, 'after a yes, its popup is free');
+  assert.match(idx, /if \(s\?\.eid && this\._sheet\?\.id === s\.eid\) this\._sheet\.asked = true;/);
+  const {menuSheet} = await import('../src/ui/sheets.js');
+  const {buildModel} = await import('../src/core/model.js');
+  const {normalizeProfile} = await import('../src/core/profiles.js');
+  const ha = {states: {'light.desk': {state: 'on', attributes: {friendly_name: 'Desk', supported_color_modes: ['brightness'], brightness: 128}}}, areas: [{area_id: 'den', name: 'Den'}], devices: [], entities: [{entity_id: 'light.desk', area_id: 'den'}]};
+  const p = normalizeProfile({id: 'x', askFirst: ['light.desk']}), m = buildModel(ha, {placed: {}, names: {}});
+  const html = menuSheet({m, p, states: ha.states}, {id: 'light.desk', section: 'room:den'});
+  assert.match(html, /data-act="ask-first"[^>]*>[\s\S]*?Ask before switching/);
+});
