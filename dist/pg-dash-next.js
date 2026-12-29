@@ -3972,13 +3972,15 @@ function protectTargets(m, p) {
 const all = Object.values(m.entities), byName = (a, b) => a.name.localeCompare(b.name);
 const locks = all.filter(e => e.kind === 'lock').map(e => ({id: e.id, name: e.fullName, kind: 'lock', group: 'locks'})).sort(byName);
 const garages = all.filter(e => e.kind === 'cover' && e.access).map(e => ({id: e.id, name: e.fullName, kind: 'cover', group: 'garages'})).sort(byName);
+const shutters = all.filter(isShutter).map(e => ({id: e.id, name: e.fullName, kind: 'shutter', group: 'shutters'})).sort(byName);
 const panel = p.alarmPanel && m.alarmPanels.includes(p.alarmPanel) ? m.entities[p.alarmPanel] : null;
 const alarm = panel && armModes(panel).length ? [{id: panel.id, name: panel.fullName, kind: 'alarm', group: 'alarm'}] : [];
 const cars = (m.cars || []).filter(c => c.lock && !m.entities[c.lock]).map(c => ({id: c.lock, name: c.name, kind: 'carlock', group: 'cars'}));
-return {locks, garages, alarm, cars};
+return {locks, garages, shutters, alarm, cars};
 }
+const isShutter = e => e?.kind === 'cover' && !e.access && e.deviceClass === 'shutter';
 function protectChosen(m, p) {
-const t = protectTargets(m, p), all = [...t.locks, ...t.garages, ...t.alarm, ...t.cars], {ids} = cleanProtect(p.protect);
+const t = protectTargets(m, p), all = [...t.locks, ...t.garages, ...t.shutters, ...t.alarm, ...t.cars], {ids} = cleanProtect(p.protect);
 return ids ? all.filter(x => ids.includes(x.id)) : [...t.locks, ...t.garages];
 }
 const PROTECT_OFF = new Set(['unavailable', 'unknown']);
@@ -3991,7 +3993,7 @@ if (st === 'locking') return 'moving';
 if (st === 'jammed') return 'jammed';
 return null;
 }
-if (x.kind === 'cover') {
+if (x.kind === 'cover' || x.kind === 'shutter') {
 if (st === 'closed') return 'already';
 if (st === 'closing') return 'moving';
 if (!((e?.features ?? COVER.close) & COVER.close)) return 'cant';
@@ -4013,7 +4015,7 @@ for (const x of protectChosen(m, p)) {
 const e = m.entities[x.id], why = skipWhy(x, states?.[x.id], e, arm);
 if (why) { skip.push({...x, why}); continue; }
 const mode = x.kind === 'alarm' ? armMode(e, arm) : null;
-const call = x.kind === 'cover' ? {domain: 'cover', service: 'close_cover', data: {entity_id: x.id}}
+const call = x.kind === 'cover' || x.kind === 'shutter' ? {domain: 'cover', service: 'close_cover', data: {entity_id: x.id}}
 : x.kind === 'alarm' ? {domain: 'alarm_control_panel', service: ALARM_MODES.find(a => a[0] === mode)[3], data: {entity_id: x.id}}
 : {domain: 'lock', service: 'lock', data: {entity_id: x.id}};
 go.push({...x, call, ...(mode ? {mode} : {})});
@@ -4022,14 +4024,14 @@ return {go, skip};
 }
 function isSecureNow(x, s) {
 const st = s?.state;
-return x.kind === 'cover' ? st === 'closed' : x.kind === 'alarm' ? !!st?.startsWith('armed_') : st === 'locked';
+return x.kind === 'cover' || x.kind === 'shutter' ? st === 'closed' : x.kind === 'alarm' ? !!st?.startsWith('armed_') : st === 'locked';
 }
-const VERB = {lock: 'Lock', carlock: 'Lock', cover: 'Close', alarm: 'Arm'};
+const VERB = {lock: 'Lock', carlock: 'Lock', cover: 'Close', shutter: 'Close', alarm: 'Arm'};
 const MODE_NAME = Object.fromEntries(ALARM_MODES.map(([st, label]) => [st, label]));
 const planLine = x => `${VERB[x.kind]} ${x.name}${x.mode ? ` (${MODE_NAME[x.mode]})` : ''}`;
 function sentText(go) {
 const n = k => go.filter(x => x.kind === k || (k === 'lock' && x.kind === 'carlock')).length;
-const parts = [n('lock') && `${n('lock')} lock${n('lock') === 1 ? '' : 's'}`, n('cover') && `${n('cover')} door${n('cover') === 1 ? '' : 's'} closing`, n('alarm') && 'the alarm'].filter(Boolean);
+const parts = [n('lock') && `${n('lock')} lock${n('lock') === 1 ? '' : 's'}`, n('cover') && `${n('cover')} door${n('cover') === 1 ? '' : 's'} closing`, n('shutter') && `${n('shutter')} shutter${n('shutter') === 1 ? '' : 's'} closing`, n('alarm') && 'the alarm'].filter(Boolean);
 return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || '';
 }
 // \u2500\u2500 src/core/yaml.js
@@ -8715,7 +8717,8 @@ const all = Object.values(m.entities), ops = m.openings.map(id => m.entities[id]
 const locks = all.filter(e => e.kind === 'lock').sort((a, b) => a.fullName.localeCompare(b.fullName));
 const garages = all.filter(e => e.kind === 'cover' && e.access);
 return {locks: [...garages, ...locks].map(e => e.id), outside: ops.filter(o => o.where !== 'inside').map(o => o.id),
-inside: ops.filter(o => o.where === 'inside').map(o => o.id), safety: m.safety.filter(id => m.entities[id])};
+inside: ops.filter(o => o.where === 'inside').map(o => o.id), safety: m.safety.filter(id => m.entities[id]),
+shutters: all.filter(e => e.kind === 'cover' && !e.access && e.deviceClass === 'shutter').sort((a, b) => a.fullName.localeCompare(b.fullName)).map(e => e.id)};
 }
 function floorRooms(m) {
 return [...m.floors.map(f => [f.id, f.name, f.rooms]), ['other', 'Other', m.unassignedRooms]].filter(([, , rs]) => rs.length);
@@ -16022,6 +16025,14 @@ return `${rowOpen(`${e.locked ? 'ok' : 'bad'} ${busy ? 'busy' : ''}`, e, b, 'lr'
     <div><b>${esc(e.fullName)}</b><span>${busy ? (e.state === 'locking' ? 'Locking\u2026' : 'Unlocking\u2026') : e.locked ? 'Locked' : 'Unlocked'}</span></div>
     ${rowEnd(b, `<button class="chip ${e.locked ? '' : 'accent'}" data-act="${e.locked ? 'ask-unlock' : 'lock'}" data-id="${esc(e.id)}">${e.locked ? 'Unlock' : 'Lock'}</button>`)}`;
 }
+function shutterRow(e, b) {
+if (!e.available) return `${rowOpen('bad', e, b, 'sh')}<span class="ic">${icon('blinds')}</span><div><b>${esc(e.fullName)}</b><span>Offline</span></div>${rowEnd(b, '')}`;
+const open = e.state !== 'closed', moving = e.state === 'opening' || e.state === 'closing', pct = e.position;
+const word = moving ? (e.state === 'opening' ? 'Opening\u2026' : 'Closing\u2026') : !open ? 'Closed' : pct != null && pct < 100 ? `${pct}% open` : 'Open';
+return `${rowOpen(`${open ? 'warn' : 'ok'} ${moving ? 'busy' : ''}`, e, b, 'sh')}<span class="ic">${icon('blinds')}</span>
+    <div><b>${esc(e.fullName)}</b><span>${word}</span></div>
+    ${rowEnd(b, `<button class="chip ${open ? 'accent' : ''}" data-act="${open ? 'shutter-close' : 'shutter-open'}" data-id="${esc(e.id)}">${open ? 'Close' : 'Adjust'}</button>`)}`;
+}
 function garageRow(e, b) {
 if (!e.available) return `${rowOpen('bad', e, b, 'gr')}<span class="ic">${icon('garage')}</span><div><b>${esc(e.fullName)}</b><span>Offline \u00b7 can\u2019t confirm it\u2019s closed</span></div>${rowEnd(b, '')}`;
 const open = e.state !== 'closed', moving = e.state === 'opening' || e.state === 'closing';
@@ -16053,9 +16064,9 @@ const SEC_CARDS = 'security', SUMMARY = 'card.summary';
 const summaryShown = p => !isHidden(p, SEC_CARDS, SUMMARY);
 const shownCameras = ({m, p}) => arranged(p, 'cameras', m.cameras.filter(id => m.entities[id]?.available)).map(id => m.entities[id]);
 function securityBlocks(ctx) {
-const {m, p, layout} = ctx, {locks, outside, inside, safety} = securityLists(m), cams = shownCameras(ctx).length ? [CAMS] : [];
-const lists = [...(summaryShown(p) ? [SUMMARY] : []), ...[['locks', locks], ['doors-out', outside], ['doors-in', inside], ['safety', safety]].filter(([sec, ids]) => !isHidden(p, SEC_CARDS, `card.${sec.replace('-', '_')}`) && arranged(p, sec, ids).length).map(([sec]) => `card.${sec}`)];
-return {items: {[CAMS]: {name: 'Cameras', icon: 'camera', weight: 1.55}, [SUMMARY]: {name: 'Security status', icon: 'shield', sec: SEC_CARDS}, 'card.locks': {name: 'Locks & garage', icon: 'lock', sec: SEC_CARDS}, 'card.doors-out': {name: 'Outside doors & windows', icon: 'door', sec: SEC_CARDS, hide: 'card.doors_out'},
+const {m, p, layout} = ctx, {locks, outside, inside, safety, shutters} = securityLists(m), cams = shownCameras(ctx).length ? [CAMS] : [];
+const lists = [...(summaryShown(p) ? [SUMMARY] : []), ...[['locks', locks], ['shutters', shutters], ['doors-out', outside], ['doors-in', inside], ['safety', safety]].filter(([sec, ids]) => !isHidden(p, SEC_CARDS, `card.${sec.replace('-', '_')}`) && arranged(p, sec, ids).length).map(([sec]) => `card.${sec}`)];
+return {items: {[CAMS]: {name: 'Cameras', icon: 'camera', weight: 1.55}, [SUMMARY]: {name: 'Security status', icon: 'shield', sec: SEC_CARDS}, 'card.locks': {name: 'Locks & garage', icon: 'lock', sec: SEC_CARDS}, 'card.shutters': {name: 'Shutters', icon: 'blinds', sec: SEC_CARDS}, 'card.doors-out': {name: 'Outside doors & windows', icon: 'door', sec: SEC_CARDS, hide: 'card.doors_out'},
 'card.doors-in': {name: 'Inside doors', icon: 'dooropen', sec: SEC_CARDS, hide: 'card.doors_in'}, 'card.safety': {name: 'Smoke, CO & leaks', icon: 'flame', sec: SEC_CARDS}},
 std: isStacked(layout?.name) ? [[...cams, ...lists]] : padColumns([cams, lists].filter(c => c.length), layout?.name === 'wide' ? 3 : 2)};
 }
@@ -16069,10 +16080,11 @@ const {m, issues, now} = ctx;
 const E = id => m.entities[id];
 const cams = shownCameras(ctx);
 const panel = ctx.p.alarmPanel && m.alarmPanels.includes(ctx.p.alarmPanel) ? E(ctx.p.alarmPanel) : null;
-const {locks: lockIds, outside, inside, safety} = securityLists(m), locks = lockIds.filter(id => E(id).kind === 'lock');
+const {locks: lockIds, outside, inside, safety, shutters} = securityLists(m), locks = lockIds.filter(id => E(id).kind === 'lock');
 const insideShown = arranged(ctx.p, 'doors-in', inside).map(E);
 const lockRows = secList(ctx, 'locks', lockIds, (e, b) => (e.kind === 'lock' ? lockRow(e, b) : garageRow(e, b)));
 const outRows = secList(ctx, 'doors-out', outside, (e, b) => openingRow(e, now, b));
+const shutRows = secList(ctx, 'shutters', shutters, (e, b) => shutterRow(e, b));
 const safeRows = secList(ctx, 'safety', safety, (e, b) => `${rowOpen(e.alarm || !e.available ? 'bad' : 'ok', e, b, 'sf')}<span class="ic">${icon(e.alarm ? 'alert' : 'check')}</span><div><b>${esc(e.fullName)}</b><span>${!e.available ? 'Offline' : e.alarm ? 'Detected!' : 'Clear'}</span></div>${rowEnd(b, '')}`);
 const real = issues.filter(i => !i.key.startsWith('common'));
 const modes = panel ? alarmModes(panel) : [];
@@ -16088,6 +16100,7 @@ const parts = {
 [SUMMARY]: !summaryShown(ctx.p) ? '' : !sumOpen ? hero : `${hero}${protect}${panelCtl}
     ${real.length ? `<div class="status" style="margin-bottom:6px">${real.map(i => `<div class="alert ${i.severity}" ${attnAct(i, m)} data-key="si-${esc(i.key)}"><span class="ic">${icon(i.severity === 'bad' ? 'shieldalert' : 'alert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></div>`).join('')}</div>` : ''}`,
 'card.locks': lockRows ? `${foldTitle(ctx, 'locks', 'Locks &amp; garage', lockIds, e => !e.available || e.jammed || (e.kind === 'lock' ? !e.locked : e.state !== 'closed'))}${lockRows.trim()}` : '',
+'card.shutters': shutRows ? `${foldTitle(ctx, 'shutters', 'Shutters', shutters, e => !e.available || e.state !== 'closed')}${shutRows.trim()}` : '',
 'card.doors-out': outRows ? `${foldTitle(ctx, 'doors-out', 'Outside doors &amp; windows', outside, e => !e.available || e.open)}${outRows.trim()}` : '',
 'card.doors-in': insideShown.length ? `${foldTitle(ctx, 'doors-in', 'Inside doors', inside, e => e.available && e.open)}${secList(ctx, 'doors-in', inside, (e, b) => openingRow(e, now, b)).trim()}` : '',
 'card.safety': safeRows ? `${foldTitle(ctx, 'safety', 'Smoke, CO &amp; leaks', safety, e => e.alarm || !e.available)}${safeRows.trim()}` : '',
@@ -16097,7 +16110,7 @@ const blocks = securityBlocks(ctx), shown = blocks.std.flat().filter(id => id !=
 const only = !!cams.length && !shown.some(id => parts[id]), grid = camGrid(ctx, cams.length, only);
 const cameras = cams.length ? `<div class="cams" data-n="${cams.length > 5 ? 'many' : cams.length}"${grid ? ` data-cols="${grid.cols}" style="--cc:${grid.cols};--cr:${grid.rows}"` : ''} data-key="cams" ${sectionAttr('cameras')}>${cams.map(e => camTile(e, ctx)).join('')}</div>` : '';
 const own = pageGrid(ctx, 'security', blocks, 'security', ids => cardRuns(ids, id => id === CAMS).map(run => (run[0] === CAMS ? cameras : listCards(run, `sec-${run[0].slice(5)}`))).join(''));
-const listIds = {'card.locks': ['locks', lockIds], 'card.doors-out': ['doors-out', outside], 'card.doors-in': ['doors-in', inside], 'card.safety': ['safety', safety]};
+const listIds = {'card.locks': ['locks', lockIds], 'card.shutters': ['shutters', shutters], 'card.doors-out': ['doors-out', outside], 'card.doors-in': ['doors-in', inside], 'card.safety': ['safety', safety]};
 const seen = summaryShown(ctx.p) ? null : new Set(shown.flatMap(id => (listIds[id] ? arranged(ctx.p, ...listIds[id]) : [])));
 const said = seen ? real.filter(i => (i.entities || []).some(id => seen.has(id))) : real;
 return `<div class="view" data-key="security"><div class="page-h"><h1>Security</h1><span class="sub">${said.length ? `${said.length} item${said.length > 1 ? 's need' : ' needs'} attention` : seen && real.length ? '' : 'Everything is secure'}</span></div>
@@ -17383,14 +17396,14 @@ return setCard('Not watched on Home', `<p class="set-note">Around the house does
     <div class="hidden-list">${ids.map(row).join('')}</div>`, {key: 'secure-mon'});
 }
 function protectCard({m, p}) {
-const t = protectTargets(m, p), chosen = new Set(protectChosen(m, p).map(x => x.id)), all = [...t.locks, ...t.garages, ...t.alarm, ...t.cars];
+const t = protectTargets(m, p), chosen = new Set(protectChosen(m, p).map(x => x.id)), all = [...t.locks, ...t.garages, ...t.shutters, ...t.alarm, ...t.cars];
 if (!all.length) return '';
 const group = (title, xs, ic) => (xs.length ? `<div class="sect-t">${title}</div><div class="page-list cols">${xs.map(x => showRow(`data-act="protect-pick" data-id="${esc(x.id)}" data-key="prot-${esc(x.id)}"`, chosen.has(x.id), x.name, {ic, label: `Protect This House: ${x.name}`})).join('')}</div>` : '');
 const panel = t.alarm[0] && m.entities[t.alarm[0].id], arm = cleanProtect(p.protect).arm, modes = panel ? armModes(panel) : [], cur = panel ? armMode(panel, arm) : null;
 const armRow = panel && chosen.has(panel.id) && modes.length > 1 ? `<div class="set-row"><div><b>Arm as</b><span>How Protect This House arms ${esc(panel.fullName)}</span></div>
       <div class="seg">${modes.map(st => `<button data-act="protect-arm" data-v="${st}" aria-pressed="${st === cur}">${esc(ALARM_MODES.find(x => x[0] === st)[1])}</button>`).join('')}</div></div>` : '';
 return setCard('Protect This House', `<p class="set-note">One button locks, closes and arms what\u2019s ticked \u00b7 only ever those, always asks first \u00b7 skips offline, jammed or PIN items and says so${t.alarm.length ? '' : ' \u00b7 alarm: pick a panel above'}</p>
-      ${group('Locks', t.locks, 'lock')}${group('Garage doors &amp; gates', t.garages, 'garage')}${group('Alarm', t.alarm, 'shield')}${armRow}${group('Vehicles', t.cars, 'car')}`,
+      ${group('Locks', t.locks, 'lock')}${group('Garage doors &amp; gates', t.garages, 'garage')}${group('Shutters \u00b7 only ever closed', t.shutters, 'blinds')}${group('Alarm', t.alarm, 'shield')}${armRow}${group('Vehicles', t.cars, 'car')}`,
 {sub: `${chosen.size} of ${all.length} included`, key: 'protect-card'});
 }
 function camerasCard({m, p}) {
@@ -22408,6 +22421,8 @@ this._sensitive(e, a === 'ask-unlock' ? 'unlock' : 'open');
 if (from && this._sheet?.type === 'confirm') { this._sheet.back = from; this._render(); }
 return;
 }
+case 'shutter-close': this._call(coverCalls(e, false)); this._toast(`Closing ${e.fullName}\u2026`, 'blinds'); return this._optimistic(id, {state: 'closing'});
+case 'shutter-open': return this._openCover(e);
 case 'garage-close': this._call(coverCalls(e, false)); this._toast(`Closing ${e.fullName}\u2026`, 'garage'); return this._optimistic(id, {state: 'closing'});
 case 'ask-alarm': {
 const st = el.dataset.v, label = el.textContent.trim();

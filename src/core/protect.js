@@ -32,15 +32,20 @@ export function protectTargets(m, p) {
   const all = Object.values(m.entities), byName = (a, b) => a.name.localeCompare(b.name);
   const locks = all.filter(e => e.kind === 'lock').map(e => ({id: e.id, name: e.fullName, kind: 'lock', group: 'locks'})).sort(byName);
   const garages = all.filter(e => e.kind === 'cover' && e.access).map(e => ({id: e.id, name: e.fullName, kind: 'cover', group: 'garages'})).sort(byName);
+  // 183 (GitHub #62): shutters only ever close here, and only once ticked: never in the default. A garage door or gate never counts.
+  const shutters = all.filter(isShutter).map(e => ({id: e.id, name: e.fullName, kind: 'shutter', group: 'shutters'})).sort(byName);
   const panel = p.alarmPanel && m.alarmPanels.includes(p.alarmPanel) ? m.entities[p.alarmPanel] : null;
   const alarm = panel && armModes(panel).length ? [{id: panel.id, name: panel.fullName, kind: 'alarm', group: 'alarm'}] : [];
   const cars = (m.cars || []).filter(c => c.lock && !m.entities[c.lock]).map(c => ({id: c.lock, name: c.name, kind: 'carlock', group: 'cars'}));
-  return {locks, garages, alarm, cars};
+  return {locks, garages, shutters, alarm, cars};
 }
+
+/** A shutter: a cover Home Assistant calls a shutter, never a garage door, gate or door. */
+export const isShutter = e => e?.kind === 'cover' && !e.access && e.deviceClass === 'shutter';
 
 /** The ids included on this display. */
 export function protectChosen(m, p) {
-  const t = protectTargets(m, p), all = [...t.locks, ...t.garages, ...t.alarm, ...t.cars], {ids} = cleanProtect(p.protect);
+  const t = protectTargets(m, p), all = [...t.locks, ...t.garages, ...t.shutters, ...t.alarm, ...t.cars], {ids} = cleanProtect(p.protect);
   return ids ? all.filter(x => ids.includes(x.id)) : [...t.locks, ...t.garages];
 }
 
@@ -55,7 +60,7 @@ function skipWhy(x, s, e, arm) {
     if (st === 'jammed') return 'jammed';
     return null;
   }
-  if (x.kind === 'cover') {
+  if (x.kind === 'cover' || x.kind === 'shutter') {
     if (st === 'closed') return 'already';
     if (st === 'closing') return 'moving';
     if (!((e?.features ?? COVER.close) & COVER.close)) return 'cant';
@@ -84,7 +89,7 @@ export function protectPlan(m, p, states) {
     const e = m.entities[x.id], why = skipWhy(x, states?.[x.id], e, arm);
     if (why) { skip.push({...x, why}); continue; }
     const mode = x.kind === 'alarm' ? armMode(e, arm) : null;
-    const call = x.kind === 'cover' ? {domain: 'cover', service: 'close_cover', data: {entity_id: x.id}}
+    const call = x.kind === 'cover' || x.kind === 'shutter' ? {domain: 'cover', service: 'close_cover', data: {entity_id: x.id}}
       : x.kind === 'alarm' ? {domain: 'alarm_control_panel', service: ALARM_MODES.find(a => a[0] === mode)[3], data: {entity_id: x.id}}
       : {domain: 'lock', service: 'lock', data: {entity_id: x.id}};
     go.push({...x, call, ...(mode ? {mode} : {})});
@@ -95,16 +100,16 @@ export function protectPlan(m, p, states) {
 /** Is this item secure now? Locked, closed, or armed in any mode. */
 export function isSecureNow(x, s) {
   const st = s?.state;
-  return x.kind === 'cover' ? st === 'closed' : x.kind === 'alarm' ? !!st?.startsWith('armed_') : st === 'locked';
+  return x.kind === 'cover' || x.kind === 'shutter' ? st === 'closed' : x.kind === 'alarm' ? !!st?.startsWith('armed_') : st === 'locked';
 }
 
-const VERB = {lock: 'Lock', carlock: 'Lock', cover: 'Close', alarm: 'Arm'};
+const VERB = {lock: 'Lock', carlock: 'Lock', cover: 'Close', shutter: 'Close', alarm: 'Arm'};
 const MODE_NAME = Object.fromEntries(ALARM_MODES.map(([st, label]) => [st, label]));
 /** One line of the question: "Lock Front Door", "Close Garage Door", "Arm House Alarm (Away)". */
 export const planLine = x => `${VERB[x.kind]} ${x.name}${x.mode ? ` (${MODE_NAME[x.mode]})` : ''}`;
 /** "2 locks, 1 garage door and the alarm": what was sent, for the toast. */
 export function sentText(go) {
   const n = k => go.filter(x => x.kind === k || (k === 'lock' && x.kind === 'carlock')).length;
-  const parts = [n('lock') && `${n('lock')} lock${n('lock') === 1 ? '' : 's'}`, n('cover') && `${n('cover')} door${n('cover') === 1 ? '' : 's'} closing`, n('alarm') && 'the alarm'].filter(Boolean);
+  const parts = [n('lock') && `${n('lock')} lock${n('lock') === 1 ? '' : 's'}`, n('cover') && `${n('cover')} door${n('cover') === 1 ? '' : 's'} closing`, n('shutter') && `${n('shutter')} shutter${n('shutter') === 1 ? '' : 's'} closing`, n('alarm') && 'the alarm'].filter(Boolean);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || '';
 }

@@ -109,3 +109,21 @@ test('182: a setup link chooses its display in Sync with another; one that’s g
   assert.equal(linkedSetup(s, null), s);
   assert.equal(linkedSetup({...s, edit: true}, 'fam').syncWith, null, 'never while editing');
 });
+
+import {protectTargets, protectChosen, protectPlan, sentText, planLine} from '../src/core/protect.js';
+import {securityLists} from '../src/core/quick.js';
+
+test('183: shutters on Security and in Protect This House: only ever closed, off until ticked, offline ones named; a garage never a shutter', () => {
+  const cv = (id, dc, extra = {}) => ({id, kind: 'cover', fullName: id, name: id, deviceClass: dc, access: ['garage', 'gate', 'door'].includes(dc), available: true, features: 15, ...extra});
+  const m = {entities: {'cover.patio': cv('cover.patio', 'shutter'), 'cover.bed': cv('cover.bed', 'shutter'), 'cover.garage': cv('cover.garage', 'garage'), 'cover.blind': cv('cover.blind', 'blind'), 'lock.front': {id: 'lock.front', kind: 'lock', fullName: 'Front', name: 'Front'}},
+    openings: [], safety: [], alarmPanels: [], cars: []};
+  assert.deepEqual(securityLists(m).shutters, ['cover.bed', 'cover.patio']);
+  assert.deepEqual(protectTargets(m, {}).shutters.map(x => x.id), ['cover.bed', 'cover.patio']);
+  assert.ok(!protectChosen(m, {}).some(x => x.kind === 'shutter'), 'off by default');
+  const p = {protect: {ids: ['lock.front', 'cover.garage', 'cover.patio', 'cover.bed']}};
+  const plan = protectPlan(m, p, {'lock.front': {state: 'locked'}, 'cover.garage': {state: 'closed'}, 'cover.patio': {state: 'open'}, 'cover.bed': {state: 'unavailable'}});
+  assert.deepEqual(plan.go.map(x => [x.id, x.call.service]), [['cover.patio', 'close_cover']]);
+  assert.deepEqual(plan.skip.find(x => x.id === 'cover.bed').why, 'offline');
+  assert.equal(sentText(plan.go), '1 shutter closing');
+  assert.equal(planLine(plan.go[0]), 'Close cover.patio');
+});

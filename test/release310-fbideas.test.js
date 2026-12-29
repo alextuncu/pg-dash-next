@@ -42,7 +42,7 @@ test('Security: Locks & garage and the door lists can be hidden whole, so the ca
   const h = await demo(), all = securityBlocks(ctxOf(h)).std.flat();
   assert.ok(all.includes('card.locks') && all.includes('card.doors-out'));
   let p = prof({});
-  for (const id of ['card.summary', 'card.locks', 'card.doors_out', 'card.doors_in', 'card.safety']) p = prof(hidePatch(p, 'security', id, true));
+  for (const id of ['card.summary', 'card.locks', 'card.shutters', 'card.doors_out', 'card.doors_in', 'card.safety']) p = prof(hidePatch(p, 'security', id, true));
   const left = securityBlocks(ctxOf(h, p));
   assert.deepEqual(left.std.flat(), ['card.cameras'], 'only the cameras, in one column');
   assert.doesNotMatch(renderSecurity(ctxOf(h, p)), /Locks &amp; garage/);
