@@ -89,3 +89,20 @@ test('192: scripts, buttons and toggle helpers with a room join that room’s ch
   assert.match(chips, /data-act="run" data-id="script\.bedtime"/);
   assert.match(chips, /class="chip on"[^>]*data-id="input_boolean\.guest_mode" aria-pressed="true"/);
 });
+
+test('193: Find a Device offers a room for a script without one; placed, it is one of that room’s chips, and its HA room needs nothing', async () => {
+  const {buildModel} = await import('../src/core/model.js');
+  const {normalizeProfile} = await import('../src/core/profiles.js');
+  const {whereIs, PLACEABLE} = await import('../src/core/finder.js');
+  const st = name => ({state: 'off', attributes: {friendly_name: name}});
+  const ha = {states: {'script.story_time': st('Story Time'), 'script.bedtime': st('Bedtime')}, areas: [{area_id: 'kid', name: 'Kid Room'}], devices: [],
+    entities: [{entity_id: 'script.story_time'}, {entity_id: 'script.bedtime', area_id: 'kid'}]};
+  const ctxOf = o => { const p = normalizeProfile({id: 'c', ...o}), m = buildModel(ha, {placed: p.placed, names: {}}); const c = {m, p, states: ha.states, registry: new Map(ha.entities.map(e => [e.entity_id, e])), devices: [], areas: ha.areas}; c.find = c; return c; };
+  assert.ok(PLACEABLE.has('script') && PLACEABLE.has('input_boolean'));
+  const w = whereIs(ctxOf({}), 'script.story_time');
+  assert.equal(w.state, 'add'); assert.equal(w.fix, 'place');
+  assert.match(whereIs(ctxOf({}), 'script.bedtime').text, /Kid Room/, 'its Home Assistant room already shows it');
+  const placed = ctxOf({placed: {'script.story_time': 'kid'}});
+  assert.ok(placed.m.rooms.kid.scenes.includes('script.story_time'));
+  assert.equal(whereIs(placed, 'script.story_time').state, 'on');
+});
