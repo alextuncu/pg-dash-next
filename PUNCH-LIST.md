@@ -367,7 +367,7 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [ ] 195. A Samsung Frame TV that's off has no power button (it turns on by Wake-on-LAN): investigate and add one · *Opus*
 - [ ] 196. Settings → Announcements: text with nothing to choose (volume, chime, longest recording, quiet hours) becomes real choices, or goes; and hear a typed message's voice on this display, not only on a speaker · *Opus*
 - [ ] 197. Settings → Family on a laptop or tablet: messy and confusing; tidy it up · *Opus, plan first*
-- [ ] 198. The Family page looks wrong with Skylight in Home Assistant (reproduce first) · *Opus*
+- [ ] 198. The Family page looks wrong with Skylight in Home Assistant (reproduce first) · *Opus* (**moved to 4.0** 2026-12-28, you said: with 208's Skylight research)
 - [ ] 199. This Device → Screen resolution: Small and Medium shrink the whole display, and at 2K and 4K everything is too big and crowded compared with 1080p · *Opus, plan first*
 
 **200 to 208: features** (added 2026-12-28 from your notes; easiest first; details under *184 on* below. The display manager you asked for is folded into item 182. Which of these join 4.0 is your call. Research items stop for a decision)

@@ -115,3 +115,10 @@ test('194: a popup over another has Back; X and a tap outside close all, Cancel 
   assert.match(idx, /if \(s\.back && !ownBack\)/, 'no second Back beside the media browser’s folder Back');
   assert.match(idx, /data-act="\$\{ownBack \? 'bback' : 'sheet-back'\}"/);
 });
+
+test('175: Tile Home’s Favorites tile puts each name beside its icon, so a short button still shows it', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync(new URL('../src/ui/tile-styles.js', import.meta.url), 'utf8');
+  assert.match(css, /\.tt-scg \.sc\{min-height:0;height:62px;flex-direction:row/);
+  assert.match(css, /\.tt-scg \.sc>span:not\(\.ic\)\{flex:1 1 auto;min-width:0;min-height:1\.2em/);
+});
