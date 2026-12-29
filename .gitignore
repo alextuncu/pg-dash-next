@@ -3,3 +3,6 @@ node_modules/
 .DS_Store
 docs/screenshots/*.png
 tmp/
+
+# Internal working notes, never published
+PUNCH-LIST.md
