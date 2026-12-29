@@ -2904,7 +2904,7 @@ const cleanAt = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.
 const cleanPic = v => (v === 'off' || isTilePhoto(v) ? v : null);
 const cleanFocus = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && !(a[0] === 50 && a[1] === 50) ? [a[0], a[1]] : null);
 const cleanItem = x => (x && typeof x === 'object' && typeof x.card === 'string' && CARD_ID.test(x.card)
-? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
+? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(x.noRead ? {noRead: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
 const noAt = ({at, ...x}) => x;
 function cleanScreen(s, i) {
 if (!s || typeof s !== 'object') return null;
@@ -2976,6 +2976,7 @@ return {...y, ...(ph ? {photo: ph} : {}), ...(fo && ph !== 'off' ? {focus: fo} :
 })})),
 remove: (sc, {screen, i}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.filter((_, j) => j !== i)})),
 size: (sc, {screen, i, size}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, size} : x))})),
+noRead: (sc, {screen, i, off}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : off ? {...x, noRead: true} : (({noRead: _, ...y}) => y)(x)))})),
 keep: (sc, {screen, i, keep}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : keep ? {...x, keep: true} : (({keep: _, ...y}) => y)(x)))})),
 move: (sc, {screen, i, by = 0, to = null, grid = null}) => {
 const item = sc[screen]?.items[i];
@@ -10101,7 +10102,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -14960,7 +14961,7 @@ room: (ctx, id, z) => {
 const rid = id.startsWith('area.') ? id.slice(5) : id, R = roomOf(ctx, rid);
 if (!R) return null;
 const ids = roomDeviceIds(ctx, rid), lit = ids.filter(x => ctx.m.entities[x]?.kind === 'light' && ctx.m.entities[x].on && !ctx.m.entities[x].members).length, name = tlName(ctx, id, R.name);
-const t = R.temperature, hum = R.humidity, scenes = (R.scenes || []).filter(x => ctx.m.entities[x]).slice(0, z === 'l' ? 4 : 2);
+const quiet = !!ctx.tileItem?.noRead, t = quiet ? null : R.temperature, hum = quiet ? null : R.humidity, scenes = (R.scenes || []).filter(x => ctx.m.entities[x]).slice(0, z === 'l' ? 4 : 2);
 const off = lit ? `<button class="tt-pill" data-act="room-off" data-room="${esc(rid)}">${icon('power')}All off</button>` : '';
 const devs = z === 's' ? [] : ids.map(x => ctx.m.entities[x]).filter(e => e?.available && !e.members && (z === 'l' ? ['light', 'fan', 'switch'].includes(e.kind) : e.kind === 'light' && e.on));
 const {pic, cls: picCls} = roomPhoto(ctx, rid);
@@ -15213,6 +15214,7 @@ return `${hist ? `<div class="actions-list tt-menu">${hist}</div>` : ''}<div cla
     ${screenPicture(ctx, now, si, i)}
     ${tilePicRows(ctx, c, it, at)}
     ${photoRows(ctx, it.card)}
+    ${c?.id === 'room' ? menuSwitch('tile-noread', 'thermo', 'Temperature & humidity', 'On this tile \u00b7 off when a thermostat tile is beside it', !it.noRead, `data-v="${esc(at)}"`) : ''}
     ${menuSwitch('tile-keep', 'check', 'Always show', 'Nothing that comes forward covers it', !!it.keep, `data-v="${esc(at)}"`)}
     ${row(`data-act="tile-arrange"`, 'grid', 'Arrange this screen', 'Drag the tiles into order')}
     ${row(`data-act="tile-remove" data-v="${esc(at)}"`, 'trash', 'Remove', `From ${s.name} \u00b7 add it again any time`)}
@@ -20089,7 +20091,7 @@ this._render();
 }
 _tileEdit(op, args, toast = null) {
 const ctx = this._ctx(), now = tilesNow(ctx), before = now.screens;
-const pinned = ['remove', 'size', 'keep', 'change'].includes(op) ? pinScreen(before, args.screen, now.grid) : before;
+const pinned = ['remove', 'size', 'keep', 'noRead', 'change'].includes(op) ? pinScreen(before, args.screen, now.grid) : before;
 let after = TILE_EDITS[op](pinned, args);
 if (op === 'size' && after !== pinned) {
 const items = pinned[args.screen].items, spots = items[args.i]?.at && dropTile(items.map(x => [x.card, x.size, false, x.at]), args.i, items[args.i].at, now.grid, args.size);
@@ -22873,6 +22875,7 @@ if (z === 'custom') { this.shadowRoot.querySelector(`[data-tile-own="${el.datase
 return this._tileEdit('photo', {screen, i, photo: z === 'off' ? 'off' : null, focus: z === 'off' ? null : undefined});
 }
 case 'tile-pic-focus': { const [screen, i] = el.dataset.v.split(':').map(Number), f = el.dataset.f.split(',').map(Number); return this._tileEdit('photo', {screen, i, focus: f}); }
+case 'tile-noread': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('noRead', {screen, i, off: !it?.noRead}); }
 case 'tile-keep': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('keep', {screen, i, keep: !it?.keep}); }
 case 'tile-remove': { const [screen, i] = el.dataset.v.split(':').map(Number), now = tilesNow(this._ctx()), it = now.screens[screen]?.items[i]; this._sheet = null;
 return it ? this._tileEdit('remove', {screen, i}, `Removed ${cardName(this._ctx(), it.card)}`) : undefined; }

@@ -1563,7 +1563,7 @@ class PgDash extends HTMLElement {
   _tileEdit(op, args, toast = null) {
     const ctx = this._ctx(), now = tilesNow(ctx), before = now.screens;
     // GitHub #35: the other tiles stay where they are; a tile made bigger keeps its corner and moves only the tiles it now covers
-    const pinned = ['remove', 'size', 'keep', 'change'].includes(op) ? pinScreen(before, args.screen, now.grid) : before;
+    const pinned = ['remove', 'size', 'keep', 'noRead', 'change'].includes(op) ? pinScreen(before, args.screen, now.grid) : before;
     let after = TILE_EDITS[op](pinned, args);
     if (op === 'size' && after !== pinned) {
       const items = pinned[args.screen].items, spots = items[args.i]?.at && dropTile(items.map(x => [x.card, x.size, false, x.at]), args.i, items[args.i].at, now.grid, args.size);
@@ -4730,6 +4730,7 @@ class PgDash extends HTMLElement {
         return this._tileEdit('photo', {screen, i, photo: z === 'off' ? 'off' : null, focus: z === 'off' ? null : undefined});
       }
       case 'tile-pic-focus': { const [screen, i] = el.dataset.v.split(':').map(Number), f = el.dataset.f.split(',').map(Number); return this._tileEdit('photo', {screen, i, focus: f}); }
+      case 'tile-noread': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('noRead', {screen, i, off: !it?.noRead}); }
       case 'tile-keep': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('keep', {screen, i, keep: !it?.keep}); }
       case 'tile-remove': { const [screen, i] = el.dataset.v.split(':').map(Number), now = tilesNow(this._ctx()), it = now.screens[screen]?.items[i]; this._sheet = null;
         return it ? this._tileEdit('remove', {screen, i}, `Removed ${cardName(this._ctx(), it.card)}`) : undefined; }
