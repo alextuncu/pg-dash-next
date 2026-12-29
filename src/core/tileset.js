@@ -122,7 +122,7 @@ export const TILE_EDITS = {
   add: (sc, {screen, card, size, swap = null, keep = true, at = null}) => sc.map((s, i) => (i !== screen ? s : {...s, items: swap == null
     ? [...s.items.filter(x => x.card !== card), {card, size, ...(keep ? {keep: true} : {}), ...(at ? {at} : {})}]
     : s.items.map((x, j) => (j === swap ? {card, size, ...(keep ? {keep: true} : {}), ...(x.at ? {at: x.at} : {})} : x)).filter((x, j, a) => a.findIndex(y => y.card === x.card) === j)})),
-  /** Tile `i` shows another card of its kind (Change camera, Change speaker or TV): same place, size and Always show. */
+  /** Tile `i` shows another card of its kind (Change camera, Change media player): same place, size and Always show. */
   change: (sc, {screen, i, card}) => sc.map((s, k) => (k !== screen || !s.items[i] || s.items.some(x => x.card === card) ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, card} : x))})),
   /** Tile `i`'s own photo (GitHub #50): undefined leaves it, null goes back to Default; `focus` [x, y] in percent, null centers it. */
   photo: (sc, {screen, i, photo, focus}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => {

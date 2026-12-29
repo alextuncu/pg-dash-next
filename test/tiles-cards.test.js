@@ -250,7 +250,7 @@ test('a tile’s hold has what Classic offers where the thing lives: Live view, 
   assert.match(cam, /data-act="cam-live"/, 'Live view or snapshot, as on Security');
   assert.match(cam, /data-act="tile-change" data-v="0:1"[^>]*>[\s\S]*?Change camera/);
   const sp = menu('media_player.kitchen_speaker');
-  assert.match(sp, /Change speaker or TV/); assert.doesNotMatch(sp, /home-player-toggle/, 'Classic’s Show on Home means nothing on Tiles');
+  assert.match(sp, /Change media player/); assert.doesNotMatch(sp, /home-player-toggle/, 'Classic’s Show on Home means nothing on Tiles');
   assert.match(menu('area.living_room'), /data-act="sensor-history"/);
   assert.doesNotMatch(menuSheet(ctx, {id: 'camera.backyard', section: null, haName: 'x'}), /tile-change/, 'not held on a tile: as before');
   const sc = [{id: 'a', name: 'Main', items: [{card: 'clock', size: 'l'}, {card: 'camera.backyard', size: 'w', keep: true}, {card: 'camera.driveway', size: 's'}]}];

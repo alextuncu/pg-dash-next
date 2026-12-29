@@ -4638,10 +4638,10 @@ class PgDash extends HTMLElement {
         if (box) box.scrollTo({left: i * box.clientWidth, behavior: this._motion().mode === 'on' ? 'smooth' : 'auto'});
         return;
       }
-      case 'tile-change': {   // Change camera / Change speaker or TV, from a tile's menu: the cards of its kind, and a pick swaps it in
+      case 'tile-change': {   // Change camera / Change media player, from a tile's menu: the cards of its kind, and a pick swaps it in
         const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i], c = it && cardOf(it.card, m);
         if (!c) return;
-        this._sheet = {type: 'tile-add', screen, kind: c.kind, q: '', change: el.dataset.v, title: c.id === 'camera' ? 'Change camera' : 'Change speaker or TV'};
+        this._sheet = {type: 'tile-add', screen, kind: c.kind, q: '', change: el.dataset.v, title: c.id === 'camera' ? 'Change camera' : 'Change media player'};
         return this._render();
       }
       case 'tile-change-do': {
