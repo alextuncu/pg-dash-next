@@ -48,7 +48,7 @@ import {renderSetup} from './ui/setup.js';
 import {startLesson, lessonBack, lessonNext, lessonTap, lessonAt, lessonSlide, lessonText, renderLesson} from './ui/lesson.js';
 import {roomOf, homeSpace, spaceNamePatch, spaceTogglePatch} from './core/spaces.js';
 import {spaceAddSheet, spaceAddList, spaceNameSheet} from './ui/spaces.js';
-import {haConfig, haCustomTag, haKey, haCardOf, haCardName, newHaId, MAX_HA_CARDS, haDashboards, haDashMessage, haDashCards, haCopyYaml, homeHaCards, pageHaCards, haPageOf, haPageKey, MAX_HA_PAGES} from './core/hacards.js';
+import {haConfig, haCustomTag, haKey, haCardOf, haCardName, newHaId, MAX_HA_CARDS, haDashboards, haDashMessage, haDashCards, haCopyYaml, homeHaCards, pageHaCards, haPageOf, haPageKey, MAX_HA_PAGES, haLook} from './core/hacards.js';
 import {haEditSheet, haMenuSheet, haCopySheet, cardPageView, ownPageSheet, haCardsSheet} from './ui/hacards.js';
 import {findList, BROWSE_PAGE, foundSheet, findIdSheet, bugReportSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
 import {laundryDevices, laundryCandidates} from './core/laundry.js';
@@ -4788,7 +4788,15 @@ class PgDash extends HTMLElement {
       case 'hacard-edit': {
         const c = haCardOf(this._profile, id);
         if (!c) return;
-        this._sheet = {type: 'hacard-edit', id: c.id, name: c.name, yaml: c.yaml, shown: c.yaml, back: null};
+        this._sheet = {type: 'hacard-edit', id: c.id, name: c.name, yaml: c.yaml, shown: c.yaml, back: null, page: c.page || null, fill: c.fill, scale: c.scale};
+        return this._render();
+      }
+      case 'hacard-fill':
+      case 'hacard-scale': {
+        const s = this._sheet;
+        if (s?.type !== 'hacard-edit') return;
+        const root = this.shadowRoot, pick = a === 'hacard-fill' ? {fill: !!el.dataset.v} : {scale: Number(el.dataset.v) || undefined};
+        this._sheet = {...s, ...pick, yaml: root.querySelector('[data-ha-yaml]')?.value ?? s.yaml, name: root.querySelector('[data-ha-name]')?.value ?? s.name};
         return this._render();
       }
       case 'hacard-preview':
@@ -4798,7 +4806,7 @@ class PgDash extends HTMLElement {
         const root = this.shadowRoot, yaml = root.querySelector('[data-ha-yaml]')?.value ?? s.yaml, name = (root.querySelector('[data-ha-name]')?.value ?? s.name).trim().slice(0, 60);
         const r = haConfig(yaml);
         if (a === 'hacard-preview' || r.error) { this._sheet = {...s, yaml, name, shown: yaml}; return this._render(); }
-        const list = this._profile.haCards || [], cid = s.id || newHaId(list), page = s.id ? haCardOf(this._profile, haKey(s.id))?.page : s.page, card = {id: cid, name, yaml, ...(page ? {page} : {})};
+        const list = this._profile.haCards || [], cid = s.id || newHaId(list), page = s.id ? haCardOf(this._profile, haKey(s.id))?.page : s.page, card = {id: cid, name, yaml, ...(page ? {page, ...haLook(s)} : {})};
         const haCards = s.id ? list.map(c => (c.id === s.id ? card : c)) : [...list, card];
         if (s.id) { this._sheet = null; this._toast('Card saved', 'check'); return this._save({haCards}); }
         if (page) { this._sheet = null; this._toast(`${haCardName(card, r.config)} added to ${haPageOf(this._profile, haPageKey(page))?.name || 'the page'}`, 'check'); return this._save({haCards}); }

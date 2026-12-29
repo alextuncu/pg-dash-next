@@ -47,7 +47,15 @@ test('the page: its cards, or how to add one; no editing under Interface lock', 
   assert.doesNotMatch(locked, /hacard-new|cpage-edit|hacard-menu/);
   assert.match(cardPageView({p: {...p, haCards: []}}, p.haPages[0]), /No cards yet/);
   assert.match(haMenuSheet({p}, {id: 'ha~c1'}), /Home Assistant card on Network/);
-  for (const a of ['cpage-new', 'cpage-edit', 'cpage-save', 'cpage-delete', 'hacard-move']) assert.ok(isLockedAct(a), a);
+  for (const a of ['cpage-new', 'cpage-edit', 'cpage-save', 'cpage-delete', 'hacard-move', 'hacard-fill', 'hacard-scale']) assert.ok(isLockedAct(a), a);
+});
+
+test('a page card can fill the page at its own size; bad values and Home cards don’t keep them', () => {
+  const p = prof({haCards: [{id: 'c1', yaml, page: 'pnet', fill: true, scale: 85}, {id: 'c2', yaml, page: 'pnet', fill: 'yes', scale: 3}, {id: 'c3', yaml, fill: true, scale: 85}]});
+  assert.deepEqual(p.haCards.map(c => [c.fill, c.scale]), [[true, 85], [undefined, undefined], [undefined, undefined]]);
+  const html = cardPageView({p}, p.haPages[0]);
+  assert.match(html, /class="card hacard fill scaled" style="--ha-scale:0\.85" data-hold="ha~c1"/);
+  assert.match(html, /class="card hacard" data-hold="ha~c2"/);
 });
 
 test('making a page says what it comes with, and where to ask for native support', () => {

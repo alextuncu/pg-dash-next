@@ -4223,8 +4223,10 @@ if (!Array.isArray(v)) return [];
 const seen = new Set(), count = {};
 return v.filter(c => c && typeof c === 'object' && typeof c.id === 'string' && /^[a-z0-9]{1,12}$/.test(c.id) && typeof c.yaml === 'string' && !seen.has(c.id) && seen.add(c.id))
 .filter(c => (c.page == null || pageIds.includes(c.page)) && (count[c.page || ''] = (count[c.page || ''] || 0) + 1) <= MAX_HA_CARDS)
-.map(c => ({id: c.id, name: typeof c.name === 'string' ? c.name.trim().slice(0, 60) : '', yaml: c.yaml.slice(0, HA_YAML_MAX), ...(c.page ? {page: c.page} : {})}));
+.map(c => ({id: c.id, name: typeof c.name === 'string' ? c.name.trim().slice(0, 60) : '', yaml: c.yaml.slice(0, HA_YAML_MAX), ...(c.page ? {page: c.page, ...haLook(c)} : {})}));
 }
+const HA_SCALES = [100, 90, 85, 75];
+const haLook = c => ({...(c.fill === true ? {fill: true} : {}), ...(HA_SCALES.includes(c.scale) ? {scale: c.scale} : {})});
 const homeHaCards = p => (p.haCards || []).filter(c => !c.page);
 const pageHaCards = (p, pid) => (p.haCards || []).filter(c => c.page === pid);
 const MAX_HA_PAGES = 6;
@@ -9269,8 +9271,14 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--
     <div class="sect-t ha-yt">YAML<button class="chip" data-act="hacard-copy">${icon('copy')}Copy from a dashboard</button></div><textarea class="field ha-yaml" data-ha-yaml spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="The card\u2019s YAML" placeholder="type: custom:mushroom-light-card&#10;entity: light.lamp">${esc(s.yaml || '')}</textarea>
     ${err}
     <p class="hint">Paste a card\u2019s YAML from its documentation, or from a dashboard: its \u22ee \u2192 Edit \u2192 Show code editor. A custom card must be installed in Home Assistant first, from Settings \u2192 Marketplace. PG Dash\u2019s safety questions don\u2019t cover these cards: a lock card unlocks without asking.</p>
+    ${s.page ? haLookRows(s) : ''}
     ${s.shown != null && !r?.error ? `<div class="sect-t">Preview</div><div class="ha-pv card">${haHost('draft')}</div>` : ''}
     <div class="sheet-actions"><button class="btn" data-act="hacard-preview">${icon('refresh')}Preview</button><button class="btn primary" data-act="hacard-save">${icon('check')}${s.id ? 'Save' : s.page ? 'Add to the page' : 'Add to Home'}</button></div>`;
+}
+function haLookRows(s) {
+const seg = (act, list, now) => `<div class="seg">${list.map(([v, label]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${v === now}">${label}</button>`).join('')}</div>`;
+return `<div class="sect-t">Width</div>${seg('hacard-fill', [['', 'One column'], ['1', 'Fill the page']], s.fill ? '1' : '')}
+    <div class="sect-t">Size</div>${seg('hacard-scale', [['', 'Auto'], ...HA_SCALES.map(n => [String(n), `${n}%`])], String(s.scale || ''))}`;
 }
 function haMenuSheet(ctx, s) {
 const c = haCardOf(ctx.p, s.id), name = c ? haCardName(c, haConfig(c.yaml).config) : 'Home Assistant card';
@@ -9331,7 +9339,8 @@ const add = locked || list.length >= MAX_HA_CARDS ? '' : `<button class="chip" d
 const end = locked ? '' : `<span class="end">${add}<button class="iconbtn" data-act="cpage-edit" data-id="${esc(pg.id)}" aria-label="${esc(`${pg.name}: page settings`)}">${icon('settings')}</button></span>`;
 const body = list.length ? `<div class="hp-grid" data-key="hpg-${esc(pg.id)}">${list.map(c => {
 const k = haKey(c.id);
-return `<section class="card hacard" data-hold="${esc(k)}" data-sec="page-ha" data-key="hac-${esc(c.id)}">${haStrip(ctx, c, k, 'page-ha')}${haHost(k)}</section>`;
+const look = `${c.fill ? ' fill' : ''}${c.scale ? ' scaled' : ''}`, size = c.scale ? ` style="--ha-scale:${c.scale / 100}"` : '';
+return `<section class="card hacard${look}"${size} data-hold="${esc(k)}" data-sec="page-ha" data-key="hac-${esc(c.id)}">${haStrip(ctx, c, k, 'page-ha')}${haHost(k)}</section>`;
 }).join('')}</div>`
 : `<div class="empty hp-empty">${icon(pg.icon)}<div>${locked ? 'No cards on this page yet. Turn off Interface lock to add one.' : 'No cards yet. Add any Lovelace card in YAML, or copy one from a dashboard.'}</div>${add}</div>`;
 return `<div class="view hp-view" data-key="${esc(key)}"><div class="page-h"><h1>${esc(pg.name)}</h1><span class="sub">${list.length === 1 ? '1 Home Assistant card' : `${list.length} Home Assistant cards`}</span>${end}</div>${body}</div>`;
@@ -9347,6 +9356,11 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--
 const HA_STYLES = `
 .hp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:var(--gap,14px);align-items:start;min-width:0}
 .hp-grid>.hacard{max-height:calc(100vh - 120px)}
+.hp-grid>.hacard.fill{grid-column:1/-1}
+.hp-grid>.hacard>.ha-host{--ha-zoom:var(--z,1)}
+.hp-grid>.hacard.scaled>.ha-host{--ha-zoom:var(--ha-scale);zoom:calc(var(--ha-scale) / var(--z,1))}
+/* The height left under the page's and the card's headings, for cards that can fit it; --clanradar-page-height is Clan Radar's. */
+.pg:not([data-layout=phone]) .hp-grid>.hacard.fill>.ha-host{--pg-card-height:calc((var(--pg-h,100vh) - 234px * var(--z,1)) / var(--ha-zoom));--clanradar-page-height:var(--pg-card-height)}
 .hp-empty{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .hp-empty>svg{width:36px;height:36px;opacity:.6}
 .hp-name{width:100%;box-sizing:border-box}
@@ -10076,7 +10090,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -22904,7 +22918,15 @@ return this._render();
 case 'hacard-edit': {
 const c = haCardOf(this._profile, id);
 if (!c) return;
-this._sheet = {type: 'hacard-edit', id: c.id, name: c.name, yaml: c.yaml, shown: c.yaml, back: null};
+this._sheet = {type: 'hacard-edit', id: c.id, name: c.name, yaml: c.yaml, shown: c.yaml, back: null, page: c.page || null, fill: c.fill, scale: c.scale};
+return this._render();
+}
+case 'hacard-fill':
+case 'hacard-scale': {
+const s = this._sheet;
+if (s?.type !== 'hacard-edit') return;
+const root = this.shadowRoot, pick = a === 'hacard-fill' ? {fill: !!el.dataset.v} : {scale: Number(el.dataset.v) || undefined};
+this._sheet = {...s, ...pick, yaml: root.querySelector('[data-ha-yaml]')?.value ?? s.yaml, name: root.querySelector('[data-ha-name]')?.value ?? s.name};
 return this._render();
 }
 case 'hacard-preview':
@@ -22914,7 +22936,7 @@ if (s?.type !== 'hacard-edit') return;
 const root = this.shadowRoot, yaml = root.querySelector('[data-ha-yaml]')?.value ?? s.yaml, name = (root.querySelector('[data-ha-name]')?.value ?? s.name).trim().slice(0, 60);
 const r = haConfig(yaml);
 if (a === 'hacard-preview' || r.error) { this._sheet = {...s, yaml, name, shown: yaml}; return this._render(); }
-const list = this._profile.haCards || [], cid = s.id || newHaId(list), page = s.id ? haCardOf(this._profile, haKey(s.id))?.page : s.page, card = {id: cid, name, yaml, ...(page ? {page} : {})};
+const list = this._profile.haCards || [], cid = s.id || newHaId(list), page = s.id ? haCardOf(this._profile, haKey(s.id))?.page : s.page, card = {id: cid, name, yaml, ...(page ? {page, ...haLook(s)} : {})};
 const haCards = s.id ? list.map(c => (c.id === s.id ? card : c)) : [...list, card];
 if (s.id) { this._sheet = null; this._toast('Card saved', 'check'); return this._save({haCards}); }
 if (page) { this._sheet = null; this._toast(`${haCardName(card, r.config)} added to ${haPageOf(this._profile, haPageKey(page))?.name || 'the page'}`, 'check'); return this._save({haCards}); }
