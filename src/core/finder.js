@@ -23,11 +23,11 @@ const SUPPORTED = new Set([...PLACEABLE, ...SHORTCUTTABLE, 'lock', 'climate', 'm
 
 /** What to do about a kind PG Dash has no controls for. Never promises a working one. */
 function fallbackFor(domain) {
-  if (domain === 'automation') return 'On a Tiles Home, an automation can be a card that switches it on or off: hold an empty space on Home and choose Add a card. To start its actions from here, put them in a Home Assistant script: scripts can be shortcuts on Home, or cards of their own.';
+  if (domain === 'automation') return 'On a Tiles Home, an automation can be a card that switches it on or off: hold an empty space on Home and choose Add a card. To start its actions from here, put them in a Home Assistant script: scripts can be favorites on Home, or cards of their own.';
   if (domain === 'update') return 'Updates show on the Alerts page when one is ready. There’s nothing to add.';
   if (domain === 'device_tracker') return 'Trackers show through the person they belong to. Link it to a person in Home Assistant.';
-  if (domain === 'remote') return 'PG Dash has no remote control buttons. A Home Assistant script can send its commands, and scripts can be shortcuts on Home.';
-  return `PG Dash has no controls for this kind (${kindName(domain).toLowerCase()}). Home Assistant’s own page for it opens below. For one-tap actions, make a Home Assistant script that does them: scripts can be shortcuts on Home.`;
+  if (domain === 'remote') return 'PG Dash has no remote control buttons. A Home Assistant script can send its commands, and scripts can be favorites on Home.';
+  return `PG Dash has no controls for this kind (${kindName(domain).toLowerCase()}). Home Assistant’s own page for it opens below. For one-tap actions, make a Home Assistant script that does them: scripts can be favorites on Home.`;
 }
 
 /** Why a temperature or humidity sensor isn't part of its room's reading, in words. `unit` is the one its limits are given in. */
@@ -92,7 +92,7 @@ export function whereIs(ctx, id) {
     if (domain === 'weather') return on('Weather choices', 'One weather service shows at a time. Choose it in Settings → Climate & Weather.');
     if (domain === 'camera') return {state: 'no', text: 'Left out of Security', why: 'It’s a display’s own camera or screen, a map, or a lower-quality copy of a camera that’s already there.', fix: null};
     if (PLACEABLE.has(domain)) return add('Not shown', `${hiddenHa || 'PG Dash left it out.'} You can add it to a room on this display.`, 'place');
-    if (SHORTCUTTABLE.has(domain)) return add('Not shown', `${hiddenHa || 'PG Dash left it out.'} You can make it a shortcut on Home.`, 'shortcut');
+    if (SHORTCUTTABLE.has(domain)) return add('Not shown', `${hiddenHa || 'PG Dash left it out.'} You can make it a favorite on Home.`, 'shortcut');
     return add('Not shown', hiddenHa || 'PG Dash left it out.', null);
   }
   const short = (p.shortcuts || []).includes(id);
@@ -104,15 +104,15 @@ export function whereIs(ctx, id) {
   if (PLACEABLE.has(domain)) {
     const sec = domain === 'scene' ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
     const inRoom = R && (R.lights.includes(id) || R.fans.includes(id) || R.switches.includes(id) || (R.appliances || []).includes(id) || R.scenes.includes(id) || (R.covers.includes(id) && (byHand || !e.access)));
-    if (short && !inRoom) return on('Shortcut on Home');
+    if (short && !inRoom) return on('Favorite on Home');
     if (!R) return add('No room', 'It isn’t in a room in Home Assistant, so no page shows it. Choose a room for it on this display.', 'place');
     if (!inRoom) return add('Left out', `${e.device && !e.own ? 'It looks like an option of another device rather than something to switch on and off.' : 'PG Dash left it out.'} You can add it to a room.`, 'place');
     if (isHidden(p, sec, id)) return off(`Hidden from ${R.name}`, 'It was hidden on this display.', 'unhide', {sec});
-    if (!canReachRoom(p, e.room)) return short ? on('Shortcut on Home') : off(`${R.name} is off`, 'Its room isn’t one of this display’s rooms.', 'room');
-    if (e.room !== p.room && !hasService(p, 'rooms')) return short ? on('Shortcut on Home') : off('Rooms is off', `It’s in ${R.name}, and this display doesn’t show the Rooms page.`, 'page');
-    return on(`${R.name}${short ? ' and Home’s shortcuts' : ''}`);
+    if (!canReachRoom(p, e.room)) return short ? on('Favorite on Home') : off(`${R.name} is off`, 'Its room isn’t one of this display’s rooms.', 'room');
+    if (e.room !== p.room && !hasService(p, 'rooms')) return short ? on('Favorite on Home') : off('Rooms is off', `It’s in ${R.name}, and this display doesn’t show the Rooms page.`, 'page');
+    return on(`${R.name}${short ? ' and Home’s favorites' : ''}`);
   }
-  return short ? on('Shortcut on Home') : add('Not on this display', 'You can make it a shortcut on Home.', 'shortcut');
+  return short ? on('Favorite on Home') : add('Not on this display', 'You can make it a favorite on Home.', 'shortcut');
 }
 
 const tidyWords = t => String(t).toLowerCase().replace(/[_.]/g, ' ');

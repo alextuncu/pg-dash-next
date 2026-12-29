@@ -2333,7 +2333,7 @@ class PgDash extends HTMLElement {
     }
     else if (s.type === 'hapage') html = haPageSheet(s);
     else if (s.type === 'picker' && s.target === 'climate') html = pickerSheet(ctx.m, ctx.p.climateShortcuts, s.group, s.q, climatePicker(ctx), ctx.p.showIds);
-    else if (s.type === 'picker' && s.target === 'camera') html = pickerSheet(ctx.m, camScIds(ctx, s.cam), s.group, s.q, {title: 'Camera shortcuts', note: `${esc(itemName(ctx.m, s.cam))} · <b>${camScIds(ctx, s.cam).length}</b> of up to ${CAM_SC_MAX} · every display`, source: 'camera'}, ctx.p.showIds);
+    else if (s.type === 'picker' && s.target === 'camera') html = pickerSheet(ctx.m, camScIds(ctx, s.cam), s.group, s.q, {title: 'Camera favorites', note: `${esc(itemName(ctx.m, s.cam))} · <b>${camScIds(ctx, s.cam).length}</b> of up to ${CAM_SC_MAX} · every display`, source: 'camera'}, ctx.p.showIds);
     else if (s.type === 'picker' && s.target === 'lightmon') html = pickerSheet(ctx.m, ctx.p.lightsIgnored, s.group, s.q, lightMonPicker(ctx.p), ctx.p.showIds);
     else if (s.type === 'picker' && s.target === 'pgbutton') { const pk = pgPicker(ctx, this._tabs()); html = pickerSheet(ctx.m, pk.chosen, s.group, s.q, pk, ctx.p.showIds); }
     else if (s.type === 'picker') html = s.target === 'clock' ? pickerSheet(ctx.m, clockActions(ctx.p.clock), s.group, s.q, clockPicker(ctx.m, ctx.p), ctx.p.showIds) : pickerSheet(ctx.m, ctx.p.shortcuts, s.group, s.q, null, ctx.p.showIds);
@@ -4870,7 +4870,7 @@ class PgDash extends HTMLElement {
         if (sec === 'shortcuts') {
           const before = this._profile.shortcuts, shortcuts = before.filter(x => x !== id);
           if (!shortcuts.length) this._arrange = null;
-          this._toast(`${name} removed from shortcuts`, 'check', () => this._save({shortcuts: before}));
+          this._toast(`${name} removed from favorites`, 'check', () => this._save({shortcuts: before}));
           return this._save({shortcuts});
         }
         if (sec === 'ann') {   // a speaker hidden on the Announce page: off the page, out of what's ticked, and sent nothing from here
@@ -4935,8 +4935,8 @@ class PgDash extends HTMLElement {
         if (!e && !this._profile.placed[id] && this._hass.states[id]) await this._save({placed: {...this._profile.placed, [id]: ''}});
         if (!this._model.entities[id] && !this._model.fxItem?.(id)) return;
         const before = this._profile.shortcuts, had = before.includes(id), name = itemName(this._model, id);
-        if (!had && before.length >= 24) return this._toast('There’s room for 24 shortcuts. Remove one first.', 'alert');
-        this._toast(had ? `${name} removed from shortcuts` : `${name} added to shortcuts`, 'check', () => this._save({shortcuts: before}));
+        if (!had && before.length >= 24) return this._toast('There’s room for 24 favorites. Remove one first.', 'alert');
+        this._toast(had ? `${name} removed from favorites` : `${name} added to favorites`, 'check', () => this._save({shortcuts: before}));
         return this._save({shortcuts: had ? before.filter(x => x !== id) : [...before, id]});
       }
       case 'cam-live': {

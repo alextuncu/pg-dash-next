@@ -59,7 +59,7 @@ const BODY = {
     <div class="lesson-stage">${lamp(s)}</div>
     ${say(s.short ? `That was a tap, so the lamp turned ${s.on ? 'on' : 'off'}. Now keep your finger down a little longer.` : 'Keep your finger still while you hold.')}`,
   `<button class="chip" data-act="lesson-open">${icon('hand')}Open the menu without holding</button>`],
-  menu: s => ['That’s the menu', `<p>Most things on the dashboard have one: lights, rooms, doors, speakers, shortcuts. It starts with what that thing can do. Tap a line to see what it’s for, or go on.</p>
+  menu: s => ['That’s the menu', `<p>Most things on the dashboard have one: lights, rooms, doors, speakers, favorites. It starts with what that thing can do. Tap a line to see what it’s for, or go on.</p>
     <div class="actions-list lesson-menu">${MENU.map(([ic, label, note], i) => `<button class="gn" data-act="lesson-pick" data-v="${i}" aria-pressed="${s.picked === i}" data-key="lm-${i}"><span class="st" style="background:var(--track)">${icon(ic)}</span>${esc(label)}${s.picked === i ? `<span class="note">${esc(note)}</span>` : ''}</button>`).join('')}</div>`, NEXT],
   page: s => ['Hold an open space to rearrange', `<div class="lesson-stage">${PAGE_ART}</div><p>Press and hold an <b>empty part of a page</b>, between or around the cards, and choose <b>Adjust layout</b> to move things where you want them. It’s saved for this display only.</p>
     <p>Prefer not to hold? Settings has the same choices: each page’s layout is in its own section, and Find a Device can rename, add or hide things.</p>`,

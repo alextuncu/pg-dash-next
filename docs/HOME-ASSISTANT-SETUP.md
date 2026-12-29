@@ -49,8 +49,8 @@ After changing Areas or names, reload the dashboard. Otherwise it picks them up 
 | **Calendar and Family** | `calendar` and `todo` entities. Names on list items need a list that keeps notes (Local To-do and most others). Chores need an administrator once, to write their automation. |
 | **Low battery and offline alerts** | Entities that belong to a device, with a `battery` sensor in %. Repairs and backup links need an administrator's account. |
 | **Microphone button** | [Kiosk Satellite](CLOCK-AND-KIOSK.md#voice-assistant-button-kiosk-satellite) on that display, added to Home Assistant through ESPHome, with its voice assistant on and its *VS Mute* switch enabled. The device's name in Home Assistant must match the name in Kiosk Satellite. |
-| **Shortcuts** | `script`, `scene`, `light`, `fan`, `switch`, `input_boolean`, `button` or `input_button` entities. |
+| **Favorites** | `script`, `scene`, `light`, `fan`, `switch`, `input_boolean`, `button` or `input_button` entities. |
 
-PG Dash has no controls for other kinds of device, such as vacuums, humidifiers, valves and remotes. [Find a Device](SETTINGS.md#find-a-device) finds them, says so, and opens Home Assistant's own page for them. For one-tap actions, such as *start cleaning*, make a Home Assistant script: scripts can be shortcuts on Home.
+PG Dash has no controls for other kinds of device, such as vacuums, humidifiers, valves and remotes. [Find a Device](SETTINGS.md#find-a-device) finds them, says so, and opens Home Assistant's own page for them. For one-tap actions, such as *start cleaning*, make a Home Assistant script: scripts can be favorites on Home.
 
 <!-- ha-marketplace:exclude-start -->

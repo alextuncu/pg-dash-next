@@ -8,7 +8,7 @@ New versions appear in Home Assistant under **Settings → Updates**. The Market
 
 **Or update from the dashboard.** When a newer version is ready, administrators see a chip in Home's clock card (under the greeting on phones): *PG Dash 2.15.1 is ready*. Tap it for what's new, then **Update now** installs it after asking once (the chip says *Installing…* meanwhile), and every display reloads onto it at a quiet moment. **Later** hides the chip on that display until the next version. People who aren't administrators don't see it, and *Settings → About → Update notice on Home* turns it off for a display.
 
-**Updates keep your settings.** Names, order, hidden items, shortcuts, layouts, added devices and everything else you set on a display stay as you left them. Since 2.8, a display also keeps them if it briefly loads an older PG Dash, such as a cached copy. Use one installation of PG Dash, not both the Marketplace and a manual copy. For a copy of your own, use **Settings → Backup & Reset → Export settings**.
+**Updates keep your settings.** Names, order, hidden items, favorites, layouts, added devices and everything else you set on a display stay as you left them. Since 2.8, a display also keeps them if it briefly loads an older PG Dash, such as a cached copy. Use one installation of PG Dash, not both the Marketplace and a manual copy. For a copy of your own, use **Settings → Backup & Reset → Export settings**.
 
 ## Questions
 

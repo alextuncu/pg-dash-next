@@ -155,14 +155,14 @@ export function climateBlocks({m, p, layout}) {
 
 /** The picker's title and count when it's choosing the Climate page's shortcuts. */
 export function climatePicker({m, p}) {
-  return {title: 'Climate shortcuts', note: `<b>${climateShortcutIds(m, p).length}</b> of up to ${CLIMATE_SC_MAX}`, source: 'climate'};
+  return {title: 'Climate favorites', note: `<b>${climateShortcutIds(m, p).length}</b> of up to ${CLIMATE_SC_MAX}`, source: 'climate'};
 }
 
 /** A small card of one-row buttons: a tap turns it on or off, or opens or closes a shade. Hold one to remove or move it. */
 function climateShortcutsCard(ctx) {
   const ids = climateShortcutIds(ctx.m, ctx.p), edit = ctx.arrange === 'climate-sc';
   if (!ids.length) return '';
-  return `<section class="card csc${edit ? ' editing' : ''}" data-key="csc"><div class="card-h"><h3>Shortcuts</h3>${edit ? '' : `<span class="end"><button class="iconbtn sm" data-act="climate-sc-add" title="Add a shortcut" aria-label="Add a shortcut">${icon('plus')}</button></span>`}</div>
+  return `<section class="card csc${edit ? ' editing' : ''}" data-key="csc"><div class="card-h"><h3>Favorites</h3>${edit ? '' : `<span class="end"><button class="iconbtn sm" data-act="climate-sc-add" title="Add a favorite" aria-label="Add a favorite">${icon('plus')}</button></span>`}</div>
     <div class="shortcuts csc-list" ${sectionAttr('climate-sc')}>${ids.map(id => climateShortcut(ctx, ctx.m.entities[id])).join('')}</div></section>`;
 }
 

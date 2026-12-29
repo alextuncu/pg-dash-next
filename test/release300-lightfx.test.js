@@ -56,20 +56,20 @@ test('the light panel’s swatches, presets and effects hold; a tap still applie
   assert.match(lightSheet(m.entities[L], m, null, {tab: 'color'}), /data-act="hs"[^>]*data-hold="lhs\.mias_desk_lamp__red"/);
 });
 
-test('held: Apply now and Add to Home Shortcuts, which shows once it’s there', () => {
+test('held: Apply now and Add to Home Favorites, which shows once it’s there', () => {
   const id = 'lfx.mias_desk_lamp__rainbow';
   const off = menuSheet(ctx(), {type: 'item', id, section: null, haName: 'Mias Room Desk Lamp Rainbow'});
   assert.match(off, /Mias Room Desk Lamp Rainbow/);
   assert.match(off, /data-act="fx-run"/);
-  assert.match(off, /Add to Home Shortcuts/);
+  assert.match(off, /Add to Home Favorites/);
   assert.match(off, /aria-checked="false"|aria-pressed="false"/);
   assert.doesNotMatch(off, /lfx\.mias_desk_lamp__rainbow<\/code>/);   // no made-up entity ID line
   const on = menuSheet(ctx({shortcuts: [id]}), {type: 'item', id, section: null, haName: 'x'});
   assert.match(on, /aria-checked="true"|aria-pressed="true"/);
   // On Home, its menu removes it instead.
   const home = menuSheet(ctx({shortcuts: [id]}), {type: 'item', id, section: 'shortcuts', haName: 'x'});
-  assert.doesNotMatch(home, /Add to Home Shortcuts/);
-  assert.match(home, /Remove from shortcuts/);
+  assert.doesNotMatch(home, /Add to Home Favorites/);
+  assert.match(home, /Remove from favorites/);
 });
 
 test('on Home: a shortcut that applies it, lit while running; gone settings don’t show', () => {

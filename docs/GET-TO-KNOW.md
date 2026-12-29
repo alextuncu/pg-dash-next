@@ -30,9 +30,9 @@ Everything in PG Dash works with three touches. Learn these and you know the who
 |---|---|---|
 | **Tap** | The obvious thing | Turn a light on or off, open a room |
 | **Slide** | Set a level | Drag across a light tile to dim it |
-| **Press and hold** | Everything else | Rename, move, hide, add to shortcuts, more settings |
+| **Press and hold** | Everything else | Rename, move, hide, add to favorites, more settings |
 
-<img src="screenshots/hold-menu.webp" alt="The press-and-hold menu for a floor lamp: color, brightness, turn off, on Home's shortcuts, rename, move to another room, move, hide and more settings" width="100%">
+<img src="screenshots/hold-menu.webp" alt="The press-and-hold menu for a floor lamp: color, brightness, turn off, on Home's favorites, rename, move to another room, move, hide and more settings" width="100%">
 
 *Press and hold anything (a light, a room, a camera, a card) for its menu. The tile sinks in a little so you know it's working.*
 
@@ -64,23 +64,23 @@ The first time PG Dash opens on a screen, it asks a few questions: what the devi
 
 Home is the page a display opens on. It's built around **this display's room**, plus what's happening around the house.
 
-<img src="screenshots/home-energy.webp" alt="Home on a wall tablet: the clock and a timer, weather and inside temperature, up next, family, this room's lights and TV, around the house, shades, energy and shortcuts" width="100%">
+<img src="screenshots/home-energy.webp" alt="Home on a wall tablet: the clock and a timer, weather and inside temperature, up next, family, this room's lights and TV, around the house, shades, energy and favorites" width="100%">
 
 - **The clock card**: the time, a greeting, and a pill for each thing going: the next alarm, a timer, the stopwatch, a washer or dryer. Tap it for Timer, Alarm and Stopwatch. *(3.14.0)* Under Alarm, **Tablet alarms** lists each Kiosk Satellite tablet's own alarms: woke up before one? **Skip next** skips just that ring.
 - **Outside and Inside**: tap *Outside* for the forecast, *Inside* for Climate.
 - **This room**: the room this display is in, with its lights, fans, scenes and speakers. **All off** turns off this room's lights.
 - **Around the house**: only what needs you, such as a door left open, lights on elsewhere or something playing. When nothing does, it just says *All secure*.
-- **Shades**, **Energy**, **Shortcuts**, **Calendar** and **Family**: cards you can move, collapse or hide.
-- **Home Assistant cards**: any Lovelace card, written in YAML or copied from one of your dashboards, can sit on Home beside PG Dash's own (press and hold an empty part of Home, then **Add a card**). To change their order, hold a card's name: **Move up**, **Move down**, or **Move Home Assistant cards** to drag them, then **Done**. Compact and Mini have no place for them on Home: *(3.14.0)* the button at the foot of Shortcuts shows them in a popup, and a Compact screen at least 850 px tall puts them under the room card.
+- **Shades**, **Energy**, **Favorites**, **Calendar** and **Family**: cards you can move, collapse or hide.
+- **Home Assistant cards**: any Lovelace card, written in YAML or copied from one of your dashboards, can sit on Home beside PG Dash's own (press and hold an empty part of Home, then **Add a card**). To change their order, hold a card's name: **Move up**, **Move down**, or **Move Home Assistant cards** to drag them, then **Done**. Compact and Mini have no place for them on Home: *(3.14.0)* the button at the foot of Favorites shows them in a popup, and a Compact screen at least 850 px tall puts them under the room card.
 - **Pages of Home Assistant cards**: **Settings → Layout & Pages → Add a page** makes a page of your own, with a name and an icon, in the dock with the other pages. Fill it with Lovelace cards the same way as on Home. They come as is: they can be slow on an underpowered display and don't fully follow PG Dash's themes. If one is for something PG Dash doesn't support yet, open an issue on GitHub.
 - **Tiles**: **Settings → Home Page → Home style → Tiles** swaps the cards for tiles in three sizes, on up to five screens. A bigger tile does more: a Large room tile has a button for each light, fan and switch in the room. When they don't all fit, the last button says how many more there are, such as **+4**, and opens the room *(3.8.1)*. Family tiles *(3.2.0)* find a person's phone in one tap, show who came and went, today's chores, one person's day, and add to a list or message the family; an Announcements tile has your speaker groups and Announce. *(3.4.0)* Tiles stay where you put them: press and hold a tile, choose **Arrange this screen**, and drag one; a placeholder shows where it lands and only the tiles it covers make way. **Add a card** lets you tap a free place to choose where it goes. **Settings → Home Page → Screen indicator** shows the screens' names, small dots, or nothing.
 - **Tiles layouts** *(3.9.0)*: **Settings → Home Page → Layouts → Same at every size** keeps one layout that moves to fit any window. **Each size its own** gives each window size its own layout, and the row says which size you're on.
 - **Tiles: another screen** *(3.9.0)*: while arranging, drag a tile onto a screen's name to move it there, or onto **+** to start a new screen with it.
 - **Tiles: a tile's photo** *(3.9.0)*: press and hold a tile, then **Photo**: **Default**, **Off**, or **Custom** for a picture on that tile alone (administrators). **Framing** picks the part of the picture to keep in view.
-- **Sensor tiles** *(3.13.0)*: any sensor can be a tile, such as power, a battery, a counter, or a mailbox that's open or closed. In **Add a tile**, choose **Sensors**, then the sensor; search by name if the list is long. On Classic Home, **Add shortcuts → Sensors** puts one with your shortcuts. A tap opens Home Assistant's popup, with its history.
+- **Sensor tiles** *(3.13.0)*: any sensor can be a tile, such as power, a battery, a counter, or a mailbox that's open or closed. In **Add a tile**, choose **Sensors**, then the sensor; search by name if the list is long. On Classic Home, **Add favorites → Sensors** puts one with your favorites. A tap opens Home Assistant's popup, with its history.
 - **Energy tile** *(3.9.0)*: Wide and Large tiles show the graph's span and peak; Large tiles also show the average and the low.
 
-> **Can a shortcut ask before it runs?** Yes. Press and hold a script, scene, toggle or switch and tick **Ask before running** (**Ask before switching** on a toggle or switch). On that display, a tap asks *Are you sure?* first, which is handy for a panic button or a *Disable automations* script on a wall tablet.
+> **Can a favorite ask before it runs?** Yes. Press and hold a script, scene, toggle or switch and tick **Ask before running** (**Ask before switching** on a toggle or switch). On that display, a tap asks *Are you sure?* first, which is handy for a panic button or a *Disable automations* script on a wall tablet.
 
 > **Why does Home only show one room's lights?** A wall tablet in the kitchen is mostly used for the kitchen. Showing every light in the house on Home would bury the ones you want. The rest of the house is one tap away on **Rooms**, and *Around the house* tells you when something elsewhere is on. Want the whole house on Home instead (on a phone, say)? Set **Settings → This Device → Home room** to *Custom (no single room)*.
 
@@ -115,9 +115,9 @@ Home is the page a display opens on. It's built around **this display's room**, 
 - **A room's camera** *(3.7.0)*: in a room with a camera, the camera button opens its live view; closing it goes back to the room. With several *(3.7.1)*, it shows each one's snapshot: tap one for its live view, or hold it for its menu.
 - **All off in a room** *(3.7.1)*: turns off its lights, fans and switches. A refrigerator, freezer, ice maker or other kitchen appliance is left on; hold it and choose **Include in All off** to change that. Hold anything else and choose **Exclude from All off** to keep it on.
 - **Popups keep their size** *(3.10.0)*: a room's popup keeps the space for **All off** while everything is off, so it doesn't grow when a light comes on, and a light's popup stays on the tab it opened on. While a popup is open it doesn't get shorter when something in it turns off; tapping a tab, *Show offline* or the like still resizes it.
-- **Room photos** *(3.7.2)*: choosing **Photos** in Settings → Rooms → Room tiles, or **Photo** in Settings → Home Page → Room photos, turns on both, along with the room's photo in its popup and photos on device tiles and shortcuts.
+- **Room photos** *(3.7.2)*: choosing **Photos** in Settings → Rooms → Room tiles, or **Photo** in Settings → Home Page → Room photos, turns on both, along with the room's photo in its popup and photos on device tiles and favorites.
 - **Names on photos** *(3.7.5)*: **Settings → Rooms → Names on photos** shows each room's photo with or without its name, on the Rooms page and Tiles. To hide just one room's name, press and hold it.
-- **A device's photo** *(3.7.1)*: an administrator can hold a light, fan, shade, switch or shortcut and choose **Add a photo**. It shows on every display that has photos turned on. On Tile Home, thermostat, alarm and washer or dryer tiles take one too *(3.8.0)*, from the tile's hold menu. Toggle helpers and buttons take one as well *(3.10.2)*, and a toggle's photo is gray while it's off.
+- **A device's photo** *(3.7.1)*: an administrator can hold a light, fan, shade, switch or favorite and choose **Add a photo**. It shows on every display that has photos turned on. On Tile Home, thermostat, alarm and washer or dryer tiles take one too *(3.8.0)*, from the tile's hold menu. Toggle helpers and buttons take one as well *(3.10.2)*, and a toggle's photo is gray while it's off.
 - **Gray when the lights are off** *(3.8.0)*: only lights PG Dash can reach count, and light groups don't, so a room with no lights stays in color. To keep one room in color, press and hold it and turn off **Gray when the lights are off**.
 - **A room's temperature from the weather, or none** *(3.9.0)*: in **Settings → Rooms**, tap a room's reading to choose a weather service (for a patio or porch) or **None** (when its only sensor misleads).
 - **Long popups** *(3.8.0)*: scroll past a popup's heading and a **Close** button stays in its corner.
@@ -232,7 +232,7 @@ Since 3.0 it's called **Night Clock**, one of four screen savers. Set it up per 
 
 On a phone, PG Dash switches to a one-handed layout: Home is a single column, the page buttons sit at the bottom, and panels rise from the bottom and close with a swipe down or Back.
 
-- **Shortcuts** *(3.7.4)*: past six, they go in pages of six. Swipe left or right to move between them, like a phone's home screen; the dots underneath show which page you're on, and a tap on one goes there.
+- **Favorites** *(3.7.4)*: past six, they go in pages of six. Swipe left or right to move between them, like a phone's home screen; the dots underneath show which page you're on, and a tap on one goes there.
 - **Media** (called Speakers & TVs before 3.10.0): a phone's Home shows only the speakers and TVs you choose, each as a compact row with play/pause and its volume *(3.7.5)*. Use **Add a card → A speaker or TV**, or press and hold a player and turn on **Show on Home**. Tap a row for its player; press and hold it for **Change media player** and more. The card folds up like the others. To add another, press and hold the card's title and choose **Add a media player**; there's no **+** in a phone's title line *(3.10.0)*.
 
 <img src="screenshots/phone-home.webp" alt="PG Dash on a phone" width="320">
@@ -250,7 +250,7 @@ Everything in **Settings** is for **this display**. The most useful places to st
 - **Layout & Pages**: switch pages on or off for this display and drag them into order, which page it opens on, and whether it goes back there after a minute or two without a touch.
 - **Rooms**: which rooms this display shows.
 - **Appearance**: themes, from calm **Flat** to seasonal ones like Christmas and Halloween, and a schedule that changes the theme by date.
-- **Home Page**: which cards Home shows, Classic or Tiles, your shortcuts, the alarm and the timer.
+- **Home Page**: which cards Home shows, Classic or Tiles, your favorites, the alarm and the timer.
 - **Layout & Pages → Hide Home Assistant's sidebar**: for a wall display that should show only PG Dash.
 - **Hidden Items**: everything you've hidden, with **Show** to bring it back.
 - **Backup & Reset**: export a display's settings, copy them to another, or start that display over. Home Assistant isn't touched.

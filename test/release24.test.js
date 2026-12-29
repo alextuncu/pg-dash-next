@@ -32,8 +32,8 @@ test('Shortcuts collapses where Home can be arranged; arranging always shows the
   for (const name of LAYOUTS) {
     const shut = draw(ctx({shortcuts: ids, shortcutsOpen: false}, name)), fixed = name === 'compact' || name === 'mini';
     assert.equal(/Lights Out/.test(shut), fixed, name);
-    assert.equal(/aria-label="Expand Shortcuts"/.test(shut), !fixed, name);
-    if (!fixed) assert.match(shut, new RegExp(`<h3>Shortcuts</h3><span class="fold-n num" aria-label="${ids.length} shortcuts?">${ids.length}<`), name);
+    assert.equal(/aria-label="Expand Favorites"/.test(shut), !fixed, name);
+    if (!fixed) assert.match(shut, new RegExp(`<h3>Favorites</h3><span class="fold-n num" aria-label="${ids.length} favorites?">${ids.length}<`), name);
     const moving = draw(ctx({shortcuts: ids, shortcutsOpen: false}, name, {arrange: 'shortcuts'}));
     assert.match(moving, /sc-more" data-act="add-sc"[\s\S]*Lights Out/, name);
     assert.equal(draw(ctx({}, name, {arrange: 'shortcuts'})).split('data-act="add-sc"').length, 2, 'none left: only the wide one');
@@ -43,10 +43,10 @@ test('Shortcuts collapses where Home can be arranged; arranging always shows the
 
 test('the menus add more; on a fixed layout the card can’t move, hide or collapse', () => {
   const p = {shortcuts: ids};
-  assert.match(homeCardSheet(ctx(p), 'sc'), /add-sc[\s\S]*Add more shortcuts[\s\S]*data-sec="shortcuts"[\s\S]*home-arrange[\s\S]*Collapse[\s\S]*Hide this card/);
+  assert.match(homeCardSheet(ctx(p), 'sc'), /add-sc[\s\S]*Add more favorites[\s\S]*data-sec="shortcuts"[\s\S]*home-arrange[\s\S]*Collapse[\s\S]*Hide this card/);
   assert.doesNotMatch(homeCardSheet(ctx(p, 'mini'), 'sc'), /home-arrange|Collapse|hide-item/);
   assert.doesNotMatch(homeCardSheet(ctx(), 'sc'), /Collapse|data-sec="shortcuts"/);
-  assert.match(menuSheet(ctx(p), {id: ids[0], section: 'shortcuts', haName: 'Lights Out'}), /Add more shortcuts/);
+  assert.match(menuSheet(ctx(p), {id: ids[0], section: 'shortcuts', haName: 'Lights Out'}), /Add more favorites/);
   const page = x => SETTINGS_PAGES.home[2](ctx(x));
   assert.match(page(p), /sc-arrange/);
   assert.doesNotMatch(page({}), /sc-arrange/);

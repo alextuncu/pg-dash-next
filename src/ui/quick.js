@@ -8,7 +8,7 @@ import {floorRooms, roomHasPlayers, roomOn, quickGroups, quickShortcuts} from '.
 
 const PRESET_INFO = {
   house: ['home', () => 'Every page and every room'],
-  bedroom: ['bed', room => `Every page and every room, with ${room ? `${room}’s` : 'the room’s'} own shortcuts`],
+  bedroom: ['bed', room => `Every page and every room, with ${room ? `${room}’s` : 'the room’s'} own favorites`],
   kid: ['bear', (room, media) => `Climate, ${media ? 'Media, ' : ''}Calendar and Family, for ${room || 'the Home room'} only`],
   guest: ['sofa', room => `Media, for ${room || 'the Home room'} only`],
 };
@@ -33,7 +33,7 @@ export function quickReview(s, m) {
   const roomNote = !using.length ? 'Rooms, Climate and Media are off, so these don’t show anywhere yet.'
     : `Shown on ${using.length > 1 ? `${using.slice(0, -1).join(', ')} and ${using[using.length - 1]}` : using[0]}. ${p.rooms === 'all' ? 'Rooms you add to Home Assistant later show up too.' : 'Rooms you add to Home Assistant later stay off.'}`;
   const groups = quickGroups(p, m), shortcuts = quickShortcuts(p, m, s.offered);
-  if (shortcuts.length) groups.push({key: 'shortcuts', title: 'Shortcuts on Home', items: shortcuts});
+  if (shortcuts.length) groups.push({key: 'shortcuts', title: 'Favorites on Home', items: shortcuts});
   const open = s.open || [];
   const label = i => {
     if (i.sec === 'calendars') return m.calendars.find(c => c.id === i.id)?.name || i.id;

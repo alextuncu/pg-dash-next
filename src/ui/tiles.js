@@ -203,7 +203,7 @@ export const TILE_VIEWS = {
   },
   sc: (ctx, id, z) => {
     const items = ctx.p.shortcuts.map(x => shortcutItem(ctx.m, x)).filter(Boolean).slice(0, z === 'l' ? 8 : 4);
-    return {cls: 'tt-scs', label: 'Shortcuts', body: `${tlHd('grid', 'Shortcuts')}<div class="tt-scg">${items.map(x => shortcutButton(x, {...ctx, arrange: null})).join('')}</div>`};
+    return {cls: 'tt-scs', label: 'Favorites', body: `${tlHd('grid', 'Favorites')}<div class="tt-scg">${items.map(x => shortcutButton(x, {...ctx, arrange: null})).join('')}</div>`};
   },
   energy: (ctx, id, z) => {
     const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
@@ -395,7 +395,7 @@ export const TILE_VIEWS = {
   action: (ctx, id, z) => {
     const e = ctx.m.entities[id];
     if (!e) return null;
-    const name = tlName(ctx, id, e.fullName || e.name), what = {scene: 'Scene', script: 'Script', input_button: 'Button'}[e.domain] || 'Shortcut', running = e.domain === 'script' && e.state === 'on';
+    const name = tlName(ctx, id, e.fullName || e.name), what = {scene: 'Scene', script: 'Script', input_button: 'Button'}[e.domain] || 'Favorite', running = e.domain === 'script' && e.state === 'on';
     const say = !e.available ? 'Offline' : running ? 'Running' : what;
     const ph = shortcutPhoto(ctx, id);
     return {cls: `tt-act${running ? ' on' : ''}${e.available ? '' : ' unavail'}${ph.cls}`, label: `${name}, ${say.toLowerCase()}`,
@@ -797,7 +797,7 @@ export function tileCardSheet(ctx, s) {
   const row = (attrs, ic, label, sub = '') => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${esc(label)}<span>${esc(sub)}</span></button>`;
   const own = {
     clock: row('data-act="timer-open"', 'clock', 'Start a timer', 'Timers & watching') + row('data-act="alarms-open"', 'bell', 'Alarms', 'Set one for anyone in the house') + row('data-act="clock"', 'clockmode', 'Screen saver', 'Night Clock or another'),
-    sc: row('data-act="add-sc"', 'plus', 'Add shortcuts', 'Scripts, scenes, lights & more'),
+    sc: row('data-act="add-sc"', 'plus', 'Add favorites', 'Scripts, scenes, lights & more'),
     chores: choresMineSwitch(ctx),
     status: row('data-act="alerts"', 'alert', 'Everything that needs attention', ''),
     energy: row('data-act="tiles-open" data-id="energy"', 'bolt', 'Energy now', 'The last six hours'),
@@ -949,7 +949,7 @@ export function tilePopSheet(ctx, s, extra = {}) {
     return `${head('calendar', 'Calendar', `${evs.length} event${evs.length === 1 ? '' : 's'}`)}<div class="tt-list">${evs.map(e => li(`data-act="cal-event" data-v="${esc(e.key)}" role="button" tabindex="0" style="--c:${esc(e.color)}"`, '<i class="tt-evbar"></i>', e.title, `${whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate)}${e.where ? ` · ${e.where}` : ''}`)).join('') || '<p class="hint">Nothing on the calendar this week.</p>'}</div>`;
   }
   if (id === 'people') return `${head('people', 'Family', `${m.people.filter(x => x.home).length} of ${m.people.length} home`)}<div class="tt-list">${m.people.map(x => `<button class="tt-li2" data-act="person" data-id="${esc(x.id)}">${avatar(x, ctx.hassUrl)}<div><b>${esc(x.name)}</b><small>${esc(x.label)}${x.battery != null ? ` · phone ${tlR(x.battery)}%` : ''}</small></div></button>`).join('')}</div>`;
-  if (id === 'sc') return `${head('grid', 'Shortcuts', `${ctx.p.shortcuts.length}`)}<div class="tt-scg big">${ctx.p.shortcuts.map(x => shortcutButton(shortcutItem(m, x), {...ctx, arrange: null})).join('')}</div>`;
+  if (id === 'sc') return `${head('grid', 'Favorites', `${ctx.p.shortcuts.length}`)}<div class="tt-scg big">${ctx.p.shortcuts.map(x => shortcutButton(shortcutItem(m, x), {...ctx, arrange: null})).join('')}</div>`;
   if (id === 'sports') return `${head('trophy', 'Games', '')}<div class="tt-list">${shownGames(ctx.states, ctx.p, ctx.now).map(g => li(`data-act="team-open" data-id="${esc(g.id)}" role="button" tabindex="0"`, icon('trophy'), g.kind === 'show' ? g.show.name : `${g.team.abbr} ${g.home ? 'vs' : 'at'} ${g.opp.abbr}`, gameStatus(g, ctx.now, {use24: ctx.use24}))).join('')}</div>`;
   if (id === 'energy') {
     const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
@@ -1060,7 +1060,7 @@ export function classicAddSheet(ctx, hidden) {
     <div class="sect-t">Add</div><div class="actions-list">
       ${m.cameras.length ? row('data-act="home-cam-open"', 'camera', 'A camera', 'Which one Home shows') : ''}
       ${(m.mediaAll || m.players).length ? row('data-act="home-add"', 'speaker', 'A speaker or TV', 'This display’s players') : ''}
-      ${row('data-act="add-sc"', 'grid', 'A shortcut', 'Scripts, scenes, lights & more')}
+      ${row('data-act="add-sc"', 'grid', 'A favorite', 'Scripts, scenes, lights & more')}
       ${row('data-act="hacard-new"', 'layout', 'A Home Assistant card', 'Any Lovelace card, in YAML')}
       ${!m.rooms[p.room] ? row('data-act="space-add"', 'plus', 'A device to the Custom Home room', 'Lights, locks, doors & more') : row('data-act="set-open" data-v="find"', 'search', 'A device to the room card', 'Find a Device, then Move to another room')}
       ${row('data-act="set-open" data-v="home"', 'settings', 'Home Page settings', '')}
