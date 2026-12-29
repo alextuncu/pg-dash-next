@@ -20,8 +20,10 @@ const cleanAt = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.
 const cleanPic = v => (v === 'off' || isTilePhoto(v) ? v : null);
 const cleanFocus = a => (Array.isArray(a) && a.length === 2 && a.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && !(a[0] === 50 && a[1] === 50) ? [a[0], a[1]] : null);
 const cleanItem = x => (x && typeof x === 'object' && typeof x.card === 'string' && CARD_ID.test(x.card)
-  ? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(x.noRead ? {noRead: true} : {}), ...(x.wx ? {wx: true} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
+  ? ((at, photo, focus) => ({card: x.card, size: ['s', 'w', 'l'].includes(x.size) ? x.size : 's', ...(x.keep ? {keep: true} : {}), ...(x.noRead ? {noRead: true} : {}), ...(typeof x.wx === 'boolean' ? {wx: x.wx} : {}), ...(at ? {at} : {}), ...(photo ? {photo} : {}), ...(focus ? {focus} : {})}))(cleanAt(x.at), cleanPic(x.photo), cleanFocus(x.focus)) : null);
 const noAt = ({at, ...x}) => x;
+/** 201: does this clock tile show the weather? Its own choice, else the display's (tiles.clockWx). */
+export const clockWx = (t, it) => (typeof it?.wx === 'boolean' ? it.wx : !!t?.clockWx);
 
 function cleanScreen(s, i) {
   if (!s || typeof s !== 'object') return null;
@@ -57,7 +59,8 @@ export function cleanTiles(v) {
     dim: TILE_DIMS.includes(t.dim) ? t.dim : 'side',
     fx: TILE_FX.includes(t.fx) ? t.fx : 'full',
     urgent: t.urgent !== false, finished: t.finished !== false,
-    clock: TILE_CLOCKS.includes(t.clock) ? t.clock : 'digital', clockSec: t.clockSec === true,
+    clock: TILE_CLOCKS.includes(t.clock) ? t.clock : 'digital', clockSec: t.clockSec === true, clockWx: t.clockWx === true,   // 201: the clock's weather unless a tile says otherwise (on for new displays)
+   
     start: t.start === 'one' ? 'one' : 'three',
     // GitHub #46 (3.9.0): one arrangement for every size, or each size its own. Unset: one, unless sizes already have their own
     // (as before 3.9.0), so nothing a display shows changes.
@@ -133,7 +136,7 @@ export const TILE_EDITS = {
   remove: (sc, {screen, i}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.filter((_, j) => j !== i)})),
   size: (sc, {screen, i, size}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j === i ? {...x, size} : x))})),
   // 212 (GitHub #65): a Room tile without its temperature and humidity, when a thermostat tile sits beside it.
-  wx: (sc, {screen, i, on}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : on ? {...x, wx: true} : (({wx: _, ...y}) => y)(x)))})),   // 201
+  wx: (sc, {screen, i, on}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : {...x, wx: !!on}))})),   // 201
   noRead: (sc, {screen, i, off}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : off ? {...x, noRead: true} : (({noRead: _, ...y}) => y)(x)))})),
   keep: (sc, {screen, i, keep}) => sc.map((s, k) => (k !== screen ? s : {...s, items: s.items.map((x, j) => (j !== i ? x : keep ? {...x, keep: true} : (({keep: _, ...y}) => y)(x)))})),
   /**

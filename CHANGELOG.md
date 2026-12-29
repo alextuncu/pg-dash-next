@@ -13,7 +13,7 @@
   - locks and garages that open with one tap.
 - **Manage displays and setup links** (This Device → Displays): rename your displays, delete old ones no device uses, or copy a link that offers a display to a new browser.
 - **Shutters** on the Security page, each with how far it's open, and in Protect This House, which only ever closes them and only the ones you tick ([#62](https://github.com/power-geek-tech/pg-dash-next/issues/62)).
-- **Weather on the clock** (Tile Home, hold the clock tile): the Outside tile's sky behind the time, with the temperature in its corner.
+- **Weather on the clock** (Tile Home, hold the clock tile): the Outside tile's sky behind the time, with the temperature in its corner. On for displays set up from now on; turn it on or off for each clock tile.
 - **Device tile size per room** on Classic Home (hold the room card): Auto, Compact or Standard.
 - **Rename in Home Assistant**, for administrators: the Rename popup can write the new name into Home Assistant, after asking.
 

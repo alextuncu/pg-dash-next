@@ -134,7 +134,7 @@ test('201: Weather on the clock is a per-tile choice, kept and switched; a scree
   const t = cleanTiles({sets: {m: [{name: 'Home', items: [{card: 'clock', size: 'w', wx: true}, {card: 'area.den', noRead: true}]}]}});
   assert.deepEqual(t.sets.m[0].items.map(x => [x.card, !!x.wx, !!x.noRead]), [['clock', true, false], ['area.den', false, true]]);
   const off = TILE_EDITS.wx(t.sets.m, {screen: 0, i: 0, on: false});
-  assert.equal('wx' in off[0].items[0], false);
+  assert.equal(off[0].items[0].wx, false, 'off stays off, even where the display shows it by default');
   assert.equal(TILE_EDITS.wx(off, {screen: 0, i: 0, on: true})[0].items[0].wx, true);
   const fs = await import('node:fs');
   const tiles = fs.readFileSync(new URL('../src/ui/tiles.js', import.meta.url), 'utf8');
@@ -158,4 +158,14 @@ test('203: Rename in Home Assistant: admins only, unlocked, asks first, writes t
   assert.match(idx, /\{type: 'config\/area_registry\/update', area_id: id\.slice\(5\), name\} : \{type: 'config\/entity_registry\/update', entity_id: id, name\}/);
   const sheets = fs.readFileSync(new URL('../src/ui/sheets.js', import.meta.url), 'utf8');
   assert.match(sheets, /s\.haRenamable \? [\s\S]{0,200}data-act="ha-rename"/);
+});
+
+import {clockWx} from '../src/core/tileset.js';
+
+test('201: Weather on the clock is on for new displays, off for those already set up; a tile’s own choice wins', () => {
+  assert.equal(cleanTiles({}).clockWx, false);
+  assert.equal(newDisplayPatch({deviceType: 'phone'}, defaultProfile('n')).tiles.clockWx, true);
+  assert.equal(clockWx({clockWx: true}, {card: 'clock'}), true);
+  assert.equal(clockWx({clockWx: true}, {card: 'clock', wx: false}), false);
+  assert.equal(clockWx({clockWx: false}, {card: 'clock', wx: true}), true);
 });
