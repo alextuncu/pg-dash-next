@@ -55,7 +55,7 @@ function browseList(ctx, b, row) {
  */
 export function findList(ctx, query) {
   const q = (query || '').trim(), usage = ctx.usage, sel = ctx.findSel;
-  const row = i => { const w = whereIs(ctx.find, i.id); if (sel) return pickedRow(ctx, i, w, sel); return `<button class="pick find-${w.state}${i.uses ? ' say' : ''}" data-act="find-open" data-id="${esc(i.id)}" data-key="fd-${esc(i.id)}"><span class="ic">${icon(iconFor(i.id, i.name))}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(i.kind)} · ${esc(w.text)}${i.uses ? ` · used ${i.uses} times in ${USAGE_DAYS} days` : ''}</small></span>${rowId(i.id, ctx.p.showIds)}<span class="st">${icon(w.state === 'on' ? 'check' : w.state === 'no' ? 'info' : w.state === 'off' ? 'eyeoff' : 'plus')}</span></button>`; };
+  const row = i => { const w = whereIs(ctx.find, i.id); if (sel) return pickedRow(ctx, i, w, sel); return `<button class="pick find-row find-${w.state}" data-act="find-open" data-id="${esc(i.id)}" data-hold="${esc(i.id)}" data-sec="find" data-key="fd-${esc(i.id)}"><span class="ic">${icon(iconFor(i.id, i.name))}</span><span class="t"><span class="find-l1"><b>${esc(i.name)}</b>${rowId(i.id, ctx.p.showIds)}</span><small>${esc(i.kind)} · ${esc(w.text)}${i.uses ? ` · used ${i.uses} times in ${USAGE_DAYS} days` : ''}</small></span><span class="st">${icon(w.state === 'on' ? 'check' : w.state === 'no' ? 'info' : w.state === 'off' ? 'eyeoff' : 'plus')}</span></button>`; };
   const f = filterOn(ctx.findF) ? ctx.findF : null, tools = `${selectTools(sel)}${findFilters(ctx)}`;
   if (!q && ctx.findBrowse?.by) return `${tools}${browseList(ctx, ctx.findBrowse, row)}${selectBar(sel)}`;
   const browse = q ? '' : '<div class="seg find-by" role="group" aria-label="Browse everything"><button data-act="find-browse" data-v="room">Browse by room</button><button data-act="find-browse" data-v="kind">Browse by kind</button></div>';
@@ -90,6 +90,14 @@ function pickedRow(ctx, i, w, sel) {
 }
 
 /** One entity: where it is, why, and everything that can be done about it on this display. */
+/** Held in Find a Device (item 191): the item's full entity ID, a tap copies it. */
+export function findIdSheet(ctx, id) {
+  const name = ctx.find?.items?.find?.(i => i.id === id)?.name || ctx.m.entities[id]?.name || id;
+  return `${headOf('copy', name, 'Entity ID')}
+    <button class="menu-id find-fullid" data-act="copy-id" data-v="${esc(id)}" aria-label="Copy ${esc(id)}">${esc(id)}</button>
+    <p class="set-note">Tap the ID to copy it.</p>`;
+}
+
 export function foundSheet(ctx, id) {
   const {m, p, find} = ctx, s = find.states[id];
   if (!s) return '';
