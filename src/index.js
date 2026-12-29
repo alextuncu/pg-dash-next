@@ -2555,7 +2555,7 @@ class PgDash extends HTMLElement {
 
   _resolve(scr) {
     const p = this._profile;
-    return resolveLayout({...scr, layout: p.layout, deviceType: p.deviceType, scale: uiScale(p, scr, screen)});
+    return resolveLayout({...scr, layout: p.layout, deviceType: p.deviceType, scale: uiScale(p, scr, screen, this._hw?.os === 'computer' ? screenPixels(screen.width, screen.height, window.devicePixelRatio || 1) : null)});
   }
 
   _layout() {

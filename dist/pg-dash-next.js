@@ -8489,6 +8489,7 @@ const CLASS_SIZES = [
 {id: 'medium', label: 'Medium', range: '10\u201311\u2033', note: 'Fire HD 10, Fire Max 11, Galaxy Tab A9+, Pixel Tablet', inches: 10.1, ratio: 1.6},
 {id: 'large', label: 'Large', range: '12\u2033 and up', note: 'Galaxy Tab S10+ and Ultra, Echo Show 15', inches: 13.5, ratio: 1.6},
 ];
+const pcSizeOf = ([a, b] = []) => (a * b ? PC_SIZES.filter(z => a * b >= z.px).pop().id : null);
 const PC_SIZES = [
 {id: 'pc-small', label: 'Small', range: 'Below 1080p', note: '1366\u00a0\u00d7\u00a0768, 1440\u00a0\u00d7\u00a0900, 1600\u00a0\u00d7\u00a0900', tag: 'HD', inches: 9, px: 0, laptop: true},
 {id: 'pc-medium', label: 'Medium', range: 'About 1080p', note: '1920\u00a0\u00d7\u00a01080, 1920\u00a0\u00d7\u00a01200', tag: '1080p', inches: 9.6, px: 1.9e6},
@@ -8548,8 +8549,9 @@ const [a, b] = screenPixels(width, height, ratio);
 return {os, deviceType: 'desktop', deviceSize: a * b ? PC_SIZES.filter(z => a * b >= z.px).pop().id : null};
 }
 const MAX_SCALE = {'pc-large': 1.25, 'pc-4k': 1.75};
-function uiScale({deviceType, deviceSize} = {}, area, scr) {
-const max = deviceType === 'desktop' && MAX_SCALE[deviceSize];
+function uiScale({deviceType, deviceSize} = {}, area, scr, native = null) {
+const cls = deviceType === 'desktop' && native?.[0] * native?.[1] ? pcSizeOf(native) : deviceSize;
+const max = deviceType === 'desktop' && MAX_SCALE[cls];
 if (!max || !area || !(scr?.width > 0 && scr?.height > 0)) return 1;
 const long = o => Math.max(o.width, o.height), short = o => Math.min(o.width, o.height);
 const s = Math.min(max, long(scr) / 2048, short(scr) / 1152, long(area) / 1100, short(area) / 700);
@@ -8558,7 +8560,7 @@ return Math.max(1, Math.floor(s * 20 + 1e-6) / 20);
 function densityFor({deviceType, deviceSize}, {name, width, height}) {
 if (!isSized(deviceType) || !['wide', 'compact', 'portrait'].includes(name)) return 'standard';
 if (['mini', 'small', 'ipad-mini', 'pc-small'].includes(deviceSize)) return 'tight';
-if (['large', 'ipad-pro-13', 'pc-large', 'pc-4k'].includes(deviceSize) && name !== 'compact' && Math.min(width, height) >= 860 && Math.max(width, height) >= 1200) return 'roomy';
+if (['large', 'ipad-pro-13'].includes(deviceSize) && name !== 'compact' && Math.min(width, height) >= 860 && Math.max(width, height) >= 1200) return 'roomy';
 return 'standard';
 }
 function isConfigured(profile) {
@@ -16719,7 +16721,7 @@ return [OS_NAMES[p.os] || null, TYPE_NAMES[p.deviceType] || null, z ? sizeWords(
 }
 function deviceRow(p, d) {
 const done = hasDevice(p), pc = p.os === 'computer', words = deviceWords(p).filter((w, i) => w && !(pc && i === 1));
-const sizes = done && p.deviceSize ? `<div class="set-row"><div><b>${pc ? 'Screen resolution' : p.os === 'ios' ? 'iPad model' : 'Tablet size'}</b><span>${pc ? 'Sets the text size and spacing to suit the screen' : 'Default spacing \u00b7 layout follows the real screen'}</span></div>
+const sizes = done && p.deviceSize ? `<div class="set-row"><div><b>${pc ? 'Screen resolution' : p.os === 'ios' ? 'iPad model' : 'Tablet size'}</b><span>${pc ? 'Only used where the browser can\u2019t tell \u00b7 text size follows the real screen' : 'Default spacing \u00b7 layout follows the real screen'}</span></div>
           <select class="field" data-set="deviceSize">${sizesFor(p.os).map(z => `<option value="${z.id}" ${z.id === p.deviceSize ? 'selected' : ''}>${esc(sizeWords(z))}${d?.os === p.os && d.deviceSize === z.id ? ' \u00b7 Detected' : ''}</option>`).join('')}</select></div>` : '';
 return `<div class="set-row inline"><div><b>System and type</b><span>${done ? esc(words.join(' \u00b7 ')) : 'Not set up yet'}</span></div>
           <button class="chip" data-act="device-edit">${done ? 'Change' : 'Set up'}</button></div>${sizes}`;
@@ -20870,7 +20872,7 @@ return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['range', 
 }
 _resolve(scr) {
 const p = this._profile;
-return resolveLayout({...scr, layout: p.layout, deviceType: p.deviceType, scale: uiScale(p, scr, screen)});
+return resolveLayout({...scr, layout: p.layout, deviceType: p.deviceType, scale: uiScale(p, scr, screen, this._hw?.os === 'computer' ? screenPixels(screen.width, screen.height, window.devicePixelRatio || 1) : null)});
 }
 _layout() {
 const pg = this.shadowRoot?.querySelector('.pg');

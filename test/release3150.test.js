@@ -203,3 +203,17 @@ test('197: Settings → Family is four cards: the page, Lists & chores, On this 
   assert.match(body, /\+ ringCard\(ctx, setCard\);/);
   assert.match(f, /Which phone rings · this login/);
 });
+
+test('199: a computer’s larger text follows its real screen, not the size chosen, and 2K and 4K aren’t roomy', async () => {
+  const {uiScale, densityFor, pcSizeOf} = await import('../src/core/device.js');
+  const {resolveLayout} = await import('../src/core/layout.js');
+  const s = (deviceSize, native) => uiScale({deviceType: 'desktop', deviceSize}, {width: 3840, height: 2030}, {width: 3840, height: 2160}, native);
+  assert.equal(s('pc-small', [3840, 2160]), 1.75, 'Small chosen on a 4K screen at 100%: as large as Extra large');
+  assert.equal(s('pc-medium', [3840, 2160]), 1.75);
+  assert.equal(s('pc-4k', [3840, 2160]), 1.75, 'unchanged where the choice was right');
+  assert.equal(s('pc-4k', null), 1.75, 'the choice still counts where the screen can’t be told');
+  assert.equal(s('pc-medium', null), 1);
+  assert.deepEqual([pcSizeOf([1366, 768]), pcSizeOf([1920, 1080]), pcSizeOf([2560, 1440]), pcSizeOf([3840, 2160])], ['pc-small', 'pc-medium', 'pc-large', 'pc-4k']);
+  const d = (deviceType, deviceSize) => densityFor({deviceType, deviceSize}, resolveLayout({width: 2560, height: 1300, deviceType}));
+  assert.deepEqual([d('desktop', 'pc-large'), d('desktop', 'pc-4k'), d('tablet', 'large')], ['standard', 'standard', 'roomy']);
+});

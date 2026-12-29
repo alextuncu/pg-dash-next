@@ -194,7 +194,7 @@ test('a computer is asked for its resolution, and it is detected through display
 
 test('computer sizes set spacing, and Settings can change the size directly', () => {
   const d = (deviceSize, width, height) => densityFor({deviceType: 'desktop', deviceSize}, resolveLayout({width, height, deviceType: 'desktop'}));
-  assert.deepEqual([d('pc-small', 1366, 650), d('pc-medium', 1920, 950), d('pc-large', 2560, 1300), d('pc-4k', 1280, 600)], ['tight', 'standard', 'roomy', 'standard']);
+  assert.deepEqual([d('pc-small', 1366, 650), d('pc-medium', 1920, 950), d('pc-large', 2560, 1300), d('pc-4k', 1280, 600)], ['tight', 'standard', 'standard', 'standard']   /* 199: computers aren't roomy */);
   const p = {...defaultProfile('d', 'den'), os: 'computer', deviceType: 'desktop', deviceSize: 'pc-medium'};
   const html = allSettings({m, p, layout: resolveLayout({width: 1920, height: 950}), household: {hidden: []}, states: {}, synced: true, version: 't', browser: null,
     detected: {os: 'computer', deviceType: 'desktop', deviceSize: 'pc-large', screen: [2560, 1440], width: 1920, height: 950, ratio: 1}});
