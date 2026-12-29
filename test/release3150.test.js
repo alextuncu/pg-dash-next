@@ -68,3 +68,24 @@ test('191: Find a Device rows are two lines, the ID beside the name, held for th
   const css = fs.readFileSync(new URL('../src/ui/styles.js', import.meta.url), 'utf8');
   assert.match(css, /\.set-pane \.set-col\.set-wide\{max-width:none;columns:auto\}/);
 });
+
+test('192: scripts, buttons and toggle helpers with a room join that room’s chips; device buttons and roomless ones do not', async () => {
+  const {buildModel} = await import('../src/core/model.js');
+  const st = (name, state = 'off') => ({state, attributes: {friendly_name: name}});
+  const ha = {states: {'script.bedtime': st('Bedtime'), 'scene.reading': st('Reading', 'unknown'), 'input_boolean.guest_mode': st('Guest Mode', 'on'),
+      'input_button.doorbell_test': st('Doorbell Test', 'unknown'), 'button.restart': st('Restart', 'unknown'), 'script.away': st('Away')},
+    areas: [{area_id: 'kid', name: 'Kid Room'}], devices: [{id: 'd1', name: 'Plug', area_id: 'kid'}],
+    entities: [{entity_id: 'script.bedtime', area_id: 'kid'}, {entity_id: 'scene.reading', area_id: 'kid'}, {entity_id: 'input_boolean.guest_mode', area_id: 'kid'},
+      {entity_id: 'input_button.doorbell_test', area_id: 'kid'}, {entity_id: 'button.restart', device_id: 'd1'}, {entity_id: 'script.away'}]};
+  const m = buildModel(ha, {names: {}});
+  const sc = m.rooms.kid.scenes;
+  for (const id of ['script.bedtime', 'scene.reading', 'input_boolean.guest_mode', 'input_button.doorbell_test']) assert.ok(sc.includes(id), id);
+  assert.ok(!sc.includes('button.restart'), 'a device’s own button is maintenance');
+  assert.ok(!sc.includes('script.away'), 'no room, no chip');
+  assert.ok(m.shortcuts.includes('script.bedtime'), 'still offered as a favorite');
+  const {sceneChips} = await import('../src/ui/home.js');
+  const {normalizeProfile} = await import('../src/core/profiles.js');
+  const chips = sceneChips({m, p: normalizeProfile({id: 'x'})}, 'kid');
+  assert.match(chips, /data-act="run" data-id="script\.bedtime"/);
+  assert.match(chips, /class="chip on"[^>]*data-id="input_boolean\.guest_mode" aria-pressed="true"/);
+});
