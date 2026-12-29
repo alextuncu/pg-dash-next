@@ -1430,7 +1430,7 @@ friendly: a.friendly_name || id, area: room?.names, override: aliases[id],
 entityName: reg.has_entity_name ? (reg.name || '') : '',
 });
 if (domain === 'climate' && !aliases[id] && (!name || name === id || GENERIC_CLIMATE.test(name.trim()))) {
-name = room?.name && /^(native\s*zone|zone\s*\d*|hvac)$/i.test((name || '').trim()) ? `${room.name} Thermostat` : climateFallbackName(a.friendly_name, device, room, id);
+name = room?.name && /^(native\s*zone|zone\s*\d*)$/i.test((name || '').trim()) ? `${room.name} Thermostat` : climateFallbackName(a.friendly_name, device, room, id);
 }
 const stateless = domain === 'scene' || domain === 'button' || domain === 'input_button';
 const fullName = aliases[id] || displayName({friendly: a.friendly_name || id, entityName: reg.has_entity_name ? (reg.name || '') : ''});
@@ -5910,6 +5910,8 @@ const PHONE_CSS = `
 .more-list .page-row.warn .ic{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
 .more-list .page-row.warn small{color:var(--bad)}
 .pg[data-layout=phone][data-motion=static] #sheet-root .sheet{animation:none}
+/* 190: the keyboard is open: the popup sits on top of it, not under it */
+.pg[data-layout=phone][data-kb] #sheet-root .sheet{bottom:var(--kb,0px);max-height:calc(100% - 16px - var(--kb,0px))}
 /* Clock Mode events with whose calendar they're from: the short name goes under the title, so the title keeps the width */
 .pg[data-layout=phone] .ck-events>div{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 16px;align-items:baseline}
 .pg[data-layout=phone] .ck-events .cal-dot{margin-right:-8px}
@@ -6424,7 +6426,7 @@ const GUESSES = [
 [/closet|wardrobe/i, 'closet'], [/stair/i, 'stairs'], [/tv|television|theater|shield|roku/i, 'tv'], [/speaker|sonos|echo|nest|audio|sound/i, 'speaker'],
 [/monitor|screen|display/i, 'monitor'], [/bath|shower|vanity|tub/i, 'bath'], [/bed|sleep/i, 'bed'], [/good ?night|night/i, 'moon'],
 [/morning|wake|sun|bright/i, 'sun'], [/kid|playroom|toy/i, 'bear'], [/yard|garden|tree|porch/i, 'tree'], [/grill|fire|heat/i, 'flame'],
-[/garage/i, 'garage'], [/door|lock/i, 'lock'], [/movie|game/i, 'game'], [/music|play/i, 'music'], [/love|sexy|romance/i, 'heart'],
+[/garage/i, 'garage'], [/door|(?:^|[^a-z])lock/i, 'lock'], [/movie|game/i, 'game'], [/music|play/i, 'music'], [/love|sexy|romance/i, 'heart'],
 [/kitchen|dinner|cook/i, 'utensils'], [/sofa|relax|living|family/i, 'sofa'], [/car|drive/i, 'car'], [/clean|vacuum/i, 'sparkles'],
 [/away|leave|security/i, 'shield'], [/zz|nap/i, 'sleep'],
 ];
@@ -6432,6 +6434,8 @@ function guessIcon(e) {
 if (e.kind === 'cover') return e.access ? 'garage' : 'blinds';
 if (e.kind === 'switch' && e.deviceClass === 'outlet') return 'plug';
 if (e.kind === 'vacuum') return 'vacuum';
+if (e.kind === 'camera' || String(e.id || '').startsWith('camera.')) return 'camera';
+if (e.kind === 'media') { const t = `${e.name || ''} ${e.id || ''}`; return /tv|television|theater|shield|roku/i.test(t) ? 'tv' : /monitor|screen|display/i.test(t) ? 'monitor' : 'speaker'; }
 if (e.kind === 'humidifier') return 'droplet';
 if (e.kind === 'reading') return {temperature: 'thermo', humidity: 'droplet', door: 'door', window: 'window', battery: 'battery', motion: 'people', occupancy: 'people', power: 'bolt', energy: 'bolt', current: 'bolt', voltage: 'bolt', illuminance: 'sun', irradiance: 'sun', wind_speed: 'wind'}[e.deviceClass] || 'gauge';
 const text = `${e.name || ''} ${e.id || ''}`;
@@ -8236,7 +8240,7 @@ for (const p of points) if (p[1] != null && (!best || Math.abs(p[0] - t) < Math.
 return best;
 }
 // \u2500\u2500 src/ui/cards.js
-const HOME_CARD_INFO = {clock: ['Clock', 'clock'], glance: ['Weather & climate', 'sun'], agenda: ['Calendar', 'calendar'], people: ['Family', 'people'], room: ['Room devices', 'sofa'], status: ['Around the house', 'home'], energy: ['Energy', 'bolt'], shades: ['Shades', 'shade'], media: ['Media', 'music'], camera: ['Camera', 'camera'], sports: ['Sports', 'trophy'], sc: ['Shortcuts', 'grid'], hacards: ['Home Assistant cards', 'layout'], chores: ['Today\u2019s chores', 'tasks'], todo: ['To-do list', 'tasks']};
+const HOME_CARD_INFO = {clock: ['Clock', 'clock'], glance: ['Weather & climate', 'sun'], agenda: ['Calendar', 'calendar'], people: ['Family', 'people'], room: ['Room devices', 'sofa'], status: ['Around the house', 'home'], energy: ['Energy', 'bolt'], shades: ['Shades', 'shade'], media: ['Media', 'music'], camera: ['Camera', 'camera'], sports: ['Sports', 'trophy'], sc: ['Favorites', 'grid'], hacards: ['Home Assistant cards', 'layout'], chores: ['Today\u2019s chores', 'tasks'], todo: ['To-do list', 'tasks']};
 const cardHold = (ctx, id) => ((homeKind(ctx.layout?.name) || id === 'sc' || id === 'room') && !ctx.arrange ? ` data-hold="card.${id}"` : '');
 const needAttention = n => `${n} need${n === 1 ? 's' : ''} attention`;
 function foldCount(p, k, count, counted = needAttention) {
@@ -8273,10 +8277,10 @@ if (kind === 'rooms') return `Rooms \u00b7 ${m.floors.find(f => f.id === arg)?.n
 if (kind === 'sensors') return `${m.rooms[arg]?.name || 'Room'} sensors`;
 if (kind === 'car-read' || kind === 'car-ctl') return `${m.cars?.find(c => c.id === arg)?.name || 'Car'} ${kind === 'car-read' ? 'readings' : 'controls'}`;
 if (kind === 'ptz' || kind === 'ptzp') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} ${kind === 'ptz' ? 'positions' : 'patrols'}`;
-if (kind === 'camsc') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} shortcuts`;
+if (kind === 'camsc') return `${m.entities[`camera.${arg}`]?.name || 'Camera'} favorites`;
 if (kind === 'climate') return `Climate \u00b7 ${m.floors.find(f => f.id === arg)?.name || 'Other rooms'}`;
 return {players: 'Speakers & TVs', locks: 'Locks & garage', 'doors-out': 'Outside doors & windows', 'doors-in': 'Inside doors',
-cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Shortcuts', 'climate-sc': 'Climate shortcuts', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home media', 'home-ha': 'Home Assistant cards'}[kind] || section;
+cameras: 'Cameras', cars: 'Vehicles', teams: 'Sports', ann: 'Announcements', safety: 'Smoke, CO & leaks', thermostats: 'Thermostats', todos: 'To-do lists', shortcuts: 'Favorites', 'climate-sc': 'Climate favorites', 'home-cards': 'Home', security: 'Security', 'home-media': 'Home media', 'home-ha': 'Home Assistant cards'}[kind] || section;
 }
 const SEC_LIST_NAMES = {'card.locks': 'Locks & garage', 'card.doors_out': 'Outside doors & windows', 'card.doors_in': 'Inside doors', 'card.safety': 'Smoke, CO & leaks'};
 function itemName(m, id, states) {
@@ -9740,9 +9744,9 @@ const {m, p} = ctx, edit = ctx.arrange === 'shortcuts';
 const items = p.shortcuts.map(id => shortcutItem(m, id)).filter(Boolean);
 const folds = items.length && !edit && homeKind(ctx.layout?.name), open = !folds || p.shortcutsOpen !== false;
 const paged = ctx.layout?.name === 'phone' && !edit && items.length > PHONE_SC_PAGE;
-const add = `<button class="sc add first" data-act="add-sc" data-key="sc-add" aria-label="Add shortcuts"><span>Add</span>${icon('plus')}</button>`;
+const add = `<button class="sc add first" data-act="add-sc" data-key="sc-add" aria-label="Add favorites"><span>Add</span>${icon('plus')}</button>`;
 return `<section class="card sc-card a-sc${edit ? ' editing' : ''}${open ? '' : ' folded'}${items.length ? '' : ' none'}" style="flex:${open && items.length ? '1' : 'none'}" data-key="sc"${cardHold(ctx, 'sc')}>
-    ${folds ? foldHead(p, 'shortcutsOpen', 'Shortcuts', {count: items.length, counted: n => `${n} shortcut${n === 1 ? '' : 's'}`}) : `<div class="card-h"><h3>Shortcuts</h3>${edit && items.length ? `<span class="end"><button class="chip sc-more" data-act="add-sc" aria-label="Add more shortcuts">Add${icon('plus')}</button></span>` : ''}</div>`}
+    ${folds ? foldHead(p, 'shortcutsOpen', 'Favorites', {count: items.length, counted: n => `${n} favorite${n === 1 ? '' : 's'}`}) : `<div class="card-h"><h3>Favorites</h3>${edit && items.length ? `<span class="end"><button class="chip sc-more" data-act="add-sc" aria-label="Add more favorites">Add${icon('plus')}</button></span>` : ''}</div>`}
     ${!open ? '' : paged ? scPages(ctx, items) : `<div class="shortcuts" ${sectionAttr('shortcuts')}>${items.length ? items.map(e => shortcutButton(e, ctx)).join('') : add}</div>`}
     ${edit ? '' : haAway(ctx)}
   </section>`;
@@ -9758,7 +9762,7 @@ function scPages(ctx, items) {
 const pages = [];
 for (let i = 0; i < items.length; i += PHONE_SC_PAGE) pages.push(items.slice(i, i + PHONE_SC_PAGE));
 const at = Math.min(ctx.scPage || 0, pages.length - 1);
-return `<div class="sc-pages" data-sc-pages data-key="sc-pages">${pages.map((pg, i) => `<div class="shortcuts sc-page" ${sectionAttr('shortcuts')} role="group" aria-label="Shortcuts, page ${i + 1} of ${pages.length}" data-key="sc-pg-${i}">${pg.map(e => shortcutButton(e, ctx)).join('')}</div>`).join('')}</div>
+return `<div class="sc-pages" data-sc-pages data-key="sc-pages">${pages.map((pg, i) => `<div class="shortcuts sc-page" ${sectionAttr('shortcuts')} role="group" aria-label="Favorites, page ${i + 1} of ${pages.length}" data-key="sc-pg-${i}">${pg.map(e => shortcutButton(e, ctx)).join('')}</div>`).join('')}</div>
     <div class="sc-dots" data-key="sc-dots">${pages.map((_, i) => `<button class="sc-dot" data-act="sc-page" data-v="${i}" aria-label="Page ${i + 1} of ${pages.length}"${i === at ? ' aria-current="true"' : ''}></button>`).join('')}</div>`;
 }
 const ENERGY_LABEL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']};
@@ -9870,8 +9874,8 @@ const {p} = ctx, fixed = !homeKind(ctx.layout?.name), n = p.shortcuts.filter(x =
 const row = (attrs, ic, label, sub) => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${label}<span>${sub}</span></button>`;
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon(HOME_CARD_INFO[id][1])}</span><div><h2>${esc(homeCardName(ctx, id))}</h2><span>Card on Home</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="actions-list">
-      ${id === 'sc' ? row('data-act="add-sc"', 'plus', n ? 'Add more shortcuts' : 'Add shortcuts', 'Scripts, scenes, lights & more') : ''}
-      ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move shortcuts', 'In the card \u00b7 or remove them') : ''}
+      ${id === 'sc' ? row('data-act="add-sc"', 'plus', n ? 'Add more favorites' : 'Add favorites', 'Scripts, scenes, lights & more') : ''}
+      ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move favorites', 'In the card \u00b7 or remove them') : ''}
       ${space ? row('data-act="space-add"', 'plus', 'Add devices', 'Lights, locks, doors & more, from any room') : ''}
       ${space ? row('data-act="space-rename"', 'pencil', p.spaces?.[0]?.name.trim() ? 'Rename' : 'Name this card', esc(p.spaces?.[0]?.name.trim() || 'What should this be called?')) : ''}
       ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display\u2019s Home') : row('data-act="home-add"', 'plus', 'Choose media players', 'Which ones this display\u2019s Home shows')) : ''}
@@ -10070,11 +10074,11 @@ const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'scene', 'humidifi
 const SHORTCUTTABLE = new Set(['light', 'fan', 'switch', 'scene', 'script', 'input_boolean', 'button', 'input_button']);
 const SUPPORTED = new Set([...PLACEABLE, ...SHORTCUTTABLE, 'lock', 'climate', 'media_player', 'camera', 'alarm_control_panel', 'weather', 'person', 'calendar', 'todo']);
 function fallbackFor(domain) {
-if (domain === 'automation') return 'On a Tiles Home, an automation can be a card that switches it on or off: hold an empty space on Home and choose Add a card. To start its actions from here, put them in a Home Assistant script: scripts can be shortcuts on Home, or cards of their own.';
+if (domain === 'automation') return 'On a Tiles Home, an automation can be a card that switches it on or off: hold an empty space on Home and choose Add a card. To start its actions from here, put them in a Home Assistant script: scripts can be favorites on Home, or cards of their own.';
 if (domain === 'update') return 'Updates show on the Alerts page when one is ready. There\u2019s nothing to add.';
 if (domain === 'device_tracker') return 'Trackers show through the person they belong to. Link it to a person in Home Assistant.';
-if (domain === 'remote') return 'PG Dash has no remote control buttons. A Home Assistant script can send its commands, and scripts can be shortcuts on Home.';
-return `PG Dash has no controls for this kind (${kindName(domain).toLowerCase()}). Home Assistant\u2019s own page for it opens below. For one-tap actions, make a Home Assistant script that does them: scripts can be shortcuts on Home.`;
+if (domain === 'remote') return 'PG Dash has no remote control buttons. A Home Assistant script can send its commands, and scripts can be favorites on Home.';
+return `PG Dash has no controls for this kind (${kindName(domain).toLowerCase()}). Home Assistant\u2019s own page for it opens below. For one-tap actions, make a Home Assistant script that does them: scripts can be favorites on Home.`;
 }
 function leftWords(left, s = null, unit = 'F') {
 const range = s?.kind === 'humidity' ? '5\u201395%' : unit === 'C' ? '7\u201335\u00b0' : '45\u201395\u00b0';
@@ -10128,7 +10132,7 @@ if (domain === 'calendar') return page('calendar', 'Calendar') || ((p.calendarsO
 if (domain === 'weather') return on('Weather choices', 'One weather service shows at a time. Choose it in Settings \u2192 Climate & Weather.');
 if (domain === 'camera') return {state: 'no', text: 'Left out of Security', why: 'It\u2019s a display\u2019s own camera or screen, a map, or a lower-quality copy of a camera that\u2019s already there.', fix: null};
 if (PLACEABLE.has(domain)) return add('Not shown', `${hiddenHa || 'PG Dash left it out.'} You can add it to a room on this display.`, 'place');
-if (SHORTCUTTABLE.has(domain)) return add('Not shown', `${hiddenHa || 'PG Dash left it out.'} You can make it a shortcut on Home.`, 'shortcut');
+if (SHORTCUTTABLE.has(domain)) return add('Not shown', `${hiddenHa || 'PG Dash left it out.'} You can make it a favorite on Home.`, 'shortcut');
 return add('Not shown', hiddenHa || 'PG Dash left it out.', null);
 }
 const short = (p.shortcuts || []).includes(id);
@@ -10140,15 +10144,15 @@ if (domain === 'todo') return listed('todos', 'tasks', 'Family');
 if (PLACEABLE.has(domain)) {
 const sec = domain === 'scene' ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
 const inRoom = R && (R.lights.includes(id) || R.fans.includes(id) || R.switches.includes(id) || (R.appliances || []).includes(id) || R.scenes.includes(id) || (R.covers.includes(id) && (byHand || !e.access)));
-if (short && !inRoom) return on('Shortcut on Home');
+if (short && !inRoom) return on('Favorite on Home');
 if (!R) return add('No room', 'It isn\u2019t in a room in Home Assistant, so no page shows it. Choose a room for it on this display.', 'place');
 if (!inRoom) return add('Left out', `${e.device && !e.own ? 'It looks like an option of another device rather than something to switch on and off.' : 'PG Dash left it out.'} You can add it to a room.`, 'place');
 if (isHidden(p, sec, id)) return off(`Hidden from ${R.name}`, 'It was hidden on this display.', 'unhide', {sec});
-if (!canReachRoom(p, e.room)) return short ? on('Shortcut on Home') : off(`${R.name} is off`, 'Its room isn\u2019t one of this display\u2019s rooms.', 'room');
-if (e.room !== p.room && !hasService(p, 'rooms')) return short ? on('Shortcut on Home') : off('Rooms is off', `It\u2019s in ${R.name}, and this display doesn\u2019t show the Rooms page.`, 'page');
-return on(`${R.name}${short ? ' and Home\u2019s shortcuts' : ''}`);
+if (!canReachRoom(p, e.room)) return short ? on('Favorite on Home') : off(`${R.name} is off`, 'Its room isn\u2019t one of this display\u2019s rooms.', 'room');
+if (e.room !== p.room && !hasService(p, 'rooms')) return short ? on('Favorite on Home') : off('Rooms is off', `It\u2019s in ${R.name}, and this display doesn\u2019t show the Rooms page.`, 'page');
+return on(`${R.name}${short ? ' and Home\u2019s favorites' : ''}`);
 }
-return short ? on('Shortcut on Home') : add('Not on this display', 'You can make it a shortcut on Home.', 'shortcut');
+return short ? on('Favorite on Home') : add('Not on this display', 'You can make it a favorite on Home.', 'shortcut');
 }
 const tidyWords = t => String(t).toLowerCase().replace(/[_.]/g, ' ');
 const FIND_NEW_DAYS = 30;
@@ -10268,7 +10272,7 @@ function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = 
 if (locked) return '';
 const e = m.entities[id], shade = e?.kind === 'cover', out = skip?.includes(id);
 const allOff = skip && e ? `<button class="chip ghost" data-act="alloff-toggle" data-id="${esc(id)}" title="${esc(shade ? 'Open every one and Close every one leave it where it is' : 'All off, All lights off and the screen saver\u2019s Lights off leave it on')}">${icon(out ? 'power' : 'hand')}${out ? (shade ? 'Include in Open all and Close all' : 'Include in All off') : (shade ? 'Exclude from Open all and Close all' : 'Exclude from All off')}</button>` : '';
-return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In shortcuts' : 'Add to shortcuts'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>${e ? `<button class="chip ghost" data-act="icon-open" data-id="${esc(id)}">${icon('brush')}Change icon</button>` : ''}
+return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In favorites' : 'Add to favorites'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>${e ? `<button class="chip ghost" data-act="icon-open" data-id="${esc(id)}">${icon('brush')}Change icon</button>` : ''}
     ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${pics}</div>`;
 }
 function lightTabs(e) {
@@ -10382,7 +10386,7 @@ return out;
 const fx = m.fxItem?.(id);
 if (fx) {
 if (fx.available) out.push(['fx-run', fx.kind === 'color' ? 'brush' : 'sparkles', 'Apply now', `On ${itemName(m, fx.light)}`, `data-id="${q(id)}"`]);
-if (section !== 'shortcuts') out.push(['shortcut-toggle', 'sparkle', 'Add to Home Shortcuts', 'On this display\u2019s Home', `data-id="${q(id)}"`, (ctx.p.shortcuts || []).includes(id)]);
+if (section !== 'shortcuts') out.push(['shortcut-toggle', 'sparkle', 'Add to Home Favorites', 'On this display\u2019s Home', `data-id="${q(id)}"`, (ctx.p.shortcuts || []).includes(id)]);
 return out;
 }
 if (id.startsWith('area.')) {
@@ -10406,7 +10410,7 @@ const idA = `data-id="${q(id)}"`;
 const rm = section?.startsWith('room:pg~') ? ['space-toggle', 'minus', 'Remove from this card', 'Add it again with Add devices', idA] : null;
 const inSc = (ctx.p.shortcuts || []).includes(id);
 const sc = section !== 'shortcuts' && (e.kind === 'action' || e.kind === 'light' || e.kind === 'fan' || e.kind === 'switch')
-? ['shortcut-toggle', 'sparkle', 'On Home\u2019s shortcuts', 'On this display\u2019s Home', idA, inSc] : null;
+? ['shortcut-toggle', 'sparkle', 'On Home\u2019s favorites', 'On this display\u2019s Home', idA, inSc] : null;
 if (!e.available) return [sc, rm].filter(Boolean);
 const asks = ctx.p.confirmSecurity === false ? '' : 'Asks first';
 if (e.kind === 'action') out.push(e.domain === 'input_boolean' ? ['toggle', 'power', e.on ? 'Turn off' : 'Turn on', '', idA] : ['run', 'sparkle', 'Run now', '', idA]);
@@ -10431,7 +10435,7 @@ if (browseSources(e).length) out.push(['browse', 'library', 'Browse media', `Pla
 if (off && e.features & MP.on) out.push(['mpower', 'power', 'Turn on', '', `${idA} data-v="on"`]);
 if (!off && e.features & MP.off) out.push(['mpower', 'power', 'Turn off', '', `${idA} data-v="off"`]);
 if (volumeChoices(m, e).length) out.push(['volume-from-open', 'vol', 'Volume from', e.volumeFrom ? m.entities[e.volumeFrom].name : 'Its own', idA]);
-if (tile) { if (m.mediaAll.some(x => x.id !== id && m.entities[x.id])) out.push(['tile-change', 'swap', 'Change speaker or TV', 'Show another one in this tile', `data-v="${q(tile)}"`]); }
+if (tile) { if (m.mediaAll.some(x => x.id !== id && m.entities[x.id])) out.push(['tile-change', 'swap', 'Change media player', 'Show another one in this tile', `data-v="${q(tile)}"`]); }
 else if (section !== 'home-media') {
 const onHome = homePlayers(ctx).ids.includes(id);
 out.push(['home-player-toggle', 'home', 'Show on Home', 'On this display\u2019s Home', idA, onHome]);
@@ -10463,7 +10467,7 @@ const sensor = !isArea && !m.entities[id] ? m.sensors?.[id] || m.readings?.[id] 
 const e = isArea ? null : m.entities[id] || sensor;
 const alias = p.aliases[id], name = itemName(m, id);
 const roomName = isArea ? '' : m.rooms[e?.room]?.name || '';
-const ic = pz ? icon(pz.kind === 'patrol' ? 'rotate' : pz.home ? 'home' : 'pin') : fx ? icon(fx.kind === 'color' ? 'brush' : 'sparkles') : isArea ? icon(roomIcon(name)) : sensor ? (sensor.kind === 'reading' ? entityIcon(sensor) : icon(sensor.kind === 'humidity' ? 'droplet' : 'thermo')) : e?.kind === 'climate' ? icon('thermo') : entityIcon(e || {id});
+const ic = pz ? icon(pz.kind === 'patrol' ? 'rotate' : pz.home ? 'home' : 'pin') : fx ? icon(fx.kind === 'color' ? 'brush' : 'sparkles') : isArea ? icon(roomIcon(name)) : sensor ? (sensor.kind === 'reading' ? entityIcon(sensor) : icon(sensor.kind === 'humidity' ? 'droplet' : 'thermo')) : e?.kind === 'climate' ? icon('thermo') : e?.kind === 'camera' || String(id).startsWith('camera.') ? icon('camera') : entityIcon(e || {id});
 const foot = p.showIds && !pz && !fx ? menuIdLine(id) : '';
 const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${ic}</span>
       <div><h2>${esc(alias || name)}</h2><span>${fx ? esc(`${{effect: 'Effect', preset: 'Preset', color: 'Color'}[fx.kind]} on ${itemName(m, fx.light)}${alias ? ` \u00b7 default name: ${s.haName}` : ''}`) : pz ? esc(`${pz.kind === 'patrol' ? 'Patrol' : 'Position'} on ${itemName(m, pz.cam)}${alias ? ` \u00b7 UniFi Protect name: ${s.haName}` : ''}`) : alias ? `Home Assistant name: ${esc(s.haName)}` : esc(isArea ? 'Room' : [roomName, e?.available === false ? 'Offline' : ''].filter(Boolean).join(' \u00b7 ') || (foot ? 'No room' : id))}</span></div><span class="end">${closeX}</span></div>`;
@@ -10484,10 +10488,10 @@ return `${head}<div class="actions-list">
     ${row('rename', 'pencil', 'Rename', alias ? 'Alias set \u00b7 this display only' : 'On this display only', `data-id="${esc(id)}"`)}
     ${e && !isArea && !sensor && !e.laundry ? row('icon-open', ICON_CHOICES.includes(e.pgIcon) ? e.pgIcon : 'brush', 'Change icon', e.pgIcon ? 'Chosen here \u00b7 this display only' : 'On this display only', `data-id="${esc(id)}"`) : ''}
     ${!isArea && (PLACEABLE.has(id.split('.')[0]) || id.startsWith('media_player.')) ? row('place-open', 'home', 'Move to another room', roomName ? `Now in ${roomName}` : 'Choose its room', `data-id="${esc(id)}"`) : ''}
-    ${camSc ? (ctx.admin ? `${camScIds(ctx, `camera.${sec.slice(6)}`).length > 1 ? row('move', 'grip', 'Reorder', 'In this camera\u2019s shortcuts \u00b7 every display', `data-sec="${esc(sec)}"`) : ''}${row('hide-item', 'eyeoff', 'Remove from this camera', 'On every display \u00b7 an admin can add it again', `data-sec="${esc(sec)}" data-id="${esc(id)}"`)}` : '') : sec === 'thermostats' ? row('page-arrange', 'grip', 'Move', 'On the Climate page', 'data-v="climate"') : homeCam ? row('hide-item', 'eyeoff', 'Hide from Home Screen', 'It stays on Security \u00b7 show it again in Settings \u2192 Home Page', `data-sec="${HOME_CARDS}" data-id="card.camera"`) : sec && !(homeMedia && homePlayers(ctx).ids.length < 2) ? row('move', 'grip', 'Reorder', `In ${shortcut ? 'the shortcuts' : sectionLabel(m, sec)}`, `data-sec="${esc(sec)}"`) : ''}
-    ${shortcut ? row('add-sc', 'plus', 'Add more shortcuts', 'Scripts, scenes, lights & more') : ''}
+    ${camSc ? (ctx.admin ? `${camScIds(ctx, `camera.${sec.slice(6)}`).length > 1 ? row('move', 'grip', 'Reorder', 'In this camera\u2019s favorites \u00b7 every display', `data-sec="${esc(sec)}"`) : ''}${row('hide-item', 'eyeoff', 'Remove from this camera', 'On every display \u00b7 an admin can add it again', `data-sec="${esc(sec)}" data-id="${esc(id)}"`)}` : '') : sec === 'thermostats' ? row('page-arrange', 'grip', 'Move', 'On the Climate page', 'data-v="climate"') : homeCam ? row('hide-item', 'eyeoff', 'Hide from Home Screen', 'It stays on Security \u00b7 show it again in Settings \u2192 Home Page', `data-sec="${HOME_CARDS}" data-id="card.camera"`) : sec && !(homeMedia && homePlayers(ctx).ids.length < 2) ? row('move', 'grip', 'Reorder', `In ${shortcut ? 'the favorites' : sectionLabel(m, sec)}`, `data-sec="${esc(sec)}"`) : ''}
+    ${shortcut ? row('add-sc', 'plus', 'Add more favorites', 'Scripts, scenes, lights & more') : ''}
     ${pz && pz.kind === 'preset' && !pz.home ? row('hide-item', 'trash', 'Remove position', 'Only from this display \u00b7 add it again any time', `data-id="${esc(id)}" data-sec="${esc(sec)}"`) : ''}
-    ${sec && !camSc && !homeCam && !(pz && pz.kind === 'preset' && !pz.home) ? row('hide-item', 'eyeoff', shortcut ? 'Remove from shortcuts' : climateSc ? 'Remove from Climate' : homeMedia ? 'Remove from Home' : 'Hide', shortcut || homeMedia || climateSc ? shortcut || climateSc ? 'You can add it again' : 'Add it back with + Add' : sec === 'players' ? 'Everywhere on this display' : sec.startsWith('sensors:') ? 'And leave it out of the room\u2019s reading' : `From ${sectionLabel(m, sec)} on this display`, `data-sec="${esc(sec)}" data-id="${esc(id)}"`) : ''}
+    ${sec && !camSc && !homeCam && !(pz && pz.kind === 'preset' && !pz.home) ? row('hide-item', 'eyeoff', shortcut ? 'Remove from favorites' : climateSc ? 'Remove from Climate' : homeMedia ? 'Remove from Home' : 'Hide', shortcut || homeMedia || climateSc ? shortcut || climateSc ? 'You can add it again' : 'Add it back with + Add' : sec === 'players' ? 'Everywhere on this display' : sec.startsWith('sensors:') ? 'And leave it out of the room\u2019s reading' : `From ${sectionLabel(m, sec)} on this display`, `data-sec="${esc(sec)}" data-id="${esc(id)}"`) : ''}
     ${details}
   </div>${foot}`;
 }
@@ -10621,7 +10625,7 @@ const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Bu
 function pickerSheet(m, chosen, group, query, pick = null, ids = false) {
 const src = pick ? pick.source || null : 'shortcuts', GROUPS = src === 'climate' ? CLIMATE_PICKS : src === 'camera' ? CAM_PICKS : src === 'pgbutton' ? PG_PICKS : src === 'lightmon' ? ['Lights'] : src === 'shortcuts' ? SC_PICKS : PICKER_GROUPS;
 const counts = Object.fromEntries(GROUPS.map(g => [g, g === pick?.leadGroup ? pick.leadCount : pickerItems(m, g, '', src).length]));
-return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('plus')}</span><div><h2>${pick ? esc(pick.title) : 'Add shortcuts'}</h2><span>${pick ? pick.note : `<b>${chosen.length}</b> on this display`}</span></div><span class="end"><button class="btn primary" data-act="close-sheet" style="height:44px">Done</button></span></div>
+return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('plus')}</span><div><h2>${pick ? esc(pick.title) : 'Add favorites'}</h2><span>${pick ? pick.note : `<b>${chosen.length}</b> on this display`}</span></div><span class="end"><button class="btn primary" data-act="close-sheet" style="height:44px">Done</button></span></div>
     <div class="picker-top"><div class="seg picker-tabs" style="margin:0">${GROUPS.filter(g => counts[g]).map(g => `<button data-act="pgroup" data-g="${esc(g)}" aria-pressed="${g === group}">${esc(g === 'Device buttons' ? 'More' : g)} <span style="opacity:.5">${counts[g]}</span></button>`).join('')}</div>
       <label class="search">${icon('search')}<input data-picker-search type="search" placeholder="Search all" value="${esc(query)}"></label></div>
     <div class="picker" data-picker-list>${query || (pick?.leadGroup && pick.leadGroup !== group) ? '' : pick?.lead || ''}${pickerList(m, chosen, group, query, ids, src)}</div>`;
@@ -10731,8 +10735,8 @@ const camScIds = (ctx, cam) => (ctx.camShortcuts?.[cam] || []).filter(id => ctx.
 function camShortcutsPart(ctx, cam) {
 const {m, p} = ctx, ids = camScIds(ctx, cam.id), admin = !!ctx.admin && !p.locked, sec = camScSection(cam.id);
 if (!ids.length && !admin) return '';
-const add = admin && ids.length < CAM_SC_MAX && ctx.arrange !== sec ? `<button class="chip ghost" data-act="cam-sc-add" data-id="${esc(cam.id)}">${icon('plus')}Add shortcut</button>` : '';
-return `<div class="cv-sc csc" data-key="cv-sc">${ids.length ? `<div class="sect-t">Shortcuts</div><div class="shortcuts csc-list" ${sectionAttr(sec)}>${ids.map(id => camShortcut(ctx, sec, m.entities[id])).join('')}</div>` : ''}${add ? `<div class="cv-more">${add}</div>` : ''}</div>`;
+const add = admin && ids.length < CAM_SC_MAX && ctx.arrange !== sec ? `<button class="chip ghost" data-act="cam-sc-add" data-id="${esc(cam.id)}">${icon('plus')}Add favorite</button>` : '';
+return `<div class="cv-sc csc" data-key="cv-sc">${ids.length ? `<div class="sect-t">Favorites</div><div class="shortcuts csc-list" ${sectionAttr(sec)}>${ids.map(id => camShortcut(ctx, sec, m.entities[id])).join('')}</div>` : ''}${add ? `<div class="cv-more">${add}</div>` : ''}</div>`;
 }
 const CAM_SC_STATE = {locked: 'Locked', unlocked: 'Unlocked', locking: 'Locking\u2026', unlocking: 'Unlocking\u2026', jammed: 'Jammed', open: 'Open', closed: 'Closed', opening: 'Opening\u2026', closing: 'Closing\u2026'};
 function camShortcut(ctx, sec, e) {
@@ -13541,6 +13545,7 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 
 /* sheets */
 #sheet-root .sheet{max-height:calc(100% - 40px)}
+.pg[data-kb]:not([data-layout=phone]) #sheet-root .sheet{top:calc((100% - var(--kb,0px)) / 2);max-height:calc(100% - 40px - var(--kb,0px))}   /* 190: centered in what the keyboard leaves */
 /* GitHub #41: the popup's floating Close, once it's scrolled past its heading (sheetFloatX). Sticky with no height, so nothing moves. */
 #sheet-root .sheet-fx{position:sticky;top:10px;height:0;z-index:9;display:flex;justify-content:flex-end;pointer-events:none;opacity:0;transition:opacity .18s}
 #sheet-root .sheet[data-scrolled] .sheet-fx{opacity:1}
@@ -14344,7 +14349,7 @@ const shade = e => e.kind === 'cover' && !e.access, gate = e => e.kind === 'cove
 const CARD_REG = [
 {id: 'clock', name: 'Clock', icon: 'clock', sizes: 'swl', kind: 'House', open: 'clock-tools', menu: 'tile-card', match: id => id === 'clock', items: () => one('clock', 'Clock', 'Time, timers and what\u2019s running')},
 {id: 'status', name: 'Around the house', icon: 'home', sizes: 'wl', kind: 'House', open: 'alerts', menu: 'tile-card', match: id => id === 'status', items: () => one('status', 'Around the house', 'What needs attention, lights on, what\u2019s playing')},
-{id: 'sc', name: 'Shortcuts', icon: 'grid', sizes: 'wl', kind: 'House', open: 'tiles-open', menu: 'tile-card', match: id => id === 'sc', available: ({p}) => p.shortcuts.length > 0, items: () => one('sc', 'Shortcuts', 'Scripts, scenes and more')},
+{id: 'sc', name: 'Favorites', icon: 'grid', sizes: 'wl', kind: 'House', open: 'tiles-open', menu: 'tile-card', match: id => id === 'sc', available: ({p}) => p.shortcuts.length > 0, items: () => one('sc', 'Shortcuts', 'Scripts, scenes and more')},
 {id: 'energy', name: 'Energy', icon: 'bolt', sizes: 'swl', kind: 'House', open: 'tiles-open', menu: 'tile-card', match: id => id === 'energy', available: ({p, energy, states}) => !!energyParts(p.energy ? p : {...p, energy: 'auto'}, energy?.rates, states), items: () => one('energy', 'Energy', 'Power now and the last six hours')},
 {id: 'announce', name: 'Announcements', icon: 'megaphone', sizes: 'swl', kind: 'House', open: 'nav', page: 'announce', menu: 'tile-card', match: id => id === 'announce', available: ({p, annInstalled}) => !!annInstalled && hasService(p, 'announce'), items: () => one('announce', 'Announcements', 'Speaker groups and Announce')},
 {id: 'timers', name: 'Timers', icon: 'clock', sizes: 'sw', kind: 'House', open: 'timer-open', menu: 'tile-card', match: id => id === 'timers', items: () => one('timers', 'Timers', 'Start one with a tap')},
@@ -14676,7 +14681,7 @@ return {cls: 'tt-ann', label: `Announcements: ${who}`, body: `${tlHd('megaphone'
 },
 sc: (ctx, id, z) => {
 const items = ctx.p.shortcuts.map(x => shortcutItem(ctx.m, x)).filter(Boolean).slice(0, z === 'l' ? 8 : 4);
-return {cls: 'tt-scs', label: 'Shortcuts', body: `${tlHd('grid', 'Shortcuts')}<div class="tt-scg">${items.map(x => shortcutButton(x, {...ctx, arrange: null})).join('')}</div>`};
+return {cls: 'tt-scs', label: 'Favorites', body: `${tlHd('grid', 'Favorites')}<div class="tt-scg">${items.map(x => shortcutButton(x, {...ctx, arrange: null})).join('')}</div>`};
 },
 energy: (ctx, id, z) => {
 const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
@@ -14860,7 +14865,7 @@ script: (ctx, id, z) => TILE_VIEWS.action(ctx, id, z),
 action: (ctx, id, z) => {
 const e = ctx.m.entities[id];
 if (!e) return null;
-const name = tlName(ctx, id, e.fullName || e.name), what = {scene: 'Scene', script: 'Script', input_button: 'Button'}[e.domain] || 'Shortcut', running = e.domain === 'script' && e.state === 'on';
+const name = tlName(ctx, id, e.fullName || e.name), what = {scene: 'Scene', script: 'Script', input_button: 'Button'}[e.domain] || 'Favorite', running = e.domain === 'script' && e.state === 'on';
 const say = !e.available ? 'Offline' : running ? 'Running' : what;
 const ph = shortcutPhoto(ctx, id);
 return {cls: `tt-act${running ? ' on' : ''}${e.available ? '' : ' unavail'}${ph.cls}`, label: `${name}, ${say.toLowerCase()}`,
@@ -15209,7 +15214,7 @@ const c = cardOf(s.id, ctx.m), close = `<span class="end"><button class="iconbtn
 const row = (attrs, ic, label, sub = '') => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${esc(label)}<span>${esc(sub)}</span></button>`;
 const own = {
 clock: row('data-act="timer-open"', 'clock', 'Start a timer', 'Timers & watching') + row('data-act="alarms-open"', 'bell', 'Alarms', 'Set one for anyone in the house') + row('data-act="clock"', 'clockmode', 'Screen saver', 'Night Clock or another'),
-sc: row('data-act="add-sc"', 'plus', 'Add shortcuts', 'Scripts, scenes, lights & more'),
+sc: row('data-act="add-sc"', 'plus', 'Add favorites', 'Scripts, scenes, lights & more'),
 chores: choresMineSwitch(ctx),
 status: row('data-act="alerts"', 'alert', 'Everything that needs attention', ''),
 energy: row('data-act="tiles-open" data-id="energy"', 'bolt', 'Energy now', 'The last six hours'),
@@ -15335,7 +15340,7 @@ const evs = (ctx.events || []).filter(e => e.end > ctx.now).slice(0, 20);
 return `${head('calendar', 'Calendar', `${evs.length} event${evs.length === 1 ? '' : 's'}`)}<div class="tt-list">${evs.map(e => li(`data-act="cal-event" data-v="${esc(e.key)}" role="button" tabindex="0" style="--c:${esc(e.color)}"`, '<i class="tt-evbar"></i>', e.title, `${whenText(e, ctx.now, ctx.use24, ctx.p.upNextDate)}${e.where ? ` \u00b7 ${e.where}` : ''}`)).join('') || '<p class="hint">Nothing on the calendar this week.</p>'}</div>`;
 }
 if (id === 'people') return `${head('people', 'Family', `${m.people.filter(x => x.home).length} of ${m.people.length} home`)}<div class="tt-list">${m.people.map(x => `<button class="tt-li2" data-act="person" data-id="${esc(x.id)}">${avatar(x, ctx.hassUrl)}<div><b>${esc(x.name)}</b><small>${esc(x.label)}${x.battery != null ? ` \u00b7 phone ${tlR(x.battery)}%` : ''}</small></div></button>`).join('')}</div>`;
-if (id === 'sc') return `${head('grid', 'Shortcuts', `${ctx.p.shortcuts.length}`)}<div class="tt-scg big">${ctx.p.shortcuts.map(x => shortcutButton(shortcutItem(m, x), {...ctx, arrange: null})).join('')}</div>`;
+if (id === 'sc') return `${head('grid', 'Favorites', `${ctx.p.shortcuts.length}`)}<div class="tt-scg big">${ctx.p.shortcuts.map(x => shortcutButton(shortcutItem(m, x), {...ctx, arrange: null})).join('')}</div>`;
 if (id === 'sports') return `${head('trophy', 'Games', '')}<div class="tt-list">${shownGames(ctx.states, ctx.p, ctx.now).map(g => li(`data-act="team-open" data-id="${esc(g.id)}" role="button" tabindex="0"`, icon('trophy'), g.kind === 'show' ? g.show.name : `${g.team.abbr} ${g.home ? 'vs' : 'at'} ${g.opp.abbr}`, gameStatus(g, ctx.now, {use24: ctx.use24}))).join('')}</div>`;
 if (id === 'energy') {
 const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
@@ -15425,7 +15430,7 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:var(--accen
     <div class="sect-t">Add</div><div class="actions-list">
       ${m.cameras.length ? row('data-act="home-cam-open"', 'camera', 'A camera', 'Which one Home shows') : ''}
       ${(m.mediaAll || m.players).length ? row('data-act="home-add"', 'speaker', 'A speaker or TV', 'This display\u2019s players') : ''}
-      ${row('data-act="add-sc"', 'grid', 'A shortcut', 'Scripts, scenes, lights & more')}
+      ${row('data-act="add-sc"', 'grid', 'A favorite', 'Scripts, scenes, lights & more')}
       ${row('data-act="hacard-new"', 'layout', 'A Home Assistant card', 'Any Lovelace card, in YAML')}
       ${!m.rooms[p.room] ? row('data-act="space-add"', 'plus', 'A device to the Custom Home room', 'Lights, locks, doors & more') : row('data-act="set-open" data-v="find"', 'search', 'A device to the room card', 'Find a Device, then Move to another room')}
       ${row('data-act="set-open" data-v="home"', 'settings', 'Home Page settings', '')}
@@ -15567,7 +15572,7 @@ return card('Refresh', row('refresh-page', 'refresh', 'Refresh the dashboard', '
 function resetSheet(s) {
 return s.step === 2
 ? `${backupHead('alert', 'Erase this device\u2019s settings?', '', true)}
-    <p class="fix">This permanently erases this device\u2019s PG Dash customizations, including its theme, shortcuts, names, order and hidden items. It can\u2019t be undone, and you\u2019ll need to go through first-run setup again. Home Assistant and your other displays aren\u2019t changed.</p>
+    <p class="fix">This permanently erases this device\u2019s PG Dash customizations, including its theme, favorites, names, order and hidden items. It can\u2019t be undone, and you\u2019ll need to go through first-run setup again. Home Assistant and your other displays aren\u2019t changed.</p>
     <div class="sheet-actions" data-key="reset-2"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn danger" data-act="reset-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Resetting\u2026' : 'Reset Dashboard'}</button></div>`
 : `${backupHead('alert', 'Are you sure?', 'This resets PG Dash on this device to its factory settings.', true)}
     <p class="fix">To keep a copy of how it\u2019s set up now, cancel and choose Export settings first.</p>
@@ -15575,7 +15580,7 @@ return s.step === 2
 }
 function exportSheet(s, {displays, own, can}) {
 const list = Object.values(displays).sort((a, b) => (b.id === own) - (a.id === own) || a.name.localeCompare(b.name));
-return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, shortcuts and pages')}
+return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, favorites and pages')}
     ${list.length > 1 ? `<div class="set-row"><div><b>Display</b><span>Any display that uses this Home Assistant account</span></div><select class="field" data-export-id aria-label="Display to export">${list.map(p => `<option value="${esc(p.id)}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.id === own ? ' (this one)' : ''}</option>`).join('')}</select></div>` : ''}
     <p class="fix">The file lists names of your rooms, devices and people. It has no passwords, PINs or sign-in details.</p>
     ${can.save ? '' : `<p class="fix"><b>This display\u2019s kiosk app can\u2019t save files from a page.</b> Open PG Dash on a phone or computer with the same Home Assistant account, and export this display from there. Or copy the settings as text here.</p>`}
@@ -15601,7 +15606,7 @@ const row = (a, b) => `<div><span>${a}</span><b>${esc(b)}</b></div>`;
 return `${backupHead('upload', `Import \u201c${esc(s.file.settings.name || 'these settings')}\u201d?`, esc([from, fileDate(s.file.exportedAt)].filter(Boolean).join(' \u00b7 ')))}
     <div class="import-sum">
       ${row('Theme', skins[q.skin]?.[0] || q.skin)}${row('Home room', m.rooms[q.room]?.name || 'None')}
-      ${row('Shortcuts', String(q.shortcuts.length))}${row('Renamed items', String(Object.keys(q.aliases).length))}${row('Hidden items', String(hiddenCount))}${row('Pages', String(q.services.length + 1))}
+      ${row('Favorites', String(q.shortcuts.length))}${row('Renamed items', String(Object.keys(q.aliases).length))}${row('Hidden items', String(hiddenCount))}${row('Pages', String(q.services.length + 1))}
     </div>
     ${notes.map(n => `<p class="hint import-note">${icon('alert')}<span>${n}</span></p>`).join('')}
     ${d.layout ? `<div class="set-row"><div><b>Layout and motion</b><span>${s.fit ? `From the file: ${layouts[d.layout] || 'Auto'}${d.animations === false ? ', animations off' : ''}` : `This display keeps its own: ${layouts[p.layout] || 'Auto'}`}</span></div>
@@ -15749,12 +15754,12 @@ const items = {...Object.fromEntries(ts.map(t => [t.id, {name: shortName(t, p?.a
 return {items, std: layout?.name === 'wide' ? padColumns([...dealBlocks(ids, Math.min(ids.length, 3)), ...(side.length ? [side] : [])], 3) : [[...ids, ...side]]};
 }
 function climatePicker({m, p}) {
-return {title: 'Climate shortcuts', note: `<b>${climateShortcutIds(m, p).length}</b> of up to ${CLIMATE_SC_MAX}`, source: 'climate'};
+return {title: 'Climate favorites', note: `<b>${climateShortcutIds(m, p).length}</b> of up to ${CLIMATE_SC_MAX}`, source: 'climate'};
 }
 function climateShortcutsCard(ctx) {
 const ids = climateShortcutIds(ctx.m, ctx.p), edit = ctx.arrange === 'climate-sc';
 if (!ids.length) return '';
-return `<section class="card csc${edit ? ' editing' : ''}" data-key="csc"><div class="card-h"><h3>Shortcuts</h3>${edit ? '' : `<span class="end"><button class="iconbtn sm" data-act="climate-sc-add" title="Add a shortcut" aria-label="Add a shortcut">${icon('plus')}</button></span>`}</div>
+return `<section class="card csc${edit ? ' editing' : ''}" data-key="csc"><div class="card-h"><h3>Favorites</h3>${edit ? '' : `<span class="end"><button class="iconbtn sm" data-act="climate-sc-add" title="Add a favorite" aria-label="Add a favorite">${icon('plus')}</button></span>`}</div>
     <div class="shortcuts csc-list" ${sectionAttr('climate-sc')}>${ids.map(id => climateShortcut(ctx, ctx.m.entities[id])).join('')}</div></section>`;
 }
 function climateShortcut(ctx, e) {
@@ -16026,7 +16031,7 @@ const [, name, ic] = pageInfo(page, ctx.p), can = canAdjust(ctx, page);
 const row = (attrs, i, label, sub) => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(i)}</span>${label}<span>${sub}</span></button>`;
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon(ic)}</span><div><h2>${esc(name)}</h2><span>Page on this display</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="actions-list">
-      ${page === 'home' && !ctx.p.locked ? row('data-act="classic-add"', 'plus', 'Add a card', 'Hidden cards, a camera, a speaker or TV, a shortcut') : ''}
+      ${page === 'home' && !ctx.p.locked ? row('data-act="classic-add"', 'plus', 'Add a card', 'Hidden cards, a camera, a speaker or TV, a favorite') : ''}
       ${can ? row(adjustAct(page), 'grip', 'Adjust layout', 'Move things around') : ''}
       ${can && isAdjusted(ctx, page) ? row(resetAct(page), 'refresh', 'Standard layout', 'Put everything back') : ''}
       ${page === 'security' && securityBlocks(ctx).std.flat().includes(SUMMARY) ? row(`data-act="hide-item" data-sec="${SEC_CARDS}" data-id="${SUMMARY}"`, 'eyeoff', 'Hide security status', 'Settings \u2192 Hidden Items brings it back') : ''}
@@ -16237,7 +16242,7 @@ return `<button class="pick ${on ? 'sel' : ''}" data-act="pick" data-id="${LIGHT
 // \u2500\u2500 src/ui/quick.js
 const PRESET_INFO = {
 house: ['home', () => 'Every page and every room'],
-bedroom: ['bed', room => `Every page and every room, with ${room ? `${room}\u2019s` : 'the room\u2019s'} own shortcuts`],
+bedroom: ['bed', room => `Every page and every room, with ${room ? `${room}\u2019s` : 'the room\u2019s'} own favorites`],
 kid: ['bear', (room, media) => `Climate, ${media ? 'Media, ' : ''}Calendar and Family, for ${room || 'the Home room'} only`],
 guest: ['sofa', room => `Media, for ${room || 'the Home room'} only`],
 };
@@ -16257,7 +16262,7 @@ const rooms = Object.keys(m.rooms), roomStates = rooms.map(id => roomOn(p, m, id
 const roomNote = !using.length ? 'Rooms, Climate and Media are off, so these don\u2019t show anywhere yet.'
 : `Shown on ${using.length > 1 ? `${using.slice(0, -1).join(', ')} and ${using[using.length - 1]}` : using[0]}. ${p.rooms === 'all' ? 'Rooms you add to Home Assistant later show up too.' : 'Rooms you add to Home Assistant later stay off.'}`;
 const groups = quickGroups(p, m), shortcuts = quickShortcuts(p, m, s.offered);
-if (shortcuts.length) groups.push({key: 'shortcuts', title: 'Shortcuts on Home', items: shortcuts});
+if (shortcuts.length) groups.push({key: 'shortcuts', title: 'Favorites on Home', items: shortcuts});
 const open = s.open || [];
 const label = i => {
 if (i.sec === 'calendars') return m.calendars.find(c => c.id === i.id)?.name || i.id;
@@ -16459,7 +16464,7 @@ temp ? row(`data-act="reading-rooms" ${idA} data-k="${cls}"`, cls === 'humidity'
 temp && cls === 'temperature' && p.inside !== id ? row(`data-act="source" data-k="inside" data-v="${esc(id)}"`, 'home', 'Use it for the Inside tile', 'On Home') : '',
 m.contacts?.some(c => c.id === id) ? row(`data-act="contact-open" ${idA}`, 'door', 'Change type', 'Outside door, window, inside door, or left out') : '',
 PLACEABLE.has(domain) ? row(`data-act="place-open" ${idA}`, 'grid', byHand || (w.state === 'on' && m.entities[id]?.room) ? 'Change its room' : 'Add to a room', byHand ? (m.rooms[p.placed[id]]?.name || 'No room') : 'On this display') : '',
-SHORTCUTTABLE.has(domain) ? menuSwitch('shortcut-toggle', 'sparkle', 'On Home\u2019s shortcuts', 'On this display\u2019s Home', p.shortcuts.includes(id), idA) : '',
+SHORTCUTTABLE.has(domain) ? menuSwitch('shortcut-toggle', 'sparkle', 'On Home\u2019s favorites', 'On this display\u2019s Home', p.shortcuts.includes(id), idA) : '',
 m.vehicles?.[id] ? row(`data-act="vehicle-set" ${idA} data-v="house"`, 'home', 'It\u2019s part of the house', 'Not a car') : reg.device_id && (p.vehicleKinds?.[reg.device_id] === 'house' || ['climate', 'lock'].includes(domain)) ? row(`data-act="vehicle-set" ${idA} data-v="car"`, 'eyeoff', 'It\u2019s part of a car', 'Leave it out of the house') : '',
 byHand ? row(`data-act="place-undo" ${idA}`, 'minus', 'Undo adding it', 'Back to automatic') : '',
 known ? row(`data-act="rename" ${idA}`, 'pencil', 'Rename', p.aliases[id] ? 'Renamed \u00b7 this display only' : 'On this display only') : '',
@@ -16710,7 +16715,7 @@ return `${updateCard(ctx)}<section class="card about" data-key="about">
         ${kv([...(d ? [['System', OS_NAMES[d.os] || 'Unknown'], ...(d.screen ? [['Screen', d.screen.join(' \u00d7 ')]] : []), ['Viewport', `${d.width} \u00d7 ${d.height} at ${d.ratio}\u00d7`]] : []), ['Dashboard area', `${layout.width} \u00d7 ${layout.height}${layout.zoom === 1 ? '' : ` at ${Math.round(layout.zoom * 100)}%`}`],
 ...(d ? [['Orientation', d.width > d.height ? 'Landscape' : 'Portrait']] : []), ['Browser', browser ? `${browser.name}${browser.version ? ` ${browser.version}` : ''}` : 'Unknown']])}
         <div class="sect-t">This dashboard</div>
-        ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms \u00b7 ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights \u00b7 ${m.players.length} players \u00b7 ${m.shortcuts.length} shortcuts`], ['Made by', '\u00a9 2026 Power Geek Technologies \u00b7 MIT license']])}
+        ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms \u00b7 ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights \u00b7 ${m.players.length} players \u00b7 ${m.shortcuts.length} favorites`], ['Made by', '\u00a9 2026 Power Geek Technologies \u00b7 MIT license']])}
       </section>${haCard(ctx)}${githubCard()}${tutorialCard()}${supportCard()}`;
 }
 function haCard({haInfo, admin}) {
@@ -17036,13 +17041,13 @@ return setCard('', tilesSettings(ctx) + (tilesOn(p, layout) ? '' : classicPhotoR
 + pageLayoutRow(ctx, 'home', `Fixed in the ${LAYOUT_NAMES[layout.name]} layout \u00b7 larger screens can rearrange it`), {key: 'home-style'})
 + homeCardsCard(ctx)
 + setCard('Around the house', `${setToggle('statusCard', p.statusCard, 'Show Around the house', statusNote(p, layout))}${p.statusCard && sec ? secureRow(p) : ''}${p.statusCard && sec && homeKind(layout.name) ? setToggle('statusAuto', p.statusAuto, 'Open it for something new', p.statusAuto ? 'Opens for anything new \u00b7 collapses once dealt with' : 'Off \u00b7 a collapsed card only updates its number') : ''}`, {key: 'status-set'})
-+ setCard('', `<div class="set-row inline"><div><b>Shortcuts</b><span>${p.shortcuts.length} \u00b7 lights, scenes, scripts and more</span></div><span class="row-end">${p.shortcuts.length > 1 ? `<button class="chip" data-act="sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="add-sc">${icon('plus')}Choose</button></span></div>`, {key: 'sc-set'})
++ setCard('', `<div class="set-row inline"><div><b>Favorites</b><span>${p.shortcuts.length} \u00b7 lights, scenes, scripts and more</span></div><span class="row-end">${p.shortcuts.length > 1 ? `<button class="chip" data-act="sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="add-sc">${icon('plus')}Choose</button></span></div>`, {key: 'sc-set'})
 + hiddenCard(p, [`room:${homeRoomId(ctx) || p.room}`, `scenes:${p.room}`]);
 }
 const ROOM_TILE_NOTES = {large: 'Every room gets a large square tile', short: 'Shorter tiles, so more rooms fit on screen',
 photos: 'Area photos on tiles \u00b7 rooms without one get short tiles'};
 const DEVICE_TILE_NOTES = {auto: 'Small on phones and Mini, large on bigger screens', large: 'Large tiles, as before', small: 'Short tiles, so a room\u2019s devices fit without scrolling',
-smallphoto: 'Small \u00b7 photos show round, Home\u2019s shortcuts too', photo: 'Large tiles \u00b7 a device with a photo shows it behind its tile, the rest stay large \u00b7 Home\u2019s shortcuts too'};
+smallphoto: 'Small \u00b7 photos show round, Home\u2019s favorites too', photo: 'Large tiles \u00b7 a device with a photo shows it behind its tile, the rest stay large \u00b7 Home\u2019s favorites too'};
 function noNameCard(m, p) {
 const n = (p.roomsNoName || []).filter(id => m.rooms[id]?.picture).length;
 return setCard('', setToggle('photoNames', p.photoNames !== false, 'Names on photos', p.photoNames !== false ? 'Room names over photos \u00b7 Rooms and Tiles' : 'Off \u00b7 photos alone \u00b7 names stay for screen readers and while arranging'), {key: 'rooms-photonames'})
@@ -17107,7 +17112,7 @@ return pageCard(ctx, 'climate')
 }
 function climateScSetting(m, p) {
 const n = p.climateShortcuts.filter(id => m.entities[id]).length;
-return setCard('Shortcuts', `<div class="set-row inline"><div><b>On the Climate page</b><span>${n ? `${n} of up to ${CLIMATE_SC_MAX}` : 'A light, switch, fan or shade, one tap away'}</span></div><span class="row-end">${n > 1 ? `<button class="chip" data-act="climate-sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="climate-sc-add">${icon('plus')}${n ? 'Choose' : 'Add a shortcut'}</button></span></div>`, {key: 'climate-sc-card'});
+return setCard('Favorites', `<div class="set-row inline"><div><b>On the Climate page</b><span>${n ? `${n} of up to ${CLIMATE_SC_MAX}` : 'A light, switch, fan or shade, one tap away'}</span></div><span class="row-end">${n > 1 ? `<button class="chip" data-act="climate-sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="climate-sc-add">${icon('plus')}${n ? 'Choose' : 'Add a shortcut'}</button></span></div>`, {key: 'climate-sc-card'});
 }
 function stepsCard(m, p) {
 if (!m.climates.length) return '';
@@ -17620,7 +17625,7 @@ const choice = (value, picked, art, label, range, note, tag = '') => `<button cl
 const QUESTIONS = {
 start: () => ['Set up this display', 'Start a new display, or share the settings of one you\u2019ve already set up.'],
 name: s => ['What should this device be called?', s.start === 'sync' ? 'So you can tell your synced devices apart, such as Sam\u2019s phone or Office Mac.' : 'Such as Kitchen tablet or Sam\u2019s phone. It tells your displays apart, and you can change it in Settings.'],
-syncWith: s => ['Which display should this sync with?', `This device takes that display\u2019s pages, rooms, theme and shortcuts. That display isn\u2019t changed. After this, a change on either one shows on both. Next, choose what kind of device this is.${s.user ? ` Only displays set up while signed in to Home Assistant as ${esc(s.user)} are listed.` : ''}`],
+syncWith: s => ['Which display should this sync with?', `This device takes that display\u2019s pages, rooms, theme and favorites. That display isn\u2019t changed. After this, a change on either one shows on both. Next, choose what kind of device this is.${s.user ? ` Only displays set up while signed in to Home Assistant as ${esc(s.user)} are listed.` : ''}`],
 leftover: s => { const one = leftoversFor(s).length === 1;
 return [`This device has ${one ? 'a display' : 'displays'} of its own saved`, `${one ? 'It was' : 'They were'} set up on this device before. Once it syncs, ${one ? 'it isn\u2019t' : 'they aren\u2019t'} used here any more. The display you\u2019re syncing with isn\u2019t changed either way.`]; },
 os: () => ['What does this device run?', 'For a converted device, choose what it runs now.'],
@@ -17721,7 +17726,7 @@ hold: s => ['Press and hold for more', `<p id="lesson-how"><b>Press and hold</b>
     <div class="lesson-stage">${lamp(s)}</div>
     ${say(s.short ? `That was a tap, so the lamp turned ${s.on ? 'on' : 'off'}. Now keep your finger down a little longer.` : 'Keep your finger still while you hold.')}`,
 `<button class="chip" data-act="lesson-open">${icon('hand')}Open the menu without holding</button>`],
-menu: s => ['That\u2019s the menu', `<p>Most things on the dashboard have one: lights, rooms, doors, speakers, shortcuts. It starts with what that thing can do. Tap a line to see what it\u2019s for, or go on.</p>
+menu: s => ['That\u2019s the menu', `<p>Most things on the dashboard have one: lights, rooms, doors, speakers, favorites. It starts with what that thing can do. Tap a line to see what it\u2019s for, or go on.</p>
     <div class="actions-list lesson-menu">${MENU.map(([ic, label, note], i) => `<button class="gn" data-act="lesson-pick" data-v="${i}" aria-pressed="${s.picked === i}" data-key="lm-${i}"><span class="st" style="background:var(--track)">${icon(ic)}</span>${esc(label)}${s.picked === i ? `<span class="note">${esc(note)}</span>` : ''}</button>`).join('')}</div>`, NEXT],
 page: s => ['Hold an open space to rearrange', `<div class="lesson-stage">${PAGE_ART}</div><p>Press and hold an <b>empty part of a page</b>, between or around the cards, and choose <b>Adjust layout</b> to move things where you want them. It\u2019s saved for this display only.</p>
     <p>Prefer not to hold? Settings has the same choices: each page\u2019s layout is in its own section, and Find a Device can rename, add or hide things.</p>`,
@@ -20565,7 +20570,7 @@ html = moreSheet(ctx, this._more, this._view);
 }
 else if (s.type === 'hapage') html = haPageSheet(s);
 else if (s.type === 'picker' && s.target === 'climate') html = pickerSheet(ctx.m, ctx.p.climateShortcuts, s.group, s.q, climatePicker(ctx), ctx.p.showIds);
-else if (s.type === 'picker' && s.target === 'camera') html = pickerSheet(ctx.m, camScIds(ctx, s.cam), s.group, s.q, {title: 'Camera shortcuts', note: `${esc(itemName(ctx.m, s.cam))} \u00b7 <b>${camScIds(ctx, s.cam).length}</b> of up to ${CAM_SC_MAX} \u00b7 every display`, source: 'camera'}, ctx.p.showIds);
+else if (s.type === 'picker' && s.target === 'camera') html = pickerSheet(ctx.m, camScIds(ctx, s.cam), s.group, s.q, {title: 'Camera favorites', note: `${esc(itemName(ctx.m, s.cam))} \u00b7 <b>${camScIds(ctx, s.cam).length}</b> of up to ${CAM_SC_MAX} \u00b7 every display`, source: 'camera'}, ctx.p.showIds);
 else if (s.type === 'picker' && s.target === 'lightmon') html = pickerSheet(ctx.m, ctx.p.lightsIgnored, s.group, s.q, lightMonPicker(ctx.p), ctx.p.showIds);
 else if (s.type === 'picker' && s.target === 'pgbutton') { const pk = pgPicker(ctx, this._tabs()); html = pickerSheet(ctx.m, pk.chosen, s.group, s.q, pk, ctx.p.showIds); }
 else if (s.type === 'picker') html = s.target === 'clock' ? pickerSheet(ctx.m, clockActions(ctx.p.clock), s.group, s.q, clockPicker(ctx.m, ctx.p), ctx.p.showIds) : pickerSheet(ctx.m, ctx.p.shortcuts, s.group, s.q, null, ctx.p.showIds);
@@ -20758,6 +20763,11 @@ const kb = !!this._layoutInfo && !turned && shorter && (this._typing() || (touch
 if (kb) L = this._layoutInfo;
 else if (this._layoutInfo && L.name !== this._layoutInfo.name && this._typing()) L = {...L, name: this._layoutInfo.name, tiny: this._layoutInfo.tiny};
 if (!kb) { this._layoutH = scr.height; this._layoutW = scr.width; this._layoutWide = L.width > L.height; this._orient = orient; }
+const kbH = kb ? Math.max(0, Math.round(this._layoutH - scr.height)) : 0;
+pg.toggleAttribute('data-kb', kbH > 0);
+pg.style.setProperty('--kb', `${kbH}px`);
+if (kbH && kbH !== this._kbH) requestAnimationFrame(() => this.shadowRoot?.activeElement?.scrollIntoView?.({block: 'nearest'}));
+this._kbH = kbH;
 pg.toggleAttribute('data-edge-top', scr.top < 1);
 pg.style.setProperty('--pg-h', `${Math.round(kb ? this._layoutH : scr.height)}px`);
 pg.style.setProperty('--z', L.zoom);
@@ -22657,7 +22667,7 @@ return;
 case 'tile-change': {
 const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i], c = it && cardOf(it.card, m);
 if (!c) return;
-this._sheet = {type: 'tile-add', screen, kind: c.kind, q: '', change: el.dataset.v, title: c.id === 'camera' ? 'Change camera' : 'Change speaker or TV'};
+this._sheet = {type: 'tile-add', screen, kind: c.kind, q: '', change: el.dataset.v, title: c.id === 'camera' ? 'Change camera' : 'Change media player'};
 return this._render();
 }
 case 'tile-change-do': {
@@ -22881,7 +22891,7 @@ return this._save({ptzPresets});
 if (sec === 'shortcuts') {
 const before = this._profile.shortcuts, shortcuts = before.filter(x => x !== id);
 if (!shortcuts.length) this._arrange = null;
-this._toast(`${name} removed from shortcuts`, 'check', () => this._save({shortcuts: before}));
+this._toast(`${name} removed from favorites`, 'check', () => this._save({shortcuts: before}));
 return this._save({shortcuts});
 }
 if (sec === 'ann') {
@@ -22944,8 +22954,8 @@ case 'shortcut-toggle': {
 if (!e && !this._profile.placed[id] && this._hass.states[id]) await this._save({placed: {...this._profile.placed, [id]: ''}});
 if (!this._model.entities[id] && !this._model.fxItem?.(id)) return;
 const before = this._profile.shortcuts, had = before.includes(id), name = itemName(this._model, id);
-if (!had && before.length >= 24) return this._toast('There\u2019s room for 24 shortcuts. Remove one first.', 'alert');
-this._toast(had ? `${name} removed from shortcuts` : `${name} added to shortcuts`, 'check', () => this._save({shortcuts: before}));
+if (!had && before.length >= 24) return this._toast('There\u2019s room for 24 favorites. Remove one first.', 'alert');
+this._toast(had ? `${name} removed from favorites` : `${name} added to favorites`, 'check', () => this._save({shortcuts: before}));
 return this._save({shortcuts: had ? before.filter(x => x !== id) : [...before, id]});
 }
 case 'cam-live': {

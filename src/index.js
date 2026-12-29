@@ -2555,6 +2555,12 @@ class PgDash extends HTMLElement {
     if (kb) L = this._layoutInfo;   // the keyboard changes nothing: same layout, same size, so nothing redraws under the finger
     else if (this._layoutInfo && L.name !== this._layoutInfo.name && this._typing()) L = {...L, name: this._layoutInfo.name, tiny: this._layoutInfo.tiny};
     if (!kb) { this._layoutH = scr.height; this._layoutW = scr.width; this._layoutWide = L.width > L.height; this._orient = orient; }
+    // 190: what the keyboard covers, so a popup with a text box (Rename, search) moves up above it instead of sitting under it.
+    const kbH = kb ? Math.max(0, Math.round(this._layoutH - scr.height)) : 0;
+    pg.toggleAttribute('data-kb', kbH > 0);
+    pg.style.setProperty('--kb', `${kbH}px`);
+    if (kbH && kbH !== this._kbH) requestAnimationFrame(() => this.shadowRoot?.activeElement?.scrollIntoView?.({block: 'nearest'}));
+    this._kbH = kbH;
     pg.toggleAttribute('data-edge-top', scr.top < 1);   // no Home Assistant header above: keep clear of the status bar and notch
     pg.style.setProperty('--pg-h', `${Math.round(kb ? this._layoutH : scr.height)}px`);
     pg.style.setProperty('--z', L.zoom);
