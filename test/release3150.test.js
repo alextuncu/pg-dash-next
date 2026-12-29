@@ -142,3 +142,24 @@ test('176: a light or fan can Ask before switching: its hold menu and popup offe
   const html = menuSheet({m, p, states: ha.states}, {id: 'light.desk', section: 'room:den'});
   assert.match(html, /data-act="ask-first"[^>]*>[\s\S]*?Ask before switching/);
 });
+
+test('177: the bug report redactor takes out names, IDs, addresses and tokens, and keeps versions', async () => {
+  const {redact, bugReport, noteError, caughtErrors, domainCounts} = await import('../src/core/bugreport.js');
+  const t = redact('Sam’s Kitchen Lamp (light.kitchen_lamp) at http://10.0.0.5:8123/x, 192.168.1.20, fe80::1:2:3:4, nas.local, me@example.com, token eyJabc.def.ghi and abcdefghijklmnopqrstuvwxyz0123456789; PG Dash 3.15.0, Chrome 138', ['Sam', 'Kitchen Lamp', 'Kitchen']);
+  for (const bad of ['Sam', 'Kitchen', 'light.kitchen', '10.0.0.5', '192.168', 'fe80', 'nas.local', 'example.com', 'eyJ', 'abcdefghijklmnop']) assert.ok(!t.includes(bad), `${bad} in: ${t}`);
+  assert.match(t, /<name>’s <name> \(<id>\)/);
+  assert.match(t, /3\.15\.0, Chrome 138/);
+  assert.equal(redact('Den', ['Den']), '<name>');
+  assert.equal(redact('Golden', ['Den']), 'Golden', 'only whole words');
+  for (let i = 0; i < 25; i++) noteError('test', new Error(`boom ${i} in switch.garage_heater`));
+  assert.equal(caughtErrors().length, 20);
+  assert.deepEqual(domainCounts({'light.a': {}, 'light.b': {}, 'sensor.c': {}}), [['light', 2], ['sensor', 1]]);
+  const r = bugReport({version: '3.15.0', installed: '3.15.0', browser: {name: 'Chrome', version: 138}, ha: '2026.12.1', layout: 'tablet', width: 1280, height: 800, ratio: 2, theme: 'auto · flat', pages: ['rooms'], kiosk: true,
+    states: {'person.sam': {attributes: {friendly_name: 'Sam'}}, 'light.x': {}}, names: ['Sam'], errors: caughtErrors()});
+  assert.match(r, /PG Dash: 3\.15\.0\n/); assert.match(r, /Home Assistant: 2026\.12\.1/); assert.match(r, /Kiosk Satellite: yes/);
+  assert.match(r, /Entities: light 1, person 1/);
+  assert.match(r, /boom 24 in <id>/); assert.ok(!/boom 4 /.test(r), 'the newest 20');
+  assert.ok(!/Sam|garage_heater/.test(r));
+  assert.equal(redact('HeadlessChrome/159.0.0.0 Safari', []), 'HeadlessChrome/159.0.0.0 Safari', 'a version is not an address');
+  assert.match(bugReport({ha: '2026.12.1', names: ['Home', 'Light'], states: {'light.a': {}}}), /Home Assistant: 2026\.12\.1[\s\S]*Entities: light 1/, 'its own words stay');
+});

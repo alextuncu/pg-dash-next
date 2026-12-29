@@ -13454,6 +13454,7 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .find-list .pick .st{background:none;color:var(--ink3)}.find-list .find-on .st{color:var(--good)}.find-list .find-add .st{color:var(--accent)}
 .find-why{margin-top:0}.find-often{margin:2px 0 4px}
 /* 191: Find a Device fills the pane, and its results are one- or two-line rows, several across on a wide screen */
+#sheet-root .bug-pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--track);border-radius:12px;padding:12px 14px;margin:0 0 12px;max-height:50vh;overflow:auto;user-select:text}
 .set-pane .set-col.set-wide{max-width:none;columns:auto}
 .find-list .players-pick{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));max-height:none;overflow:visible;gap:6px}
 .find-list .pick.find-row{min-height:0;padding:8px 10px;gap:10px;border-radius:14px}
@@ -16467,6 +16468,11 @@ function pickedRow(ctx, i, w, sel) {
 const ok = PLACEABLE.has(i.domain || i.id.split('.')[0]) && w.state !== 'no', on = ok && sel.includes(i.id);
 return `<button class="pick find-pick${on ? ' sel' : ''}${ok ? '' : ' find-cant'}" ${ok ? `data-act="find-pick" data-id="${esc(i.id)}" aria-pressed="${on}"` : 'disabled'} data-key="fp-${esc(i.id)}"><span class="ic">${icon(iconFor(i.id, i.name))}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(i.kind)} \u00b7 ${esc(ok ? w.text : 'Can\u2019t go in a room')}</small></span>${rowId(i.id, ctx.p.showIds)}<span class="st">${on ? icon('check') : ''}</span></button>`;
 }
+function bugReportSheet(text) {
+return `${headOf('copy', 'Bug report details', 'Names, IDs and addresses taken out')}<pre class="bug-pre">${esc(text)}</pre>
+    <div class="sheet-actions"><button class="btn primary" data-act="copy-id" data-v="${esc(text)}">${icon('copy')}Copy</button></div>
+    <p class="set-note">Paste it into your report on GitHub. Nothing is sent from here.</p>`;
+}
 function findIdSheet(ctx, id) {
 const name = ctx.find?.items?.find?.(i => i.id === id)?.name || ctx.m.entities[id]?.name || id;
 return `${headOf('copy', name, 'Entity ID')}
@@ -16759,6 +16765,8 @@ const githubCard = () => `<section class="card" data-key="github-card">
         <div class="card-h"><h3>Power Geek Tech on GitHub</h3></div>
         <div class="set-row gh-row"><div><b>PG Dash on GitHub</b><span>The code, the changelog and the guides</span></div>
           <div class="set-links gh-links"><a class="chip" href="${REPO_URL}" target="_blank" rel="noopener">${icon('info')}<span><span class="gh-long">Open on </span>GitHub</span></a><a class="chip" href="${ISSUES_URL}/new" target="_blank" rel="noopener">${icon('alert')}<span>Report<span class="gh-long"> a</span> bug</span></a><a class="chip" href="${ORG_URL}" target="_blank" rel="noopener">${icon('apps')}<span>Other Apps</span></a></div></div>
+        <div class="set-row gh-row bug-row"><div><b>Details for a bug report</b><span>Versions, this browser and screen, and errors, with names, IDs and addresses taken out. You see it first; nothing is sent</span></div>
+          <div class="set-links"><button class="chip bug-chip" data-act="bug-report">${icon('copy')}<span>Copy details</span></button></div></div>
       </section>`;
 const KOFI_URL = 'https://ko-fi.com/powergeektech', PATREON_URL = 'https://www.patreon.com/c/powergeektech';
 const KOFI_MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#202020" d="M11.351 2.715c-2.7 0-4.986 .025-6.83 .26C2.078 3.285 0 5.154 0 8.61c0 3.506 .182 6.13 1.585 8.493c1.584 2.701 4.233 4.182 7.662 4.182h.83c4.209 0 6.494-2.234 7.637-4a9.5 9.5 0 0 0 1.091-2.338C21.792 14.688 24 12.22 24 9.208v-.415c0-3.247-2.13-5.507-5.792-5.87c-1.558-.156-2.65-.208-6.857-.208M11.351 4.662c4.208 0 5.09 .052 6.571 .182c2.624 .311 4.13 1.584 4.13 4v.39c0 2.156-1.792 3.844-3.87 3.844h-.935l-.156 .649c-.208 1.013-.597 1.818-1.039 2.546c-.909 1.428-2.545 3.064-5.922 3.064h-.805c-2.571 0-4.831-.883-6.078-3.195c-1.09-2-1.298-4.155-1.298-7.506c0-2.181 .857-3.402 3.012-3.714c1.533-.233 3.559-.26 6.39-.26M17.898 6.949c-.416 0-.65 .234-.65 .546v2.935c0 .311 .234 .545 .65 .545c1.324 0 2.051-.754 2.051-2s-.727-2.026-2.052-2.026"/><path fill="#FF5E5B" d="M7.507 7.131c-1.818 0-3.013 1.48-3.013 3.142c0 1.533 .858 2.857 1.949 3.897c.727 .701 1.87 1.429 2.649 1.896a1.47 1.47 0 0 0 1.507 0c.78-.467 1.922-1.195 2.623-1.896c1.117-1.039 1.974-2.364 1.974-3.897c0-1.662-1.247-3.142-3.039-3.142c-1.065 0-1.792 .545-2.338 1.298c-.493-.753-1.246-1.298-2.312-1.298"/></svg>';
@@ -17875,6 +17883,61 @@ if (!version && !safari && /Macintosh/.test(ua) && /AppleWebKit/.test(ua)) retur
 const name = webview ? 'Android WebView' : /Edg\//.test(ua) ? 'Edge' : version ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Unknown browser';
 return {name, version: version || (name === 'Safari' && safari ? +safari[1] : name === 'Firefox' ? +ua.match(/Firefox\/(\d+)/)[1] || null : null)};
 }
+// \u2500\u2500 src/core/bugreport.js
+const ERR_MAX = 20;
+const caught = [];
+function noteError(where, err) {
+const msg = String(err?.message || err || '').slice(0, 300);
+caught.push({at: new Date().toISOString().slice(0, 19).replace('T', ' '), where: String(where || ''), msg});
+if (caught.length > ERR_MAX) caught.splice(0, caught.length - ERR_MAX);
+}
+const caughtErrors = () => caught.map(e => ({...e}));
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function redact(text, names = []) {
+let t = String(text ?? '')
+.replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)]+/gi, '<url>')
+.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '<email>')
+.replace(/(?<![\/\w.])(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, '<ip>')
+.replace(/\b[0-9a-f]{1,4}(?::[0-9a-f]{0,4}){2,7}\b/gi, m => m.includes('::') || m.split(':').length > 4 ? '<ip>' : m)
+.replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '<token>')
+.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '<token>')
+.replace(/\b[a-z_][a-z0-9_]*\.[a-z0-9_]+\b/g, m => /\.(local|lan|home|com|net|org|io)$/.test(m) ? '<host>' : '<id>');
+const list = [...new Set(names.map(n => String(n || '').trim()).filter(n => n.length >= 2))].sort((a, b) => b.length - a.length);
+for (const n of list) t = t.replace(new RegExp(`(^|[^\\p{L}\\p{N}])${escRe(n)}(?=$|[^\\p{L}\\p{N}])`, 'giu'), '$1<name>');
+return t;
+}
+function houseNames({states = {}, areas = [], devices = [], users = [], extra = []} = {}) {
+const out = [];
+for (const s of Object.values(states)) out.push(s?.attributes?.friendly_name);
+for (const a of areas) out.push(a?.name);
+for (const d of devices) out.push(d?.name_by_user, d?.name);
+for (const u of users) out.push(u?.name);
+return [...out, ...extra].filter(Boolean);
+}
+function domainCounts(states = {}) {
+const n = {};
+for (const id of Object.keys(states)) { const d = id.split('.')[0]; n[d] = (n[d] || 0) + 1; }
+return Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function bugReport(i = {}) {
+const b = i.browser || {}, r = x => redact(x, i.names || []);
+const lines = [
+'PG Dash bug report details (names, IDs and addresses removed)',
+`PG Dash: ${i.version || '?'}${i.installed && i.installed !== i.version ? ` running, ${i.installed} installed` : ''}`,
+`Home Assistant: ${i.ha || '?'}`,
+`Browser: ${r(b.name || '?')}${b.version ? ` ${b.version}` : ''}${b.webview ? ` (Android WebView ${b.webview})` : ''}`,
+`User agent: ${r(i.ua || '?')}`,
+`Layout: ${i.layout || '?'} \u00b7 window ${i.width || '?'}\u00d7${i.height || '?'} \u00b7 pixel ratio ${i.ratio ?? '?'}${i.zoom && i.zoom !== 1 ? ` \u00b7 zoom ${i.zoom}` : ''}`,
+`Theme: ${r(i.theme || 'default')}${i.home ? ` \u00b7 Home style: ${i.home}` : ''}`,
+`Pages: ${(i.pages || []).join(', ') || '?'}`,
+`Kiosk Satellite: ${i.kiosk ? 'yes' : 'no'}`,
+`Entities: ${domainCounts(i.states).map(([d, n]) => `${d} ${n}`).join(', ') || 'none'}`,
+'',
+`Errors PG Dash caught (last ${ERR_MAX}):`,
+...((i.errors || []).length ? i.errors.map(e => `- ${e.at} ${r(e.where)}: ${r(e.msg)}`) : ['- none']),
+];
+return lines.join('\n');
+}
 // \u2500\u2500 src/ui/weather.js
 const wxClose = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -18958,6 +19021,12 @@ return !!(m.entities[id] || m.sensors?.[id] || m.readings?.[id] || m.contacts?.[
 || Object.hasOwn(p.placed || {}, id) || p.inside === id || p.alarm === id || JSON.stringify(p.roomSensors || {}).includes(`"${id}"`));
 }
 connectedCallback() {
+if (!window.__pgDashErrors) {
+window.__pgDashErrors = true;
+const ours = s => /pg-dash-next/.test(String(s || ''));
+window.addEventListener('error', ev => { if (ours(ev.filename) || ours(ev.error?.stack)) noteError('error', ev.error || ev.message); });
+window.addEventListener('unhandledrejection', ev => { if (ours(ev.reason?.stack)) noteError('promise', ev.reason); });
+}
 window.__pgDashCardSeen = true;
 if (!this.shadowRoot) {
 this._skinNames ||= Object.fromEntries(Object.entries(SKIN_INFO).map(([k, v]) => [k, v[0]]));
@@ -20472,7 +20541,7 @@ card.addEventListener('ll-rebuild', ev => { ev.stopPropagation(); if (host._yaml
 host.replaceChildren(card);
 (this._haEls ||= new Set()).add(card);
 } catch (err) {
-console.warn('PG Dash (Next): Home Assistant card unavailable', err);
+console.warn('PG Dash (Next): Home Assistant card unavailable', err); noteError('Home Assistant card unavailable', err);
 if (host._yaml === yaml) say('This card couldn\u2019t be shown', String(err?.message || err));
 }
 }
@@ -20489,7 +20558,7 @@ const card = await helpers.createCardElement(liveCameraCard(id, !host.closest('#
 if (!host.isConnected) return;
 card.hass = this._hass;
 host.appendChild(card);
-}).catch(err => { host._failed = true; console.warn('PG Dash (Next): live camera unavailable', err); });
+}).catch(err => { host._failed = true; console.warn('PG Dash (Next): live camera unavailable', err); noteError('live camera unavailable', err); });
 }
 }
 _camNow(m) {
@@ -20534,8 +20603,8 @@ html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, id
 const e = ctx.m.entities[s.id];
 if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
 html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id), asks: ctx.p.confirmSecurity ? 'security' : (ctx.p.askFirst || []).includes(s.id)});
-} else if (s.type === 'found' || s.type === 'find-id' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
-html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'find-id' ? findIdSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
+} else if (s.type === 'found' || s.type === 'find-id' || s.type === 'bug-report' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
+html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'find-id' ? findIdSheet(ctx, s.id) : s.type === 'bug-report' ? bugReportSheet(s.text) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
 if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
 } else if (s.type === 'laundry' || s.type === 'laundry-add') {
 html = s.type === 'laundry' ? laundrySheet(ctx, s.id, this._laundryInfo(s.id)) : laundryAddSheet(this._laundryCands(), s);
@@ -20757,7 +20826,7 @@ card.hass = this._hass;
 host.appendChild(card);
 this._mapCard = card;
 } catch (err) {
-console.warn('PG Dash (Next): map unavailable', err);
+console.warn('PG Dash (Next): map unavailable', err); noteError('map unavailable', err);
 if (this._mapOpen(id)) { this._sheet = {...this._sheet, map: 'failed'}; this._render(); }
 }
 }
@@ -20769,6 +20838,14 @@ _screen() {
 const r = this.getBoundingClientRect(), vv = window.visualViewport;
 const vh = vv && Math.abs(vv.scale - 1) < 0.01 && vv.height > 0 ? Math.min(innerHeight, vv.height) : innerHeight;
 return {width: r.width || innerWidth, height: Math.max(0, vh - Math.max(0, r.top)) || vh, top: r.top};
+}
+_bugReport() {
+const h = this._hass, p = this._profile, m = this._model, b = this._browser || {}, d = this._detected();
+const names = houseNames({states: h.states, users: [h.user], extra: [...Object.values(m.rooms).map(r => r.name), ...Object.values(m.entities).flatMap(e => [e.name, e.fullName, e.deviceName]),
+...m.people.map(x => x.name), ...Object.values(this._store.all() || {}).map(x => x?.name), p.name, ...Object.values(p.aliases || {})]});
+return bugReport({version: PG_DASH_VERSION, installed: updateStatus(h.states)?.installed, browser: {...b, webview: b.webview || null}, ua: navigator.userAgent, ha: h.config?.version,
+layout: this._layoutInfo?.name, width: d.width, height: d.height, ratio: d.ratio, zoom: this._layoutInfo?.zoom, theme: `${p.theme} \u00b7 ${p.skin}`, home: p.homeStyle,
+pages: p.services, kiosk: !!this._hw?.kiosk, states: h.states, names, errors: caughtErrors()});
 }
 _detected() {
 const pc = this._hw.os === 'computer';
@@ -21697,7 +21774,7 @@ const {profile} = this._importPlan(s);
 this._sheet = {...s, busy: true};
 this._render();
 ok = await this._replaceProfile(profile);
-} catch (err) { console.warn('PG Dash (Next): import failed', err); }
+} catch (err) { console.warn('PG Dash (Next): import failed', err); noteError('import failed', err); }
 if (ok) return this._toast('Settings imported', 'check');
 this._sheet = {...s, busy: false};
 this._render();
@@ -23096,6 +23173,7 @@ await this._save({saver: saverPatch(this._profile.saver, 'look', {saver: 'custom
 if (was) this._hass.connection.sendMessagePromise({type: 'media_source/local_source/remove', media_content_id: was}).catch(() => {});
 return; }
 case 'clock-exit': return this._closeClock();
+case 'bug-report': this._sheet = {type: 'bug-report', text: this._bugReport()}; return this._render();
 case 'copy-id': {
 const ok = await copyText(el.dataset.v);
 if (ok) return this._toast('Copied', 'check', null, 1500);

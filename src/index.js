@@ -50,7 +50,7 @@ import {roomOf, homeSpace, spaceNamePatch, spaceTogglePatch} from './core/spaces
 import {spaceAddSheet, spaceAddList, spaceNameSheet} from './ui/spaces.js';
 import {haConfig, haCustomTag, haKey, haCardOf, haCardName, newHaId, MAX_HA_CARDS, haDashboards, haDashMessage, haDashCards, haCopyYaml, homeHaCards, pageHaCards, haPageOf, haPageKey, MAX_HA_PAGES} from './core/hacards.js';
 import {haEditSheet, haMenuSheet, haCopySheet, cardPageView, ownPageSheet, haCardsSheet} from './ui/hacards.js';
-import {findList, BROWSE_PAGE, foundSheet, findIdSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
+import {findList, BROWSE_PAGE, foundSheet, findIdSheet, bugReportSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
 import {laundryDevices, laundryCandidates} from './core/laundry.js';
 import {displayUnits, shows24, weatherIn, convertTemp, shownClimate} from './core/units.js';
 import {isLockedAct, isLockedHold} from './core/lock.js';
@@ -76,6 +76,7 @@ import {homePlayers, homePlayersPatch, addPlayer, roomPlayersOn} from './core/pl
 import {addPlayersSheet, addPlayersList, playerInfoSheet, homeRoomSheet, cameraPickSheet, homeCamSheet} from './ui/playerlist.js';
 import {playerPickerSheet, mediaPickSheet, groupSheet, browseSheet, volumeFromSheet, BROWSE_LIMIT} from './ui/player.js';
 import {browserInfo} from './core/browser.js';
+import {noteError, caughtErrors, bugReport, houseNames} from './core/bugreport.js';
 import {weatherSheet, renderWeather, wxDaySheet} from './ui/weather.js';
 import {hasAlertSource} from './core/wxalerts.js';
 import {personSheet} from './ui/person.js';
@@ -295,6 +296,12 @@ class PgDash extends HTMLElement {
   }
 
   connectedCallback() {
+    if (!window.__pgDashErrors) {   // 177: errors thrown from PG Dash's own code, for Copy details for a bug report
+      window.__pgDashErrors = true;
+      const ours = s => /pg-dash-next/.test(String(s || ''));
+      window.addEventListener('error', ev => { if (ours(ev.filename) || ours(ev.error?.stack)) noteError('error', ev.error || ev.message); });
+      window.addEventListener('unhandledrejection', ev => { if (ours(ev.reason?.stack)) noteError('promise', ev.reason); });
+    }
     window.__pgDashCardSeen = true;   // the first-run setup offer stays away where the card is already in use
     if (!this.shadowRoot) {
       // the first paint is already this display's theme (from the profile this browser kept), and nothing moves until the first render
@@ -2200,7 +2207,7 @@ class PgDash extends HTMLElement {
       host.replaceChildren(card);
       (this._haEls ||= new Set()).add(card);
     } catch (err) {
-      console.warn('PG Dash (Next): Home Assistant card unavailable', err);
+      console.warn('PG Dash (Next): Home Assistant card unavailable', err); noteError('Home Assistant card unavailable', err);
       if (host._yaml === yaml) say('This card couldn’t be shown', String(err?.message || err));
     }
   }
@@ -2220,7 +2227,7 @@ class PgDash extends HTMLElement {
         if (!host.isConnected) return;
         card.hass = this._hass;
         host.appendChild(card);
-      }).catch(err => { host._failed = true; console.warn('PG Dash (Next): live camera unavailable', err); });
+      }).catch(err => { host._failed = true; console.warn('PG Dash (Next): live camera unavailable', err); noteError('live camera unavailable', err); });
     }
   }
 
@@ -2270,8 +2277,8 @@ class PgDash extends HTMLElement {
       const e = ctx.m.entities[s.id];
       if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
       html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id), asks: ctx.p.confirmSecurity ? 'security' : (ctx.p.askFirst || []).includes(s.id)});
-    } else if (s.type === 'found' || s.type === 'find-id' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
-      html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'find-id' ? findIdSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
+    } else if (s.type === 'found' || s.type === 'find-id' || s.type === 'bug-report' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
+      html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'find-id' ? findIdSheet(ctx, s.id) : s.type === 'bug-report' ? bugReportSheet(s.text) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
       if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }   // gone from Home Assistant while it was open
     } else if (s.type === 'laundry' || s.type === 'laundry-add') {
       html = s.type === 'laundry' ? laundrySheet(ctx, s.id, this._laundryInfo(s.id)) : laundryAddSheet(this._laundryCands(), s);
@@ -2505,7 +2512,7 @@ class PgDash extends HTMLElement {
       host.appendChild(card);
       this._mapCard = card;
     } catch (err) {
-      console.warn('PG Dash (Next): map unavailable', err);
+      console.warn('PG Dash (Next): map unavailable', err); noteError('map unavailable', err);
       if (this._mapOpen(id)) { this._sheet = {...this._sheet, map: 'failed'}; this._render(); }
     }
   }
@@ -2525,6 +2532,16 @@ class PgDash extends HTMLElement {
   }
 
   /** What About reports as detected: the browser window, its pixel ratio and the system the browser names. */
+  /** Item 177: the details for a bug report, redacted (core/bugreport.js). */
+  _bugReport() {
+    const h = this._hass, p = this._profile, m = this._model, b = this._browser || {}, d = this._detected();
+    const names = houseNames({states: h.states, users: [h.user], extra: [...Object.values(m.rooms).map(r => r.name), ...Object.values(m.entities).flatMap(e => [e.name, e.fullName, e.deviceName]),
+      ...m.people.map(x => x.name), ...Object.values(this._store.all() || {}).map(x => x?.name), p.name, ...Object.values(p.aliases || {})]});
+    return bugReport({version: PG_DASH_VERSION, installed: updateStatus(h.states)?.installed, browser: {...b, webview: b.webview || null}, ua: navigator.userAgent, ha: h.config?.version,
+      layout: this._layoutInfo?.name, width: d.width, height: d.height, ratio: d.ratio, zoom: this._layoutInfo?.zoom, theme: `${p.theme} · ${p.skin}`, home: p.homeStyle,
+      pages: p.services, kiosk: !!this._hw?.kiosk, states: h.states, names, errors: caughtErrors()});
+  }
+
   _detected() {
     const pc = this._hw.os === 'computer';
     return {...this._hw, screen: pc ? screenPixels(screen.width, screen.height, window.devicePixelRatio || 1) : null, width: innerWidth, height: innerHeight, ratio: Math.round((window.devicePixelRatio || 1) * 100) / 100};
@@ -3610,7 +3627,7 @@ class PgDash extends HTMLElement {
       this._sheet = {...s, busy: true};
       this._render();
       ok = await this._replaceProfile(profile);
-    } catch (err) { console.warn('PG Dash (Next): import failed', err); }
+    } catch (err) { console.warn('PG Dash (Next): import failed', err); noteError('import failed', err); }
     if (ok) return this._toast('Settings imported', 'check');
     this._sheet = {...s, busy: false};
     this._render();
@@ -5067,6 +5084,7 @@ class PgDash extends HTMLElement {
         if (was) this._hass.connection.sendMessagePromise({type: 'media_source/local_source/remove', media_content_id: was}).catch(() => {});   // the file goes too
         return; }
       case 'clock-exit': return this._closeClock();
+      case 'bug-report': this._sheet = {type: 'bug-report', text: this._bugReport()}; return this._render();   // 177: a preview first
       case 'copy-id': {   // the ID at the bottom of the press-and-hold menu
         const ok = await copyText(el.dataset.v);
         if (ok) return this._toast('Copied', 'check', null, 1500);
