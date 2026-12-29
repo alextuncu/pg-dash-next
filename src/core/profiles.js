@@ -896,6 +896,14 @@ export function createProfileStore({connection, local = globalThis.localStorage,
       displays = before;
       return {ok: false, profile: before[p.id], synced: false};
     },
+    /** Item 182: another display's name, from Manage displays. */
+    async rename(id, name) {
+      const p = displays[id];
+      if (!p || !name) return false;
+      keep({...p, name, updatedAt: Math.max(now(), +p.updatedAt + 1)});
+      writeLocal();
+      return writeRemote();
+    },
     async remove(id) { const {[id]: _gone, ...rest} = displays; displays = rest; writeLocal(); return writeRemote(); },
   };
 }

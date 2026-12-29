@@ -4957,6 +4957,13 @@ if (kept || synced) return {ok: true, profile: syncView(p, browserId()), synced}
 displays = before;
 return {ok: false, profile: before[p.id], synced: false};
 },
+async rename(id, name) {
+const p = displays[id];
+if (!p || !name) return false;
+keep({...p, name, updatedAt: Math.max(now(), +p.updatedAt + 1)});
+writeLocal();
+return writeRemote();
+},
 async remove(id) { const {[id]: _gone, ...rest} = displays; displays = rest; writeLocal(); return writeRemote(); },
 };
 }
@@ -8652,6 +8659,11 @@ return twinsOf(displays, id, mark).filter(p => Object.values(p.devices || {}).ev
 .map(p => ({id: p.id, name: p.name, words: deviceLabel(p), at: +p.updatedAt || null, used: +p.usedAt || null}));
 }
 const leftoversFor = s => (s.mine || []).filter(o => o.id !== s.syncWith);
+function linkedSetup(s, id) {
+if (!id || !s || s.edit) return s;
+const o = (s.others || []).find(x => x.id === id);
+return o ? {...s, start: 'sync', syncWith: id, linked: o.name || 'Display'} : {...s, linkGone: true};
+}
 function startSetup(profile, {rooms = {}, edit = false, phone = false, others = []} = {}) {
 const upgrade = !edit && isConfigured(profile);
 const room = profile.room && rooms[profile.room] ? profile.room : upgrade && phone && !profile.room ? '' : undefined;
@@ -10140,7 +10152,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'check-fix', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'check-fix', 'disp-del', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -12331,6 +12343,42 @@ return `${backupHead('upload', `Import \u201c${esc(s.file.settings.name || 'thes
     <p class="fix"><b>This replaces this display\u2019s own customization.</b> Its system, device type and size stay as they are.</p>
     <div class="sheet-actions"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="import-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Importing\u2026' : 'Import'}</button></div>`;
 }
+// \u2500\u2500 src/ui/displays.js
+function displayRows(displays, ownId) {
+return Object.values(displays || {}).filter(p => p && (p.id === ownId || hasDevice(p))).map(p => {
+const live = Object.values(p.devices || {}).filter(e => !e.gone);
+const used = Math.max(+p.usedAt || 0, ...live.map(e => +e.usedAt || 0)) || +p.updatedAt || 0;
+const own = p.id === ownId;
+return {id: p.id, name: p.name || 'Display', words: deviceLabel(p) || '', own, live: Math.max(live.length, own ? 1 : 0), used: own ? Math.max(used, Date.now()) : used};
+}).sort((a, b) => b.own - a.own || b.used - a.used);
+}
+const canDelete = r => !r.own && r.live === 0;
+function setupLink(loc, id) {
+return `${loc.origin}${loc.pathname}?display=${encodeURIComponent(id)}`;
+}
+function displaysSheet(rows, {ask = null, loc} = {}) {
+const when = t => (t ? `used ${usDate(new Date(t), {month: 'short', day: 'numeric', year: 'numeric'})}` : 'never used');
+const row = r => `<div class="dsp-row${r.own ? ' own' : ''}" data-key="dsp-${esc(r.id)}">
+      <div class="dsp-t"><input class="field dsp-name" data-disp-name="${esc(r.id)}" value="${esc(r.name)}" maxlength="40" aria-label="Name of ${esc(r.name)}">
+        <small>${r.own ? '<b>This display</b> \u00b7 ' : ''}${esc([r.words, r.live ? `${r.live} ${r.live === 1 ? 'device' : 'devices'}` : 'no device', when(r.used)].filter(Boolean).join(' \u00b7 '))}</small></div>
+      <div class="dsp-acts"><button class="chip" data-act="copy-id" data-v="${esc(setupLink(loc, r.id))}" title="A new browser that opens it is offered this display">${icon('copy')}Setup link</button>
+        ${canDelete(r) ? `<button class="chip${ask === r.id ? ' danger' : ''}" data-act="disp-del" data-v="${esc(r.id)}">${ask === r.id ? 'Tap again to delete' : 'Delete'}</button>` : ''}</div></div>`;
+return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('tablet')}</span><div><h2>Manage displays</h2><span>Made with this Home Assistant login \u00b7 each keeps its own pages, rooms and look</span></div>
+      <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
+    <div class="dsp-list">${rows.map(row).join('')}</div>
+    <p class="note">One look on every panel: name a display, say <b>Family</b>, then on each device use <b>Sync with another</b>, or open its setup link there. A display with devices on it can\u2019t be deleted here.</p>
+    <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
+}
+const DISPLAYS_CSS = `
+#sheet-root .dsp-list{display:flex;flex-direction:column;gap:8px}
+.setup-link{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,var(--track));margin:0 0 12px}.setup-link svg.i{width:20px;height:20px;color:var(--accent);flex:none}
+#sheet-root .dsp-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--track);flex-wrap:wrap}
+#sheet-root .dsp-row.own{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+#sheet-root .dsp-t{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:4px}
+#sheet-root .dsp-name{width:100%;max-width:340px}#sheet-root .dsp-t small{color:var(--ink2)}
+#sheet-root .dsp-acts{display:flex;gap:6px;flex-wrap:wrap}
+#sheet-root .dsp-acts .chip.danger{background:color-mix(in srgb,var(--bad,#e5484d) 22%,var(--track));color:var(--ink)}
+`;
 // \u2500\u2500 src/core/ksalarms.js
 const KS_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const KS_LIST = /^(\w+)_alarm_list$/;
@@ -14374,7 +14422,7 @@ button.wday:active{background:var(--track)}
 :is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) :is(.th-wall,.th-fx,.th-fx *),:is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) .th-fx::before,:is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) .th-fx::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){:is(.th-wall,.th-fx,.th-fx *),.th-fx::before,.th-fx::after{animation:none!important}}
 `;
-const CSS = DEMO_CSS + EXTRA_CSS + VEHICLES_CSS + COVERS_CSS + SPORTS_CSS + ANNOUNCE_CSS + BELL_CSS + CHECK_CSS + ALARMS_CSS + FAMILY_CSS + HA_STYLES + CAL_EXTRA_STYLES + REMOTE_CSS + PHONE_CSS + WXSKY_CSS + UPDATE_CSS + CLOCK_CSS + SAVER_CSS + NAV_CSS + TICKER_CSS + FLAT_CSS + STARSHIP_CSS + SYNTHWAVE_CSS + TILE_CSS + BDAY_CSS + POPUP_CSS;
+const CSS = DEMO_CSS + EXTRA_CSS + VEHICLES_CSS + COVERS_CSS + SPORTS_CSS + ANNOUNCE_CSS + BELL_CSS + CHECK_CSS + DISPLAYS_CSS + ALARMS_CSS + FAMILY_CSS + HA_STYLES + CAL_EXTRA_STYLES + REMOTE_CSS + PHONE_CSS + WXSKY_CSS + UPDATE_CSS + CLOCK_CSS + SAVER_CSS + NAV_CSS + TICKER_CSS + FLAT_CSS + STARSHIP_CSS + SYNTHWAVE_CSS + TILE_CSS + BDAY_CSS + POPUP_CSS;
 // \u2500\u2500 src/core/attention.js
 const SETTLE = 60000;
 const FORGET = 2 * 60000;
@@ -16960,7 +17008,8 @@ return setCard('', `<div class="set-row"><div><b>Name</b><span>${ctx.sync?.other
         ${personRow(m, p)}`)
 + formatsCard(ctx)
 + lockCard(p)
-+ setCard('Device profile', deviceRow(p, detected) + syncRow(ctx.sync));
++ setCard('Device profile', deviceRow(p, detected) + syncRow(ctx.sync)
++ `<div class="set-row inline"><div><b>Displays</b><span>Rename them, tidy up old ones, or copy a link that sets up a new browser with one</span></div><div class="row-chips"><button class="chip" data-act="disp-open">${icon('tablet')}Manage displays</button><button class="chip" data-act="disp-link">${icon('copy')}Copy setup link</button></div></div>`);
 }
 function syncRow(sync) {
 if (!sync) return '';
@@ -17838,8 +17887,9 @@ const TAG = 'Detected';
 function body(s, m, seen, p) {
 if (s.step === 'preset') return presetChoices(s, m, s.quick ? p?.room : s.room, s.quick ? p?.preset : null);
 if (s.step === 'review') return s.draft ? quickReview(s, m) : '';
-if (s.step === 'start') return `<div class="dchoices">${choice('new', s.start === 'new', icon('plus'), 'New display', '', 'Set up this screen on its own, with its own pages, rooms and look.')}${choice('sync', s.start === 'sync', icon('refresh'), 'Sync with another', '', 'Use the dashboard of a display you\u2019ve already set up. That display stays as it is, and after this a change on either one shows on both. You\u2019ll still choose what kind of device this is.')}</div>`;
-if (s.step === 'name') return `<label class="space-name"><input class="field" data-setup-name value="${esc(s.deviceName || '')}" maxlength="60" placeholder="Kitchen tablet" autocomplete="off" aria-label="Device name"></label>`;
+const linkNote = s.linked ? `<p class="setup-link">${icon('check')}<span>Use display <b>\u201c${esc(s.linked)}\u201d</b>? It\u2019s chosen below \u00b7 or pick New display</span></p>` : s.linkGone ? `<p class="setup-link">${icon('info')}<span>That setup link\u2019s display is gone \u00b7 set this one up, or sync with another</span></p>` : '';
+if (s.step === 'start') return `${linkNote}<div class="dchoices">${choice('new', s.start === 'new', icon('plus'), 'New display', '', 'Set up this screen on its own, with its own pages, rooms and look.')}${choice('sync', s.start === 'sync', icon('refresh'), 'Sync with another', '', 'Use the dashboard of a display you\u2019ve already set up. That display stays as it is, and after this a change on either one shows on both. You\u2019ll still choose what kind of device this is.')}</div>`;
+if (s.step === 'name') return `${s.others?.length ? '' : linkNote}<label class="space-name"><input class="field" data-setup-name value="${esc(s.deviceName || '')}" maxlength="60" placeholder="Kitchen tablet" autocomplete="off" aria-label="Device name"></label>`;
 if (s.step === 'syncWith') return `${s.edit ? `<p class="setup-warn">${icon('alert')}<span>This device\u2019s own dashboard is set aside and replaced by that display\u2019s. <b>Stop syncing</b> in Settings brings it back.</span></p>` : ''}<div class="dchoices">${s.others.map(o => `<div class="dchoice-wrap">${choice(o.id, s.syncWith === o.id, icon('monitor'), o.name, o.used ? `Last used ${agoWords(o.used)}` : o.at ? `Last changed ${agoWords(o.at)}` : '', [o.words || 'Set up display', o.room && m.rooms[o.room]?.name].filter(Boolean).join(' \u00b7 '), o.twin ? 'Looks like this one' : '')}
     <button class="chip ghost sync-del${s.delAsk === o.id ? ' ask' : ''}" data-act="sync-del" data-v="${esc(o.id)}">${s.delAsk === o.id ? 'Tap again to delete' : 'Delete'}</button></div>`).join('')}</div>
     ${s.delAsk ? '<p class="fix">Deleting a display removes its settings for good. A device still using it starts setup again.</p>' : ''}`;
@@ -20600,7 +20650,7 @@ setData(pg, 'popups', 'new');
 setData(pg, 'phase', phaseOf(zHour(ctx.now)));
 for (const [k, v] of [['os', p.os], ['device', p.deviceType], ['size', p.deviceSize]]) setData(pg, k, v || null);
 this._layout();
-if (!this._setup && !hasDevice(p) && !this._setupLater) { this._detectHw(); this._setup = startSetup(p, {rooms: ctx.m.rooms, phone: this._layoutInfo.name === 'phone', others: syncChoices(this._store.all(), p.id, deviceMark(), this._store.browserId())}); this._setup.user = this._hass?.user?.name || null; this._setup.mine = this._leftovers(); }
+if (!this._setup && !hasDevice(p) && !this._setupLater) { this._detectHw(); this._setup = startSetup(p, {rooms: ctx.m.rooms, phone: this._layoutInfo.name === 'phone', others: syncChoices(this._store.all(), p.id, deviceMark(), this._store.browserId())}); this._setup.user = this._hass?.user?.name || null; this._setup.mine = this._leftovers(); this._setup = linkedSetup(this._setup, this._askedDisplay()); }
 if (!this._setup && !this._lesson && !p.learned && hasDevice(p)) this._lesson = startLesson();
 pg.toggleAttribute('data-locked', p.locked);
 pg.toggleAttribute('data-setup', !!(this._setup || this._lesson));
@@ -20782,6 +20832,7 @@ else if (s.type === 'update-ask') { html = updateAskSheet(ctx); if (!html) { thi
 else if (s.type === 'update-notes') html = updateNotesSheet(ctx, s);
 else if (s.type === 'reset') html = resetSheet(s);
 else if (s.type === 'check') html = checkSheet(this._checkLines());
+else if (s.type === 'displays') html = displaysSheet(displayRows(this._store.all(), this._profile.id), {ask: s.ask, loc: window.location});
 else if (s.type === 'export') html = exportSheet(s, {displays: this._store.all(), own: ctx.p.id, can: this._fileSupport()});
 else if (s.type === 'import') html = importSheet(s, {m: ctx.m, p: ctx.p, plan: s.file && this._importPlan(s), skins: SKIN_INFO, layouts: LAYOUT_NAMES});
 else if (s.type === 'camera') {
@@ -21965,6 +22016,7 @@ const {file, error} = readSettings(text);
 if (error) return this._importError(error);
 if (this._sheet?.type === 'import') { this._sheet = {type: 'import', file, fit: false}; this._render(); }
 }
+_askedDisplay() { try { return new URLSearchParams(window.location?.search || '').get('display'); } catch { return null; } }
 _checkPlan() { return this._importPlan({file: JSON.parse(exportSettings(this._profile)), fit: false}); }
 _checkLines() {
 const p = this._profile, m = this._model, skin = this._skinNow().skin;
@@ -23452,6 +23504,17 @@ this._save({clock: {...this._profile.clock, [k]: v, ...(k === 'tapClose' ? {tapV
 return this._syncNative();
 }
 case 'set-open': if (this._sheet?.type === 'check') this._sheet = null; return this._openSection(el.dataset.v || null);
+case 'disp-open': await this._store.load(); this._sheet = {type: 'displays'}; return this._render();
+case 'disp-link': { const ok = await copyText(setupLink(window.location, this._profile.id)); return this._toast(ok ? 'Setup link copied \u00b7 open it on the new device, signed in as you' : 'Couldn\u2019t copy the link', ok ? 'check' : 'alert'); }
+case 'disp-del': {
+const id = el.dataset.v, row = displayRows(this._store.all(), this._profile.id).find(r => r.id === id);
+if (!row || !canDelete(row)) return this._toast('Only a display no device uses can be deleted', 'alert');
+if (this._sheet?.ask !== id) { this._sheet = {...this._sheet, ask: id}; return this._render(); }
+const ok = await this._store.forget(id);
+this._sheet = {...this._sheet, ask: null};
+this._toast(ok ? `${row.name} deleted` : 'That display couldn\u2019t be deleted', ok ? 'check' : 'alert');
+return this._render();
+}
 case 'check-open': this._sheet = {type: 'check'}; return this._render();
 case 'check-fix': {
 const plan = this._checkPlan(), patch = missingPatch(this._profile, plan.profile, PORTABLE_KEYS.filter(k => k !== 'name'));
@@ -23758,6 +23821,7 @@ else if (t.matches('[data-set=deviceSize]')) this._save({deviceSize: t.value});
 else if (t.matches('[data-set=defaultPage]')) this._save({defaultPage: t.value});
 else if (t.matches('[data-set=pageHelper]')) this._save({pageHelper: t.value || null});
 else if (t.matches('[data-saver-rule]')) { const [i, k] = t.dataset.saverRule.split(':'); this._save({saver: saverPatch(this._profile.saver, 'rule', {i: +i, k, v: t.value})}); }
+else if (t.matches('[data-disp-name]')) { const id = t.dataset.dispName, name = t.value.trim().slice(0, 40); if (!name) return this._render(); if (id === this._profile.id) this._save({name}); else this._store.rename(id, name).then(() => this._render()); }
 else if (t.matches('[data-bell]')) this._save({doorbell: cleanDoorbell({...this._profile.doorbell, [t.dataset.bell]: t.value || null})});
 else if (t.matches('[data-clock]')) { this._save({clock: {...this._profile.clock, [t.dataset.clock]: t.value}}); this._syncNative(); }
 else if (t.matches('[data-set=person]')) this._save({person: t.value || null});

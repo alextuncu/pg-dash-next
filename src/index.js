@@ -40,6 +40,7 @@ import {arranged, hidePatch, isHidden, orderPatch, cameraSwapPatch, tapEndsArran
 import {renderSettings, settingsSplit, settingsIndex, settingsResults, SETTINGS_PAGES, SKIN_INFO, LAYOUT_NAMES} from './ui/settings.js';
 import {resetSheet, exportSheet, importSheet, checkSheet} from './ui/backup.js';
 import {checkDisplay, missingPatch} from './core/checkup.js';
+import {displayRows, displaysSheet, setupLink, canDelete} from './ui/displays.js';
 import {exportSettings, exportFileName, readSettings, planImport, EXPORT_MAX_BYTES, IMPORT_ACCEPT, PORTABLE_KEYS} from './core/transfer.js';
 import {scriptUrlOf, freshenScript} from './core/refresh.js';
 import {offerBoard} from './ui/firstrun.js';
@@ -57,7 +58,7 @@ import {displayUnits, shows24, weatherIn, convertTemp, shownClimate} from './cor
 import {isLockedAct, isLockedHold} from './core/lock.js';
 import {CONTACT_WORDS} from './core/finder.js';
 import {canSuggest, usageMessages, countUses} from './core/usage.js';
-import {hasDevice, detectDevice, screenPixels, uiScale, densityFor, startSetup, startQuick, deviceMark, syncChoices, leftovers, leftoversFor, deviceLabel, isConfigured, setupPick, setupMove, setupSteps, setupDone, setupPatch} from './core/device.js';
+import {linkedSetup, hasDevice, detectDevice, screenPixels, uiScale, densityFor, startSetup, startQuick, deviceMark, syncChoices, leftovers, leftoversFor, deviceLabel, isConfigured, setupPick, setupMove, setupSteps, setupDone, setupPatch} from './core/device.js';
 import {quickPatch, quickTap, withDraft, shownRooms} from './core/quick.js';
 import {renderRooms} from './ui/rooms.js';
 import {renderClimate, dial, dialFrame, dialValue, climatePicker, thermostatCard} from './ui/climate.js';
@@ -2087,7 +2088,7 @@ class PgDash extends HTMLElement {
     // The device profile, for styles that need to target one combination of system, type and size.
     for (const [k, v] of [['os', p.os], ['device', p.deviceType], ['size', p.deviceSize]]) setData(pg, k, v || null);
     this._layout();
-    if (!this._setup && !hasDevice(p) && !this._setupLater) { this._detectHw(); this._setup = startSetup(p, {rooms: ctx.m.rooms, phone: this._layoutInfo.name === 'phone', others: syncChoices(this._store.all(), p.id, deviceMark(), this._store.browserId())}); this._setup.user = this._hass?.user?.name || null; this._setup.mine = this._leftovers(); }
+    if (!this._setup && !hasDevice(p) && !this._setupLater) { this._detectHw(); this._setup = startSetup(p, {rooms: ctx.m.rooms, phone: this._layoutInfo.name === 'phone', others: syncChoices(this._store.all(), p.id, deviceMark(), this._store.browserId())}); this._setup.user = this._hass?.user?.name || null; this._setup.mine = this._leftovers(); this._setup = linkedSetup(this._setup, this._askedDisplay()); }
     // A new display practices holding before its first use. One set up before the lesson existed has already learned (profiles.js).
     if (!this._setup && !this._lesson && !p.learned && hasDevice(p)) this._lesson = startLesson();
     pg.toggleAttribute('data-locked', p.locked);
@@ -2300,6 +2301,7 @@ class PgDash extends HTMLElement {
     else if (s.type === 'update-notes') html = updateNotesSheet(ctx, s);
     else if (s.type === 'reset') html = resetSheet(s);
     else if (s.type === 'check') html = checkSheet(this._checkLines());   // 180
+    else if (s.type === 'displays') html = displaysSheet(displayRows(this._store.all(), this._profile.id), {ask: s.ask, loc: window.location});   // 182
     else if (s.type === 'export') html = exportSheet(s, {displays: this._store.all(), own: ctx.p.id, can: this._fileSupport()});
     else if (s.type === 'import') html = importSheet(s, {m: ctx.m, p: ctx.p, plan: s.file && this._importPlan(s), skins: SKIN_INFO, layouts: LAYOUT_NAMES});
     else if (s.type === 'camera') {
@@ -3662,6 +3664,9 @@ class PgDash extends HTMLElement {
     if (error) return this._importError(error);
     if (this._sheet?.type === 'import') { this._sheet = {type: 'import', file, fit: false}; this._render(); }
   }
+
+  /** Item 182: a setup link's `?display=<id>`, or null. */
+  _askedDisplay() { try { return new URLSearchParams(window.location?.search || '').get('display'); } catch { return null; } }
 
   /** Item 180: this display's settings run through the import's pruning, as if exported and brought back here. */
   _checkPlan() { return this._importPlan({file: JSON.parse(exportSettings(this._profile)), fit: false}); }
@@ -5214,6 +5219,17 @@ class PgDash extends HTMLElement {
         return this._syncNative();
       }
       case 'set-open': if (this._sheet?.type === 'check') this._sheet = null; return this._openSection(el.dataset.v || null);
+      case 'disp-open': await this._store.load(); this._sheet = {type: 'displays'}; return this._render();   // 182
+      case 'disp-link': { const ok = await copyText(setupLink(window.location, this._profile.id)); return this._toast(ok ? 'Setup link copied · open it on the new device, signed in as you' : 'Couldn’t copy the link', ok ? 'check' : 'alert'); }
+      case 'disp-del': {
+        const id = el.dataset.v, row = displayRows(this._store.all(), this._profile.id).find(r => r.id === id);
+        if (!row || !canDelete(row)) return this._toast('Only a display no device uses can be deleted', 'alert');
+        if (this._sheet?.ask !== id) { this._sheet = {...this._sheet, ask: id}; return this._render(); }
+        const ok = await this._store.forget(id);
+        this._sheet = {...this._sheet, ask: null};
+        this._toast(ok ? `${row.name} deleted` : 'That display couldn’t be deleted', ok ? 'check' : 'alert');
+        return this._render();
+      }
       case 'check-open': this._sheet = {type: 'check'}; return this._render();   // 180: run only when asked
       case 'check-fix': {
         const plan = this._checkPlan(), patch = missingPatch(this._profile, plan.profile, PORTABLE_KEYS.filter(k => k !== 'name'));
@@ -5538,6 +5554,7 @@ class PgDash extends HTMLElement {
       else if (t.matches('[data-set=defaultPage]')) this._save({defaultPage: t.value});
       else if (t.matches('[data-set=pageHelper]')) this._save({pageHelper: t.value || null});
       else if (t.matches('[data-saver-rule]')) { const [i, k] = t.dataset.saverRule.split(':'); this._save({saver: saverPatch(this._profile.saver, 'rule', {i: +i, k, v: t.value})}); }
+      else if (t.matches('[data-disp-name]')) { const id = t.dataset.dispName, name = t.value.trim().slice(0, 40); if (!name) return this._render(); if (id === this._profile.id) this._save({name}); else this._store.rename(id, name).then(() => this._render()); }   // 182
       else if (t.matches('[data-bell]')) this._save({doorbell: cleanDoorbell({...this._profile.doorbell, [t.dataset.bell]: t.value || null})});   // 178
       else if (t.matches('[data-clock]')) { this._save({clock: {...this._profile.clock, [t.dataset.clock]: t.value}}); this._syncNative(); }
       else if (t.matches('[data-set=person]')) this._save({person: t.value || null});
