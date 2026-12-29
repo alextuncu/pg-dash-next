@@ -77,6 +77,8 @@ import {addPlayersSheet, addPlayersList, playerInfoSheet, homeRoomSheet, cameraP
 import {playerPickerSheet, mediaPickSheet, groupSheet, browseSheet, volumeFromSheet, BROWSE_LIMIT} from './ui/player.js';
 import {browserInfo} from './core/browser.js';
 import {noteError, caughtErrors, bugReport, houseNames} from './core/bugreport.js';
+import {doorbells, bellCamera, rang, watchedBells, cleanDoorbell} from './core/doorbell.js';
+import {bellBar, bellSheet} from './ui/doorbell.js';
 import {weatherSheet, renderWeather, wxDaySheet} from './ui/weather.js';
 import {hasAlertSource} from './core/wxalerts.js';
 import {personSheet} from './ui/person.js';
@@ -283,7 +285,7 @@ class PgDash extends HTMLElement {
     for (const card of this._haEls || []) if (card.isConnected) card.hass = hass; else this._haEls.delete(card);   // Home Assistant cards on Home (3.1.0)
     this._sidebarSync();
     if (first) this._init();
-    else if (this._model) this._followPageHelper(before);
+    else if (this._model) { this._followPageHelper(before); this._checkBell(before, hass.states); }
     if (!first && this._model) this._schedule(this._pendingLevel === CHANGE_NOW ? CHANGE_NOW
       : changeUrgency(before, hass.states, {unlisted: this._unlisted || new Set(), shown: id => this._shows(id)}));
   }
@@ -2301,7 +2303,9 @@ class PgDash extends HTMLElement {
     else if (s.type === 'camera') {
       html = cameraSheet(ctx, s.id, this._camNow(ctx.m), this._ptzMoving?.until > Date.now() ? this._ptzMoving.id : null);
       if (!html) { this._sheet = null; return this._renderSheet(ctx); }
+      if (s.bell) html = html.replace('<div class="cv-body', `${bellBar(s.bell)}<div class="cv-body`);   // 178: someone rang
     }
+    else if (s.type === 'bell') html = bellSheet(s.bell);   // 178: a doorbell without a camera
     else if (s.type === 'alarms') html = alarmsSheet(ctx, s);
     else if (s.type === 'hacards') html = haCardsSheet(ctx);
     else if (s.type === 'fam-item') html = famItemSheet(ctx, s);
@@ -2532,6 +2536,39 @@ class PgDash extends HTMLElement {
   }
 
   /** What About reports as detected: the browser window, its pixel ratio and the system the browser names. */
+  /** Item 178: a ring on a doorbell this display watches opens its camera over whatever is showing, for a while. */
+  _checkBell(before, after) {
+    const set = this._profile?.doorbell;
+    if (!set?.on || !before || !this._registries) return;
+    const bell = watchedBells(set, doorbells(after, this._finder().registry)).filter(b => rang(b.id, before, after)).pop();
+    if (!bell) return;
+    const m = this._model, cams = (m.cameras || []).map(id => m.entities[id]).filter(Boolean).map(e => ({id: e.id, device: e.device, room: e.room, available: e.available}));
+    const areaOf = id => (this._registries.devices || []).find(d => d.id === id)?.area_id || null;
+    this._ringBell(bell, bellCamera(bell, cams, {chosen: set.cam, areaOf}));
+  }
+  _ringBell(bell, cam) {
+    if (this._clock) this._closeClock(false);   // Clock Mode gives way, as to a tap
+    try { window.kioskSatellite?.pauseScreensaver?.(true)?.catch?.(() => {}); } catch { /* an older Kiosk Satellite */ }
+    const was = this._sheet?.bell ? this._sheet.back : this._sheet;   // another ring: the same place to go back to, the time again
+    const ring = {name: bell.name, pinned: false, at: Date.now()};
+    this._sheet = cam ? {type: 'camera', id: cam, bell: ring, back: was || null} : {type: 'bell', bell: ring, back: was || null};
+    clearTimeout(this._bellTimer);
+    this._bellTimer = setTimeout(() => this._bellDone(), (this._profile.doorbell.secs || 60) * 1000);
+    this._haptic?.();
+    this._render();
+  }
+  /** The time is up: back where the display was, unless it's pinned. */
+  _bellDone() {
+    const s = this._sheet;
+    if (s?.bell?.pinned) return;
+    if (s?.bell) { this._sheet = s.back || null; this._render(); }
+    this._bellRelease();
+  }
+  _bellRelease() {
+    clearTimeout(this._bellTimer);
+    if (!this._heldNativeAt) try { window.kioskSatellite?.pauseScreensaver?.(false)?.catch?.(() => {}); } catch { /* an older Kiosk Satellite */ }
+  }
+
   /** Item 177: the details for a bug report, redacted (core/bugreport.js). */
   _bugReport() {
     const h = this._hass, p = this._profile, m = this._model, b = this._browser || {}, d = this._detected();
@@ -4122,9 +4159,17 @@ class PgDash extends HTMLElement {
         if (this._sheet?.type === 'tile-add' && !this._profile.locked && (cleanTiles(this._profile.tiles).seen || []).length < CARD_REG.length) { const t = cleanTiles(this._profile.tiles); this._sheet = null; return this._save({tiles: {...t, seen: CARD_REG.map(c => c.id)}}); }   // the Add panel has been seen: nothing in it is New any more
         if (this._sheet?.type === 'hapage') { this._healthCache = null; this._loadRepairs(); }   // a repair or backup may have been dealt with
         if (this._sheet?.type === 'ann-pick' && this._arrange?.startsWith('ann:')) { this._arrange = null; this._html = null; }   // moving speakers in the picker ends with it
+        if (this._sheet?.bell) this._bellRelease();   // 178
         // 194: the X at the top and a tap outside close every popup; a Cancel or Done inside one still goes back a step.
         this._sheet = el?.matches?.('.scrim') || el?.closest?.('.sheet-h, .sheet-fx') ? null : this._sheet?.back || null; return this._render();
-      case 'sheet-back': this._sheet = this._sheet?.back || null; return this._render();   // 194: one step back
+      case 'sheet-back': if (this._sheet?.bell) this._bellRelease(); this._sheet = this._sheet?.back || null; return this._render();   // 194: one step back
+      case 'bell-on': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, on: !this._profile.doorbell?.on})});   // 178: Settings → Security → Doorbell
+      case 'bell-secs': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, secs: +el.dataset.v})});
+      case 'bell-test': { const set = this._profile.doorbell, b = doorbells(this._hass.states, this._finder().registry).find(x => !set.id || x.id === set.id);
+        if (!b) return this._toast('No doorbell in Home Assistant', 'alert');
+        const m = this._model, cams = (m.cameras || []).map(i => m.entities[i]).filter(Boolean).map(e => ({id: e.id, device: e.device, room: e.room, available: e.available}));
+        return this._ringBell(b, bellCamera(b, cams, {chosen: set.cam, areaOf: d => (this._registries.devices || []).find(x => x.id === d)?.area_id || null})); }
+      case 'bell-pin': if (this._sheet?.bell) { this._sheet = {...this._sheet, bell: {...this._sheet.bell, pinned: !this._sheet.bell.pinned}}; if (!this._sheet.bell.pinned) { clearTimeout(this._bellTimer); this._bellTimer = setTimeout(() => this._bellDone(), (this._profile.doorbell.secs || 60) * 1000); } } return this._render();
       case 'more': return this._moreInfo(id);
       // A PTZ camera (ptz.js): go to a position, start or stop a patrol, person tracking, and adding a position by its name.
       case 'ptz-go': case 'ptz-patrol': {
@@ -5467,6 +5512,7 @@ class PgDash extends HTMLElement {
       else if (t.matches('[data-set=defaultPage]')) this._save({defaultPage: t.value});
       else if (t.matches('[data-set=pageHelper]')) this._save({pageHelper: t.value || null});
       else if (t.matches('[data-saver-rule]')) { const [i, k] = t.dataset.saverRule.split(':'); this._save({saver: saverPatch(this._profile.saver, 'rule', {i: +i, k, v: t.value})}); }
+      else if (t.matches('[data-bell]')) this._save({doorbell: cleanDoorbell({...this._profile.doorbell, [t.dataset.bell]: t.value || null})});   // 178
       else if (t.matches('[data-clock]')) { this._save({clock: {...this._profile.clock, [t.dataset.clock]: t.value}}); this._syncNative(); }
       else if (t.matches('[data-set=person]')) this._save({person: t.value || null});
       else if (t.matches('[data-set=name]')) this._save({name: t.value.trim() || 'Display', deviceName: t.value.trim() || null});   // on a synced device, its own

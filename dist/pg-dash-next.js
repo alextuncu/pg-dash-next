@@ -2749,6 +2749,41 @@ function posAnchor(pos) {
 const i = Math.max(0, CLOCK_POS.indexOf(pos));
 return [i % 3 - 1, Math.floor(i / 3) - 1];
 }
+// \u2500\u2500 src/core/doorbell.js
+const BELL_SECS = [15, 30, 60, 120];
+const BELL_DEFAULT = {on: false, id: null, cam: null, secs: 60};
+function cleanDoorbell(v) {
+const d = v && typeof v === 'object' ? v : {};
+const id = s => (typeof s === 'string' && /^[a-z_]+\.[\w]+$/.test(s) ? s : null);
+return {on: d.on === true, id: id(d.id), cam: id(d.cam), secs: BELL_SECS.includes(d.secs) ? d.secs : 60};
+}
+const isBell = (id, s) => s?.attributes?.device_class === 'doorbell' && (id.startsWith('event.') || id.startsWith('binary_sensor.'));
+function doorbells(states = {}, registry = new Map()) {
+return Object.keys(states).filter(id => isBell(id, states[id])).sort().map(id => {
+const r = registry.get?.(id) || {};
+return {id, name: states[id].attributes.friendly_name || id, device: r.device_id || null, area: r.area_id || null};
+});
+}
+function bellCamera(bell, cams = [], {chosen = null, areaOf = () => null} = {}) {
+if (chosen && cams.some(c => c.id === chosen)) return chosen;
+const ok = list => (list.find(c => c.available) || list[0])?.id || null;
+const same = bell.device ? cams.filter(c => c.device === bell.device) : [];
+if (same.length) return ok(same);
+const area = bell.area || areaOf(bell.device);
+return area ? ok(cams.filter(c => c.room === area)) : null;
+}
+function rang(id, before, after, now = Date.now()) {
+const a = before?.[id], b = after?.[id];
+if (!a || !b || a === b || a.state === b.state) return false;
+if (['unavailable', 'unknown'].includes(b.state)) return false;
+if (id.startsWith('binary_sensor.')) return a.state === 'off' && b.state === 'on';
+if (a.state === 'unavailable') return false;
+const at = Date.parse(b.state);
+if (Number.isFinite(at) && now - at > 60000) return false;
+const type = String(b.attributes?.event_type || 'ring').toLowerCase();
+return !/motion|person|vehicle|animal|package/.test(type);
+}
+const watchedBells = (setting, bells) => (!setting?.on ? [] : setting.id ? bells.filter(b => b.id === setting.id) : bells);
 // \u2500\u2500 src/core/spaces.js
 const SPACE_PREFIX = 'pg~';
 const SPACE_KINDS = ['light', 'fan', 'switch', 'cover', 'lock', 'opening'];
@@ -4359,7 +4394,7 @@ kid:     {label: 'Kids\u2019 Room', services: ['climate', 'weather', 'media', 'c
 guest:   {label: 'Guest', services: ['media'], rooms: 'home'},
 };
 function defaultProfile(id, room = null) {
-return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, laundryPicks: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
+return {id, name: 'New display', os: null, deviceType: null, deviceSize: null, room, preset: null, rooms: 'all', roomsOff: [], services: [...SERVICES], pageOrder: [], shortcuts: [], climateShortcuts: [], allOffSkip: [], allOffKeep: [], lightsIgnored: [], secureIgnored: [], askFirst: [], roomPlayers: {}, mediaAdded: [], placed: {}, roomSensors: {}, contactKinds: {}, laundryPicks: {}, vehicleKinds: {}, volumeFrom: {}, aliases: {}, hidden: {'home-cards': ['card.camera', 'card.chores', 'card.todo']}, order: {}, liveCameras: [], camCols: 'auto', doorbell: {...BELL_DEFAULT}, ptzPresets: {}, homeCamera: null, sportsOff: [], wrShows: [], sportsWhen: 'always', sportsLogos: true, sportsTeamTracker: true, sportsWrestling: true, announceMode: 'voice', announceLast: null, announceVoice: null, announceClear: ANN_CLEAR_DEFAULT, announceDefault: null, alarm: null, energy: 'auto', timer: null, timersOn: true, weather: null, inside: null, alarmPanel: null, protect: {ids: null, arm: 'armed_away'}, confirmSecurity: true, showIds: true, statusCard: true, statusOpen: true, statusAuto: true, agendaOpen: true, shortcutsOpen: true, houseOpen: true, peopleOpen: true, energyOpen: true, shadesOpen: true, mediaOpen: true, mediaByRoom: true, cameraOpen: true, sportsOpen: true, climateOpen: false, homeLayout: {}, pageLayouts: {}, person: null, calendarsOff: [], calView: 'month', upNextDate: 'off', calExtras: {...CAL_EXTRAS_NEW}, calPageOff: [], ticker: {...TICKER_OFF}, saver: defaultSaver(), ignored: [],
 hideSidebar: false, photoNames: true, navV: 6, homeV: 3, coversName: 'shades', coverSwipe: 'across', mediaAdd: true, layout: 'auto', dock: 'bottom', dockWide: 'left', dockPhone: 'bottom', dockPhoneWide: null, navScroll: true, pgButton: PG_CLOCK, defaultPage: 'home', pageHelper: null, idleHome: DEFAULT_IDLE_HOME, unitTemp: 'auto', timeFormat: 'auto', timeZone: 'auto', unitMeasure: 'auto', tempStep: 'auto', locked: false, learned: false, skin: 'flat', themeOpts: {}, themeSchedule: {on: false, rules: defaultRules(), helper: null}, themeHold: null, birthdays: {on: true, list: [], calendar: null}, theme: 'auto', accent: 'blue', tint: 'auto', motion: 'auto', animations: true, accentSliders: false, weatherFx: true, fxV: 1, motionV: 1, flatColor: 'neutral', flatPhoto: null, roomTiles: 'large', deviceTiles: 'smallphoto', roomsGray: false, roomIcons: 'text', roomPopPhoto: true, roomsV: 1, roomActivity: true, airTips: false, roomCamera: true, annView: 'devices', photoLinkV: 1, findSeen: null, roomsNoName: [], roomsColor: [], icons: {}, tilePhotos: {}, homeStyle: 'classic', tiles: null, watch: null, carLow: 15, carHide: [], carFold: {}, secFold: [], carCard: {}, carStart: {}, allSecure: 'chip', choresList: null, choresMine: true, familyWho: 'auto', sounds: true, ringAnyone: false, spaces: [], haPages: [], haCards: [], updateNotice: true, updateLater: null, clock: defaultClock(), seen: null, usedAt: null, deviceName: null, devices: {}, updatedAt: 0};
 }
 const DOCKS = ['top', 'bottom', 'left', 'right'];
@@ -4407,7 +4442,7 @@ return {};
 }
 function newDisplayPatch(s, p) {
 const ph = setupPhotoPatch(s, p);
-return {...ph, airTips: true, tiles: {...(ph.tiles || cleanTiles(p?.tiles)), space: 'compact'}};
+return {...ph, airTips: true, tiles: {...(ph.tiles || cleanTiles(p?.tiles)), space: 'compact'}, ...(s.deviceType === 'tablet' ? {doorbell: {...cleanDoorbell(p?.doorbell), on: true}} : {})};
 }
 function photoLinkPatch(p, on) {
 const t = cleanTiles(p?.tiles);
@@ -4468,6 +4503,7 @@ timer: p.timer === 'kiosk' || (typeof p.timer === 'string' && /^timer\.[\w]+$/.t
 weather: typeof p.weather === 'string' && /^weather\.[\w]+$/.test(p.weather) ? p.weather : null,
 inside: typeof p.inside === 'string' && /^(climate|sensor)\.[\w]+$/.test(p.inside) ? p.inside : null,
 camCols: ['2', '3', '4'].includes(String(p.camCols)) ? String(p.camCols) : 'auto',
+doorbell: cleanDoorbell(p.doorbell),
 liveCameras: (list(p.liveCameras) || []).filter(id => /^camera\.\w+$/.test(id)).slice(0, 300),
 ptzPresets: cleanPresets(p.ptzPresets),
 alarmPanel: typeof p.alarmPanel === 'string' && /^alarm_control_panel\.[\w]+$/.test(p.alarmPanel) ? p.alarmPanel : null,
@@ -10102,7 +10138,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -12191,6 +12227,24 @@ a.btn,a.chip{text-decoration:none}a.chip{color:inherit}
 .pg[data-layout=phone] .ann-opts .seg>button:last-child:nth-child(odd){grid-column:1/-1}
 .pg[data-layout=phone] .ann-vol{max-width:none;margin-top:12px;padding:0 2px}
 `;
+// \u2500\u2500 src/ui/doorbell.js
+function bellBar(b) {
+return `<div class="bell-bar" role="alert">${icon('bell')}<div><b>${esc(b.name)}</b><span>Someone\u2019s at the door</span></div>
+    <button class="chip${b.pinned ? ' on' : ''}" data-act="bell-pin" aria-pressed="${!!b.pinned}">${icon('pin')}${b.pinned ? 'Stays open' : 'Keep open'}</button></div>`;
+}
+function bellSheet(b) {
+return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('bell')}</span><div><h2>${esc(b.name)}</h2><span>Someone\u2019s at the door</span></div>
+    <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
+    ${bellBar(b)}<div class="empty">${icon('camera')}<div>No picture \u00b7 choose its camera in Settings \u2192 Security \u2192 Doorbell</div></div>
+    <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
+}
+const BELL_CSS = `
+#sheet-root .bell-bar{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--accent) 18%,var(--track));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+#sheet-root .bell-bar>svg.i{width:26px;height:26px;color:var(--accent);flex:none}
+#sheet-root .bell-bar>div{display:flex;flex-direction:column;min-width:0;flex:1}
+#sheet-root .bell-bar b{font-size:16px}#sheet-root .bell-bar span{color:var(--ink2);font-size:13px}
+#sheet-root .bell-bar .chip{flex:none}
+`;
 // \u2500\u2500 src/core/ksalarms.js
 const KS_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const KS_LIST = /^(\w+)_alarm_list$/;
@@ -14234,7 +14288,7 @@ button.wday:active{background:var(--track)}
 :is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) :is(.th-wall,.th-fx,.th-fx *),:is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) .th-fx::before,:is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) .th-fx::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){:is(.th-wall,.th-fx,.th-fx *),.th-fx::before,.th-fx::after{animation:none!important}}
 `;
-const CSS = DEMO_CSS + EXTRA_CSS + VEHICLES_CSS + COVERS_CSS + SPORTS_CSS + ANNOUNCE_CSS + ALARMS_CSS + FAMILY_CSS + HA_STYLES + CAL_EXTRA_STYLES + REMOTE_CSS + PHONE_CSS + WXSKY_CSS + UPDATE_CSS + CLOCK_CSS + SAVER_CSS + NAV_CSS + TICKER_CSS + FLAT_CSS + STARSHIP_CSS + SYNTHWAVE_CSS + TILE_CSS + BDAY_CSS + POPUP_CSS;
+const CSS = DEMO_CSS + EXTRA_CSS + VEHICLES_CSS + COVERS_CSS + SPORTS_CSS + ANNOUNCE_CSS + BELL_CSS + ALARMS_CSS + FAMILY_CSS + HA_STYLES + CAL_EXTRA_STYLES + REMOTE_CSS + PHONE_CSS + WXSKY_CSS + UPDATE_CSS + CLOCK_CSS + SAVER_CSS + NAV_CSS + TICKER_CSS + FLAT_CSS + STARSHIP_CSS + SYNTHWAVE_CSS + TILE_CSS + BDAY_CSS + POPUP_CSS;
 // \u2500\u2500 src/core/attention.js
 const SETTLE = 60000;
 const FORGET = 2 * 60000;
@@ -17216,6 +17270,20 @@ function contactsCard({m}) {
 const list = contactList(m);
 return list.length ? setCard('Doors & windows', `<p class="set-note">Outside doors and windows alert after 10 min open, inside doors never \u00b7 sorted by name or HA label \u00b7 tap one to move it</p><div class="page-list cols">${list.map(c => `<button class="page-row two" data-act="contact-open" data-id="${esc(c.id)}" data-key="ct-${esc(c.id)}"><span class="ic">${icon(CONTACT_WORDS[c.kind || 'none'][2])}</span><span class="t"><b>${esc(c.name)}</b><small>${CONTACT_WORDS[c.kind || 'none'][0]}${c.set ? ' \u00b7 set here' : ''}</small></span></button>`).join('')}</div>`, {key: 'contacts-card'}) : '';
 }
+function doorbellCard(ctx) {
+const {m, p} = ctx, d = p.doorbell || {}, bells = doorbells(ctx.states || {}, ctx.registry || new Map());
+if (!bells.length) return setCard('Doorbell', '<div class="empty">No doorbell in Home Assistant. A doorbell\u2019s ring event or ring sensor shows up here.</div>', {key: 'bell-set'});
+const cams = (m.cameras || []).map(id => m.entities[id]).filter(Boolean);
+const opt = (v, label, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(label)}</option>`;
+const on = `<div class="set-row inline"><div><b>Show the camera when someone rings</b><span>${d.on ? 'On this display, over whatever is showing \u00b7 only while PG Dash is open here' : 'Off on this display'}</span></div>
+          <button class="set-switch" data-act="bell-on" role="switch" aria-checked="${!!d.on}" aria-label="Show the camera when someone rings"><span class="switch ${d.on ? 'on' : ''}"><i></i></span></button></div>`;
+if (!d.on) return setCard('Doorbell', on, {key: 'bell-set'});
+return setCard('Doorbell', `${on}
+    ${bells.length > 1 ? `<div class="set-row"><div><b>Doorbell</b><span>${d.id ? 'Only this one' : 'Any of them \u00b7 the latest ring shows'}</span></div><select class="field" data-bell="id" aria-label="Doorbell">${opt('', 'Every doorbell', d.id || '')}${bells.map(b => opt(b.id, b.name, d.id)).join('')}</select></div>` : ''}
+    <div class="set-row"><div><b>Camera</b><span>${d.cam ? 'Chosen here' : 'Found by itself: the doorbell\u2019s own, else one in its room'}</span></div><select class="field" data-bell="cam" aria-label="Doorbell camera">${opt('', 'Automatic', d.cam || '')}${cams.map(e => opt(e.id, e.fullName || e.name, d.cam)).join('')}</select></div>
+    <div class="set-row"><div><b>Stays open</b><span>Then the display goes back to where it was \u00b7 a pin keeps it open</span></div><div class="seg">${BELL_SECS.map(s => `<button data-act="bell-secs" data-v="${s}" aria-pressed="${d.secs === s}">${s < 60 ? `${s} s` : `${s / 60} min`}</button>`).join('')}</div></div>
+    <div class="set-row inline"><div><b>Try it</b><span>Shows it now, as a ring would</span></div><button class="chip" data-act="bell-test">${icon('bell')}Try it</button></div>`, {key: 'bell-set'});
+}
 function securityPage(ctx) {
 const {m, p} = ctx;
 const panels = m.alarmPanels.map(id => m.entities[id]).filter(e => e && alarmModes(e).length > 1);
@@ -17226,6 +17294,7 @@ return pageCard(ctx, 'security')
           <select class="field" data-set="alarmPanel" aria-label="Alarm panel"><option value="">Off</option>${panels.map(e => `<option value="${esc(e.id)}" ${e === cur ? 'selected' : ''}>${esc(e.fullName)}${e.available ? '' : ' (offline)'}</option>`).join('')}</select></div>` : ''}`)
 + protectCard(ctx)
 + secureMonCard(ctx)
++ doorbellCard(ctx)
 + camerasCard(ctx)
 + contactsCard(ctx)
 + setCard('', `<div class="set-row inline"><div><b>Around the house on Home</b><span>Set in Home Page</span></div><button class="chip" data-act="set-open" data-v="home">${icon('home')}Home Page</button></div>`, {key: 'sec-status-link'})
@@ -17472,7 +17541,7 @@ const aSections = v => isObj(v) && Object.values(v).every(aList);
 const PORTABLE = {
 name: aText, room: orNull(aText), preset: orNull(aText), rooms: v => v === 'all' || aList(v), roomsOff: aList, askFirst: aList, services: aList, pageOrder: aList, shortcuts: aList, climateShortcuts: aList, allOffSkip: aList, allOffKeep: aList, lightsIgnored: aList, secureIgnored: aList, energy: orNull(aText), homePlayers: orNull(aList), roomPlayers: aSections, mediaAdded: aList, placed: aNames, roomSensors: aNames, contactKinds: aNames, laundryPicks: isObj, vehicleKinds: aNames, volumeFrom: aNames,
 aliases: aNames, icons: isObj, hidden: aSections, order: aSections, liveCameras: aList, ptzPresets: isObj, alarm: orNull(aText), timer: orNull(aText), weather: orNull(aText), inside: orNull(aText), alarmPanel: orNull(aText),
-protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomIcons: aText, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
+protect: isObj, confirmSecurity: aFlag, hideSidebar: aFlag, showIds: aFlag, statusCard: aFlag, statusOpen: aFlag, statusAuto: aFlag, agendaOpen: aFlag, shortcutsOpen: aFlag, houseOpen: aFlag, peopleOpen: aFlag, energyOpen: aFlag, shadesOpen: aFlag, mediaOpen: aFlag, mediaByRoom: aFlag, roomsGray: aFlag, roomIcons: aText, roomPopPhoto: aFlag, roomActivity: aFlag, airTips: aFlag, roomCamera: aFlag, annView: aText, roomsNoName: aList, roomsColor: aList, cameraOpen: aFlag, sportsOpen: aFlag, homeCamera: orNull(aText), sportsOff: aList, wrShows: aList, sportsWhen: aText, sportsLogos: aFlag, sportsTeamTracker: aFlag, sportsWrestling: aFlag, climateOpen: aFlag, timersOn: aFlag, themeSchedule: isObj, birthdays: isObj, homeLayout: isObj, pageLayouts: isObj, person: orNull(aText), calendarsOff: aList, calView: aText, upNextDate: aText, camCols: aText, doorbell: isObj, calExtras: isObj, calPageOff: aList, ticker: isObj, saver: isObj, ignored: aList, dock: aText, dockWide: aText, dockPhone: aText, dockPhoneWide: orNull(aText), navScroll: aFlag, pgButton: isObj, defaultPage: aText, pageHelper: orNull(aText), idleHome: aNumber,
 unitTemp: aText, timeFormat: aText, timeZone: aText, unitMeasure: aText, tempStep: aText,
 announceMode: aText, announceVoice: orNull(isObj), announceClear: aNumber, announceDefault: orNull(aText),
 skin: aText, themeOpts: isObj, theme: aText, accent: aText, accentSliders: aFlag, weatherFx: aFlag, flatColor: aText, secFold: aList, choresList: orNull(aText), choresMine: aFlag, familyWho: aText, sounds: aFlag, roomTiles: aText, deviceTiles: aText, homeStyle: aText, tiles: orNull(isObj), watch: orNull(aList), carLow: aNumber, carHide: aList, carFold: isObj, carCard: isObj, coversName: aText, coverSwipe: aText, mediaAdd: aFlag, allSecure: aText, spaces: Array.isArray, haPages: Array.isArray, haCards: Array.isArray, updateNotice: aFlag, tint: aText, clock: isObj,
@@ -19058,7 +19127,7 @@ if (this._mapCard) this._mapCard.hass = hass;
 for (const card of this._haEls || []) if (card.isConnected) card.hass = hass; else this._haEls.delete(card);
 this._sidebarSync();
 if (first) this._init();
-else if (this._model) this._followPageHelper(before);
+else if (this._model) { this._followPageHelper(before); this._checkBell(before, hass.states); }
 if (!first && this._model) this._schedule(this._pendingLevel === CHANGE_NOW ? CHANGE_NOW
 : changeUrgency(before, hass.states, {unlisted: this._unlisted || new Set(), shown: id => this._shows(id)}));
 }
@@ -20674,7 +20743,9 @@ else if (s.type === 'import') html = importSheet(s, {m: ctx.m, p: ctx.p, plan: s
 else if (s.type === 'camera') {
 html = cameraSheet(ctx, s.id, this._camNow(ctx.m), this._ptzMoving?.until > Date.now() ? this._ptzMoving.id : null);
 if (!html) { this._sheet = null; return this._renderSheet(ctx); }
+if (s.bell) html = html.replace('<div class="cv-body', `${bellBar(s.bell)}<div class="cv-body`);
 }
+else if (s.type === 'bell') html = bellSheet(s.bell);
 else if (s.type === 'alarms') html = alarmsSheet(ctx, s);
 else if (s.type === 'hacards') html = haCardsSheet(ctx);
 else if (s.type === 'fam-item') html = famItemSheet(ctx, s);
@@ -20886,6 +20957,36 @@ _screen() {
 const r = this.getBoundingClientRect(), vv = window.visualViewport;
 const vh = vv && Math.abs(vv.scale - 1) < 0.01 && vv.height > 0 ? Math.min(innerHeight, vv.height) : innerHeight;
 return {width: r.width || innerWidth, height: Math.max(0, vh - Math.max(0, r.top)) || vh, top: r.top};
+}
+_checkBell(before, after) {
+const set = this._profile?.doorbell;
+if (!set?.on || !before || !this._registries) return;
+const bell = watchedBells(set, doorbells(after, this._finder().registry)).filter(b => rang(b.id, before, after)).pop();
+if (!bell) return;
+const m = this._model, cams = (m.cameras || []).map(id => m.entities[id]).filter(Boolean).map(e => ({id: e.id, device: e.device, room: e.room, available: e.available}));
+const areaOf = id => (this._registries.devices || []).find(d => d.id === id)?.area_id || null;
+this._ringBell(bell, bellCamera(bell, cams, {chosen: set.cam, areaOf}));
+}
+_ringBell(bell, cam) {
+if (this._clock) this._closeClock(false);
+try { window.kioskSatellite?.pauseScreensaver?.(true)?.catch?.(() => {}); } catch { }
+const was = this._sheet?.bell ? this._sheet.back : this._sheet;
+const ring = {name: bell.name, pinned: false, at: Date.now()};
+this._sheet = cam ? {type: 'camera', id: cam, bell: ring, back: was || null} : {type: 'bell', bell: ring, back: was || null};
+clearTimeout(this._bellTimer);
+this._bellTimer = setTimeout(() => this._bellDone(), (this._profile.doorbell.secs || 60) * 1000);
+this._haptic?.();
+this._render();
+}
+_bellDone() {
+const s = this._sheet;
+if (s?.bell?.pinned) return;
+if (s?.bell) { this._sheet = s.back || null; this._render(); }
+this._bellRelease();
+}
+_bellRelease() {
+clearTimeout(this._bellTimer);
+if (!this._heldNativeAt) try { window.kioskSatellite?.pauseScreensaver?.(false)?.catch?.(() => {}); } catch { }
 }
 _bugReport() {
 const h = this._hass, p = this._profile, m = this._model, b = this._browser || {}, d = this._detected();
@@ -22286,8 +22387,16 @@ case 'close-sheet':
 if (this._sheet?.type === 'tile-add' && !this._profile.locked && (cleanTiles(this._profile.tiles).seen || []).length < CARD_REG.length) { const t = cleanTiles(this._profile.tiles); this._sheet = null; return this._save({tiles: {...t, seen: CARD_REG.map(c => c.id)}}); }
 if (this._sheet?.type === 'hapage') { this._healthCache = null; this._loadRepairs(); }
 if (this._sheet?.type === 'ann-pick' && this._arrange?.startsWith('ann:')) { this._arrange = null; this._html = null; }
+if (this._sheet?.bell) this._bellRelease();
 this._sheet = el?.matches?.('.scrim') || el?.closest?.('.sheet-h, .sheet-fx') ? null : this._sheet?.back || null; return this._render();
-case 'sheet-back': this._sheet = this._sheet?.back || null; return this._render();
+case 'sheet-back': if (this._sheet?.bell) this._bellRelease(); this._sheet = this._sheet?.back || null; return this._render();
+case 'bell-on': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, on: !this._profile.doorbell?.on})});
+case 'bell-secs': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, secs: +el.dataset.v})});
+case 'bell-test': { const set = this._profile.doorbell, b = doorbells(this._hass.states, this._finder().registry).find(x => !set.id || x.id === set.id);
+if (!b) return this._toast('No doorbell in Home Assistant', 'alert');
+const m = this._model, cams = (m.cameras || []).map(i => m.entities[i]).filter(Boolean).map(e => ({id: e.id, device: e.device, room: e.room, available: e.available}));
+return this._ringBell(b, bellCamera(b, cams, {chosen: set.cam, areaOf: d => (this._registries.devices || []).find(x => x.id === d)?.area_id || null})); }
+case 'bell-pin': if (this._sheet?.bell) { this._sheet = {...this._sheet, bell: {...this._sheet.bell, pinned: !this._sheet.bell.pinned}}; if (!this._sheet.bell.pinned) { clearTimeout(this._bellTimer); this._bellTimer = setTimeout(() => this._bellDone(), (this._profile.doorbell.secs || 60) * 1000); } } return this._render();
 case 'more': return this._moreInfo(id);
 case 'ptz-go': case 'ptz-patrol': {
 const pz = m.ptzItems?.[id], cam = pz && m.entities[pz.cam];
@@ -23583,6 +23692,7 @@ else if (t.matches('[data-set=deviceSize]')) this._save({deviceSize: t.value});
 else if (t.matches('[data-set=defaultPage]')) this._save({defaultPage: t.value});
 else if (t.matches('[data-set=pageHelper]')) this._save({pageHelper: t.value || null});
 else if (t.matches('[data-saver-rule]')) { const [i, k] = t.dataset.saverRule.split(':'); this._save({saver: saverPatch(this._profile.saver, 'rule', {i: +i, k, v: t.value})}); }
+else if (t.matches('[data-bell]')) this._save({doorbell: cleanDoorbell({...this._profile.doorbell, [t.dataset.bell]: t.value || null})});
 else if (t.matches('[data-clock]')) { this._save({clock: {...this._profile.clock, [t.dataset.clock]: t.value}}); this._syncNative(); }
 else if (t.matches('[data-set=person]')) this._save({person: t.value || null});
 else if (t.matches('[data-set=name]')) this._save({name: t.value.trim() || 'Display', deviceName: t.value.trim() || null});
