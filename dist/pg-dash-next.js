@@ -1,9 +1,9 @@
-// PG Dash (Next) v4.0.0 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
+// PG Dash (Next) v4.0.1 \u00b7 Copyright (c) 2026 Power Geek Technologies \u00b7 MIT license \u00b7 https://github.com/power-geek-tech/pg-dash-next
 // "PG Dash" and "Power Geek Technologies" are names of Power Geek Technologies. Copies must keep this notice and the license; forks must use a different name.
 // Built from src/ by scripts/build.mjs, without the comments: read and edit the sources, not this file.
 (() => {
 'use strict';
-const PG_DASH_VERSION = '4.0.0';
+const PG_DASH_VERSION = '4.0.1';
 // \u2500\u2500 src/core/airvac.js
 const VAC = {pause: 4, stop: 8, home: 16, fanSpeed: 32, locate: 512, spot: 1024, start: 8192};
 const HUM_MODES = 1;
@@ -4385,7 +4385,7 @@ return PAGES.find(([id]) => id === k);
 const IDLE_CHOICES = [0, 30, 60, 120, 300, 600];
 const DEFAULT_IDLE_HOME = 120;
 const PROFILE_KEY = 'pg_dash_displays';
-const SEC_FOLDS = ['summary', 'locks', 'doors-out', 'doors-in', 'safety'];
+const SEC_FOLDS = ['summary', 'locks', 'shutters', 'doors-out', 'doors-in', 'safety'];
 const MAX_HOME_PLAYERS = 4, MAX_ADDED_PLAYERS = 100;
 const DEVICE_KEY = 'pg-dash:display-id';
 const LOCAL_KEY = 'pg-dash:displays';
@@ -12381,7 +12381,7 @@ const row = r => `<div class="dsp-row${r.own ? ' own' : ''}" data-key="dsp-${esc
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('tablet')}</span><div><h2>Manage displays</h2><span>Made with this Home Assistant login \u00b7 each keeps its own pages, rooms and look</span></div>
       <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="dsp-list">${rows.map(row).join('')}</div>
-    <p class="note"><span>One look on every panel: name a display, say <b>Family</b>, then on each device use <b>Sync with another</b>, or open its setup link there. A display with devices on it can\u2019t be deleted here.</span></p>
+    <p class="note"><span>Want several devices to look the same? Give one display a name, such as <b>Family</b>. Then on each device, choose <b>Sync with another</b> or open that display\u2019s setup link. A display still in use on a device can\u2019t be deleted.</span></p>
     <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
 }
 const DISPLAYS_CSS = `

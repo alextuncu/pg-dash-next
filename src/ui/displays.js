@@ -32,7 +32,7 @@ export function displaysSheet(rows, {ask = null, loc} = {}) {
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('tablet')}</span><div><h2>Manage displays</h2><span>Made with this Home Assistant login · each keeps its own pages, rooms and look</span></div>
       <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="dsp-list">${rows.map(row).join('')}</div>
-    <p class="note"><span>One look on every panel: name a display, say <b>Family</b>, then on each device use <b>Sync with another</b>, or open its setup link there. A display with devices on it can’t be deleted here.</span></p>
+    <p class="note"><span>Want several devices to look the same? Give one display a name, such as <b>Family</b>. Then on each device, choose <b>Sync with another</b> or open that display’s setup link. A display still in use on a device can’t be deleted.</span></p>
     <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
 }
 

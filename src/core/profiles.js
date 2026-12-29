@@ -82,7 +82,7 @@ export const IDLE_CHOICES = [0, 30, 60, 120, 300, 600];
 export const DEFAULT_IDLE_HOME = 120;   // matches the tablet's Kiosk Satellite screensaver timeout
 export const PROFILE_KEY = 'pg_dash_displays';
 /** Security's lists that fold (security.js). */
-export const SEC_FOLDS = ['summary', 'locks', 'doors-out', 'doors-in', 'safety'];
+export const SEC_FOLDS = ['summary', 'locks', 'shutters', 'doors-out', 'doors-in', 'safety'];
 export const MAX_HOME_PLAYERS = 4, MAX_ADDED_PLAYERS = 100;
 const DEVICE_KEY = 'pg-dash:display-id';
 const LOCAL_KEY = 'pg-dash:displays';

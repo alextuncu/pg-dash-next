@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.1 (2026-12-29)
+
+**Fixed**
+
+- **Shutters on the Security page collapse again.** Tapping the Shutters heading now folds the group away like the others, and it stays folded (#62, thanks @cinedrone).
+- **Manage displays reads properly.** The note at the bottom is one clear paragraph instead of words scattered across the line, and says more plainly how to make several devices look the same. On phones, *Manage displays* and *Copy setup link* sit under their text in Settings → This Device (#71, thanks @GobraKi for the report and @alextuncu for the fix).
+
 ## 4.0.0 (2026-12-28)
 
 3.15.0 was never released on its own: its changes are part of 4.0.0.

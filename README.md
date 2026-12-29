@@ -94,6 +94,10 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 4.0.1
+
+- 🪟 **Shutters fold away** on the Security page like the other groups, and 🖥️ **Manage displays** reads clearly on every screen.
+
 ## What's new in 4.0.0
 
 - 🔔 **Doorbell popup**: when someone rings, the doorbell's camera shows over any page, with who's there and up to four buttons you choose. Nothing to set up in Home Assistant.
