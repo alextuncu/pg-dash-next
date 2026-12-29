@@ -12510,14 +12510,15 @@ const {m, p} = ctx, fam = famInfo(ctx), admin = !!ctx.user?.is_admin;
 const choice = `<select class="field" data-set="choresList" aria-label="Chores list"><option value="" ${!p.choresList ? 'selected' : ''}>Automatic: the list called Chores</option>${m.todos.map(id => `<option value="${esc(id)}" ${p.choresList === id ? 'selected' : ''}>${esc(m.entities[id].fullName)}</option>`).join('')}<option value="off" ${p.choresList === 'off' ? 'selected' : ''}>None on this display</option></select>`;
 const seg = (k, cur, choices) => `<div class="seg">${choices.map(([v, n]) => `<button data-act="set" data-k="${k}" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${n}</button>`).join('')}</div>`;
 const rows = listRows(m.todos.filter(id => id !== fam.chores));
+const sub = t => `<div class="fam-sub">${t}</div>`;
+const lists = rows.html ? `<div class="page-list cols">${rows.html}</div><p class="set-note">On every display \u00b7 chores are below</p>` : '<div class="empty">No to-do lists in Home Assistant yet. Add one with the Local To-do integration.</div>';
 return pageCard(ctx, 'tasks')
-+ setCard('To-do lists', rows.html ? `<div class="page-list cols">${rows.html}</div><p class="set-note">Every display \u00b7 lists with notes show who added, who finished, and comments${fam.chores ? ' \u00b7 chores are in Chores' : ''}</p>` : '<div class="empty">Home Assistant has no to-do lists yet. Add one with the Local To-do integration.</div>', {sub: rows.sub, key: 'fam-lists'})
-+ setCard('Chores', `<div class="set-row"><div><b>Chores list</b><span>${fam.chores ? esc(m.entities[fam.chores]?.fullName || fam.chores) : 'None yet'}</span></div>${choice}</div>
-        <div class="set-row inline"><div><b>Chores</b><span>${admin ? 'Who does what, on which days \u00b7 every display' : 'Only an administrator can change them'}</span></div>${admin ? `<button class="chip" data-act="chores-open">${icon('pencil')}Change</button>` : ''}</div>${choresMineRow(ctx)}`, {key: 'fam-chores'})
-+ setCard('Who\u2019s acting', `<div class="set-row"><div><b>Names on this display</b><span>Automatic: phones use their login, others ask</span></div>${seg('familyWho', p.familyWho, [['auto', 'Automatic'], ['login', 'This login'], ['ask', 'Always ask']])}</div>
-        ${fam.login ? `<p class="set-note">This login is ${esc(fam.login.name)}.</p>` : '<p class="set-note">This login isn\u2019t a person in Home Assistant, so this display asks.</p>'}`, {key: 'fam-who'})
-+ ringCard(ctx, setCard)
-+ setCard('', `<div class="set-row inline"><div><b>Sounds</b><span>The coin\u2019s flip and landing</span></div><button class="set-switch" data-act="set" data-k="sounds" data-v="${!p.sounds}" role="switch" aria-checked="${p.sounds}" aria-label="Sounds"><span class="switch ${p.sounds ? 'on' : ''}"><i></i></span></button></div>`, {key: 'fam-sounds'});
++ setCard('Lists & chores', `${sub(`To-do lists${rows.sub ? ` \u00b7 ${rows.sub}` : ''}`)}${lists}
+        ${sub('Chores')}<div class="set-row"><div><b>Chores list</b><span>${fam.chores ? esc(m.entities[fam.chores]?.fullName || fam.chores) : 'None yet'}</span></div>${choice}</div>
+        <div class="set-row inline"><div><b>Who does what</b><span>${admin ? 'On which days \u00b7 every display' : 'Only an administrator can change them'}</span></div>${admin ? `<button class="chip" data-act="chores-open">${icon('pencil')}Change</button>` : ''}</div>${choresMineRow(ctx)}`, {key: 'fam-lists'})
++ setCard('On this display', `<div class="set-row"><div><b>Who\u2019s using it</b><span>${p.familyWho === 'login' ? 'Always this login' : p.familyWho === 'ask' ? 'Asks each time' : 'Phones use their login, others ask'}${fam.login ? esc(` \u00b7 this login is ${fam.login.name}`) : ' \u00b7 this login isn\u2019t a person, so it asks'}</span></div>${seg('familyWho', p.familyWho, [['auto', 'Automatic'], ['login', 'This login'], ['ask', 'Always ask']])}</div>
+        <div class="set-row inline"><div><b>Coin flip sounds</b><span>The flip and the landing</span></div><button class="set-switch" data-act="set" data-k="sounds" data-v="${!p.sounds}" role="switch" aria-checked="${p.sounds}" aria-label="Coin flip sounds"><span class="switch ${p.sounds ? 'on' : ''}"><i></i></span></button></div>`, {key: 'fam-who'})
++ ringCard(ctx, setCard);
 }
 function choresMineRow(ctx) {
 const who = displayPerson(ctx), all = ctx.p.choresMine === false;
@@ -12529,8 +12530,9 @@ const {p} = ctx, admin = !!ctx.user?.is_admin, info = ctx.m.people.map(x => [x, 
 const setup = any.ready ? '<div class="set-row inline"><div><b>Ready</b><span>Tap a person\u2019s photo on Home, then Ring. It rings every 30 seconds until Found it on the phone, Stop here, or 10 minutes.</span></div></div>'
 : `<div class="set-row inline"><div><b>Not set up yet</b><span>${admin ? 'Adds the PG Dash: Ring device script, once for all displays' : 'An administrator sets it up once'}</span></div>${admin ? `<button class="chip" data-act="ring-setup">${icon('plus')}Set up</button>` : ''}</div>`;
 const anyone = admin ? `<div class="set-row inline"><div><b>Anyone can ring from this display</b><span>${p.ringAnyone ? 'Ring device on everyone\u2019s photo, whoever is signed in' : 'Off: admins, or a person on their own photo'} \u00b7 for shared logins</span></div><button class="set-switch" data-act="ring-anyone" role="switch" aria-checked="${p.ringAnyone}" aria-label="Anyone can ring from this display"><span class="switch ${p.ringAnyone ? 'on' : ''}"><i></i></span></button></div>` : '';
-const picks = info.filter(([, r]) => r.can && r.list.length > 1).map(([x, r]) => `<div class="set-row"><div><b>${esc(x.name)}</b><span>The one to ring \u00b7 for this login</span></div><div class="seg">${r.list.map(d => `<button data-act="ring-pick" data-id="${esc(x.id)}" data-v="${esc(d.service)}" aria-pressed="${r.pick?.service === d.service}">${esc(d.name)}</button>`).join('')}</div></div>`).join('');
-return setCard('Ring device', `${setup}${anyone}${picks}<p class="set-note">HA app phones: Android full volume even on silent \u00b7 iPhone with Critical Alerts allowed \u00b7 not if off \u00b7 PG Dash only; any login can still notify</p>`, {key: 'fam-ring'});
+const many = info.filter(([, r]) => r.can && r.list.length > 1);
+const picks = (many.length ? '<div class="fam-sub">Which phone rings \u00b7 this login</div>' : '') + many.map(([x, r]) => `<div class="set-row"><div><b>${esc(x.name)}</b><span>${r.list.length} phones</span></div><div class="seg">${r.list.map(d => `<button data-act="ring-pick" data-id="${esc(x.id)}" data-v="${esc(d.service)}" aria-pressed="${r.pick?.service === d.service}">${esc(d.name)}</button>`).join('')}</div></div>`).join('');
+return setCard('Ring device', `${setup}${anyone}${picks}<p class="set-note">Rings phones with the Home Assistant app: at full volume on Android, and on iPhone where Critical Alerts are allowed. Not a phone that\u2019s off.</p>`, {key: 'fam-ring'});
 }
 const FAMILY_CSS = `
 .fam-find{height:30px;padding:0 12px;margin-left:auto;margin-right:6px}.find-who{display:flex;align-items:center;gap:10px;margin:4px 0 8px}.find-who b{font-size:15px}.find-list .pring+.find-who,.find-list .pring-devs+.find-who{margin-top:14px}
@@ -12540,6 +12542,7 @@ const FAMILY_CSS = `
 .fam-home .people{--max:60px}.pg:is([data-layout=mini],[data-layout=tiny]) .fam-home .people{--max:40px}
 .pg[data-layout=wide] .fam-coin,.pg[data-layout=compact] .fam-coin{grid-column:auto}
 .fam-group+.fam-group{margin-top:10px}
+.fam-sub{font-size:12px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:14px 0 6px}.card>.fam-sub:first-of-type{margin-top:2px}
 .fam-who{display:flex;align-items:center;gap:10px;margin:2px 0 4px}.fam-who b{font-size:15px}.fam-who small{color:var(--ink3);margin-left:auto}
 .fam-row{display:flex;align-items:center;gap:4px;border-radius:14px;transition:opacity .3s}
 .fam-row.done{opacity:.55}.fam-row.done .t{text-decoration:line-through}
