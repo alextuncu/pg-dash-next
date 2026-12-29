@@ -1491,6 +1491,21 @@ class PgDash extends HTMLElement {
     if (calls) this._call(calls);
   }
 
+  /** 203: can this login rename it in Home Assistant? An admin, the interface unlocked, and a room or an entity Home Assistant keeps a registry entry for. */
+  _haRenamable(id) {
+    if (!this._hass?.user?.is_admin || this._profile.locked || this._model?.ptzItems?.[id] || this._model?.fxItem?.(id)) return false;
+    if (id.startsWith('area.')) return (this._registries.areas || []).some(a => a.area_id === id.slice(5));
+    return (this._registries.entities || []).some(e => e.entity_id === id);
+  }
+  async _haRename({id, name}) {
+    const area = id.startsWith('area.');
+    try {
+      await this._hass.connection.sendMessagePromise(area ? {type: 'config/area_registry/update', area_id: id.slice(5), name} : {type: 'config/entity_registry/update', entity_id: id, name});
+    } catch (err) { noteError('rename', err); return this._toast('Home Assistant didn’t take the new name', 'alert'); }
+    if (this._profile.aliases?.[id]) { const {[id]: _gone, ...aliases} = this._profile.aliases; await this._save({aliases}); }   // the display's own name would hide the new one
+    this._toast(`Renamed in Home Assistant · “${name}”`, 'check');
+  }
+
   _haName(id) {
     if (this._model?.ptzItems?.[id]) return this._model.ptzItems[id].value;   // a PTZ position or patrol: its name in UniFi Protect
     if (this._model?.fxItem?.(id)) return this._model.fxItem(id).haName;   // a light's effect, preset or color: the light's name and the setting's
@@ -3886,6 +3901,7 @@ class PgDash extends HTMLElement {
         const s = this._sheet;
         this._sheet = s?.back || null;   // asked from a camera's shortcut: back to its live view
         if (s?.eid && this._sheet?.id === s.eid) this._sheet.asked = true;   // 176: its popup is free now, until it closes
+        if (s?.haRename) { this._sheet = s.back?.back || null; this._haRename(s.haRename); return this._render(); }   // 203
         if (s?.calls) this._runSensitive(s);
         if (s?.patch) this._optimistic(s.eid, s.patch);
         return this._render();
@@ -4732,7 +4748,14 @@ class PgDash extends HTMLElement {
         const list = this._profile.shortcuts;
         return this._save({shortcuts: list.includes(id) ? list.filter(x => x !== id) : [...list, id]});
       }
-      case 'rename': this._sheet = {type: 'item', id, section: this._sheet?.section || null, back: this._sheet?.back || null, haName: this._haName(id), renaming: true}; return this._render();
+      case 'rename': this._sheet = {type: 'item', id, section: this._sheet?.section || null, back: this._sheet?.back || null, haName: this._haName(id), renaming: true, haRenamable: this._haRenamable(id)}; return this._render();
+      case 'ha-rename': {   // 203: an administrator writes the typed name into Home Assistant, after asking
+        const name = this.shadowRoot.querySelector('[data-alias-input]')?.value.trim().slice(0, 100), was = this._haName(id);
+        if (!name || !this._haRenamable(id)) return;
+        if (name === was) return this._toast('That’s already its name in Home Assistant', 'check');
+        this._sheet = {type: 'confirm', ic: 'pencil', title: `Rename in Home Assistant?`, detail: `“${was}” becomes “${name}” for everyone: every display, and Home Assistant itself. Automations keep working; its ID stays ${id}.`, ok: 'Rename', haRename: {id, name}, back: this._sheet};
+        return this._render();
+      }
       case 'alias-save': return this._setAlias(id, this.shadowRoot.querySelector('[data-alias-input]')?.value.trim());
       case 'alias-reset': return this._setAlias(id, '');
       case 'move': {

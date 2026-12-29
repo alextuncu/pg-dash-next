@@ -409,16 +409,19 @@ export function mockHomeAssistant(house, {onChange = () => {}, clock = Date.now,
     'logbook/get_events': ({entity_ids: list, start_time, end_time}) => list.filter(id => /^(lock|cover|light|fan|switch)\./.test(id)).flatMap(id => (history({entity_ids: [id], start_time, end_time})[id] || []).slice(1).map((r, i) => ({
       when: r.lu, state: r.s, entity_id: id, ...(id.startsWith('lock.') && r.s === 'locked' && i % 3 === 1 ? {context_name: 'Evening lock-up', context_domain: 'automation'} : i % 2 ? {} : {context_user_id: i % 4 ? 'user_alex' : 'user_sam'})}))),
     // Moving a device or an entity to another area (Find a Device and the press-and-hold menu, for admins).
+    'config/area_registry/update': ({area_id, name}) => { const a = house.areas.find(x => x.area_id === area_id); if (!a) throw new Error('Area not found'); if (name) a.name = name; return {...a}; },   // item 203
     'config/device_registry/update': ({device_id, area_id}) => {
       const d = house.devices.find(x => x.id === device_id);
       if (!d) throw new Error('Device not found');
       if (area_id !== undefined) d.area_id = area_id;
       return {...d};
     },
-    'config/entity_registry/update': ({entity_id, area_id}) => {
+    'config/entity_registry/update': ({entity_id, area_id, name}) => {
       const e = house.display.entities.find(x => x.ei === entity_id);
       if (!e) throw new Error('Entity not found');
       if (area_id !== undefined) { if (area_id) e.ai = area_id; else delete e.ai; }
+      const st = house.states[entity_id];   // item 203: Rename in Home Assistant
+      if (name && st) { house.states[entity_id] = {...st, attributes: {...st.attributes, friendly_name: name}}; changed(); }
       return {entity_entry: {entity_id, area_id: e.ai || null, device_id: e.di || null}};
     },
     'media_player/browse_media': () => ({title: 'Library', media_class: 'directory', can_expand: true, can_play: false,

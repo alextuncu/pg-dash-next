@@ -288,7 +288,8 @@ export function menuSheet(ctx, s) {
     return `${head}<div class="sect-t">Name on this display</div>
       <div class="rename"><input class="field" data-alias-input value="${esc(alias || name)}" maxlength="60" placeholder="${esc(s.haName)}" autocomplete="off">
         <button class="btn primary" data-act="alias-save" data-id="${esc(id)}">Save</button></div>
-      <p class="hint">Only this display uses this name. Home Assistant isn’t changed.${alias ? ` <button class="linkbtn" data-act="alias-reset" data-id="${esc(id)}">Use “${esc(s.haName)}” again</button>` : ''}</p>`;
+      <p class="hint">Only this display uses this name. Home Assistant isn’t changed.${alias ? ` <button class="linkbtn" data-act="alias-reset" data-id="${esc(id)}">Use “${esc(s.haName)}” again</button>` : ''}</p>
+      ${s.haRenamable ? `<div class="sect-t">Everywhere</div><button class="gn" data-act="ha-rename" data-id="${esc(id)}"><span class="st" style="background:var(--track)">${icon('home')}</span>Rename in Home Assistant<span>Every display and Home Assistant itself · admins only</span></button>` : ''}`;
   }
   // An item's own row: an action, or with a sixth part (on or off) a setting with a switch.
   const row = (act, i, label, sub, attrs = '', on) => (on == null ? `<button class="gn" data-act="${act}" ${attrs}><span class="st" style="background:var(--track)">${icon(i)}</span>${esc(label)}<span>${esc(sub || '')}</span></button>` : menuSwitch(act, i, label, sub, on, attrs));

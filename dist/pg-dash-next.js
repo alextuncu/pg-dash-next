@@ -10586,7 +10586,8 @@ if (s.renaming) {
 return `${head}<div class="sect-t">Name on this display</div>
       <div class="rename"><input class="field" data-alias-input value="${esc(alias || name)}" maxlength="60" placeholder="${esc(s.haName)}" autocomplete="off">
         <button class="btn primary" data-act="alias-save" data-id="${esc(id)}">Save</button></div>
-      <p class="hint">Only this display uses this name. Home Assistant isn\u2019t changed.${alias ? ` <button class="linkbtn" data-act="alias-reset" data-id="${esc(id)}">Use \u201c${esc(s.haName)}\u201d again</button>` : ''}</p>`;
+      <p class="hint">Only this display uses this name. Home Assistant isn\u2019t changed.${alias ? ` <button class="linkbtn" data-act="alias-reset" data-id="${esc(id)}">Use \u201c${esc(s.haName)}\u201d again</button>` : ''}</p>
+      ${s.haRenamable ? `<div class="sect-t">Everywhere</div><button class="gn" data-act="ha-rename" data-id="${esc(id)}"><span class="st" style="background:var(--track)">${icon('home')}</span>Rename in Home Assistant<span>Every display and Home Assistant itself \u00b7 admins only</span></button>` : ''}`;
 }
 const row = (act, i, label, sub, attrs = '', on) => (on == null ? `<button class="gn" data-act="${act}" ${attrs}><span class="st" style="background:var(--track)">${icon(i)}</span>${esc(label)}<span>${esc(sub || '')}</span></button>` : menuSwitch(act, i, label, sub, on, attrs));
 const sec = s.section, shortcut = sec === 'shortcuts', homeMedia = sec === 'home-media', climateSc = sec === 'climate-sc', homeCam = sec === 'home-camera', camSc = !!sec?.startsWith('camsc:');
@@ -20217,6 +20218,19 @@ return ks?.controlTimer?.(id, action);
 const calls = helperCalls(id, action, t);
 if (calls) this._call(calls);
 }
+_haRenamable(id) {
+if (!this._hass?.user?.is_admin || this._profile.locked || this._model?.ptzItems?.[id] || this._model?.fxItem?.(id)) return false;
+if (id.startsWith('area.')) return (this._registries.areas || []).some(a => a.area_id === id.slice(5));
+return (this._registries.entities || []).some(e => e.entity_id === id);
+}
+async _haRename({id, name}) {
+const area = id.startsWith('area.');
+try {
+await this._hass.connection.sendMessagePromise(area ? {type: 'config/area_registry/update', area_id: id.slice(5), name} : {type: 'config/entity_registry/update', entity_id: id, name});
+} catch (err) { noteError('rename', err); return this._toast('Home Assistant didn\u2019t take the new name', 'alert'); }
+if (this._profile.aliases?.[id]) { const {[id]: _gone, ...aliases} = this._profile.aliases; await this._save({aliases}); }
+this._toast(`Renamed in Home Assistant \u00b7 \u201c${name}\u201d`, 'check');
+}
 _haName(id) {
 if (this._model?.ptzItems?.[id]) return this._model.ptzItems[id].value;
 if (this._model?.fxItem?.(id)) return this._model.fxItem(id).haName;
@@ -22237,6 +22251,7 @@ case 'confirm': {
 const s = this._sheet;
 this._sheet = s?.back || null;
 if (s?.eid && this._sheet?.id === s.eid) this._sheet.asked = true;
+if (s?.haRename) { this._sheet = s.back?.back || null; this._haRename(s.haRename); return this._render(); }
 if (s?.calls) this._runSensitive(s);
 if (s?.patch) this._optimistic(s.eid, s.patch);
 return this._render();
@@ -23056,7 +23071,14 @@ return this._save({climateShortcuts: had ? list.filter(x => x !== id) : [...list
 const list = this._profile.shortcuts;
 return this._save({shortcuts: list.includes(id) ? list.filter(x => x !== id) : [...list, id]});
 }
-case 'rename': this._sheet = {type: 'item', id, section: this._sheet?.section || null, back: this._sheet?.back || null, haName: this._haName(id), renaming: true}; return this._render();
+case 'rename': this._sheet = {type: 'item', id, section: this._sheet?.section || null, back: this._sheet?.back || null, haName: this._haName(id), renaming: true, haRenamable: this._haRenamable(id)}; return this._render();
+case 'ha-rename': {
+const name = this.shadowRoot.querySelector('[data-alias-input]')?.value.trim().slice(0, 100), was = this._haName(id);
+if (!name || !this._haRenamable(id)) return;
+if (name === was) return this._toast('That\u2019s already its name in Home Assistant', 'check');
+this._sheet = {type: 'confirm', ic: 'pencil', title: `Rename in Home Assistant?`, detail: `\u201c${was}\u201d becomes \u201c${name}\u201d for everyone: every display, and Home Assistant itself. Automations keep working; its ID stays ${id}.`, ok: 'Rename', haRename: {id, name}, back: this._sheet};
+return this._render();
+}
 case 'alias-save': return this._setAlias(id, this.shadowRoot.querySelector('[data-alias-input]')?.value.trim());
 case 'alias-reset': return this._setAlias(id, '');
 case 'move': {
