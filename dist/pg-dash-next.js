@@ -1904,10 +1904,18 @@ add(kind, v.stat_rate_from, 1);
 add(kind, v.stat_rate_to, -1);
 for (const x of Object.values(v)) if (x && typeof x === 'object') walk(x, kind, depth + 1);
 };
-for (const src of Array.isArray(prefs?.energy_sources) ? prefs.energy_sources : []) if (ENERGY_KINDS.includes(src?.type)) walk(src, src.type);
+for (const src of Array.isArray(prefs?.energy_sources) ? prefs.energy_sources : []) {
+if (!ENERGY_KINDS.includes(src?.type)) continue;
+walk(src, src.type);
+if (src.type === 'battery' && /^sensor\.\w+$/.test(src.stat_soc || '')) (out.soc ||= []).push(src.stat_soc);
+}
 return out;
 }
 const hasRates = rates => !!rates && ENERGY_KINDS.some(k => rates[k]?.length);
+function batteryLevel(rates, states) {
+const known = (rates?.soc || []).map(id => parseFloat(states?.[id]?.state)).filter(Number.isFinite);
+return known.length ? Math.round(known.reduce((a, b) => a + b, 0) / known.length) : null;
+}
 const isPowerSensor = s => !!s && s.attributes?.device_class === 'power' && /^(m|k|M|G)?W$/.test(s.attributes?.unit_of_measurement || '');
 function watts(s) {
 const v = Number(s?.state);
@@ -9804,7 +9812,8 @@ function energyCard(ctx) {
 const {p, states} = ctx, parts = energyParts(p, ctx.energy?.rates, states) || [], now = energyNow(parts, states), h = ctx.energy?.hist;
 const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = pts && sparkPath(pts, 300, 56);
 const kinds = [...Object.keys(now.by), ...now.missing].filter(k => ENERGY_LABEL[k]), main = parts.find(r => r.kind === 'grid') || parts[0];
-const split = kinds.length > 1 ? `<div class="en-by">${kinds.map(k => `<span>${icon(ENERGY_LABEL[k][1])}${ENERGY_LABEL[k][0]} <b class="num">${now.missing.includes(k) ? '\u2013' : powerText(now.by[k])}</b></span>`).join('')}</div>` : '';
+const level = batteryLevel(ctx.energy?.rates, states);
+const split = kinds.length > 1 ? `<div class="en-by">${kinds.map(k => `<span>${icon(ENERGY_LABEL[k][1])}${ENERGY_LABEL[k][0]}${k === 'battery' && level != null ? ` ${level}%` : ''} <b class="num">${now.missing.includes(k) ? '\u2013' : powerText(now.by[k])}</b></span>`).join('')}</div>` : '';
 const gone = now.missing.filter(k => ENERGY_LABEL[k]).map(k => ENERGY_LABEL[k][0]);
 const [num, unit] = powerText(now.use).split(' ');
 const graph = g?.line ? `<div class="en-plot"><svg class="en-graph" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><path class="en-area" d="${g.area}"/><path class="en-line" d="${g.line}"/></svg>
@@ -14741,12 +14750,12 @@ return {cls: 'tt-scs', label: 'Favorites', body: `${tlHd('grid', 'Favorites')}<d
 energy: (ctx, id, z) => {
 const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
 const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = z !== 's' && pts && sparkPath(pts, 300, 90);
-const [num, unit] = powerText(now.use).split(' '), solar = now.by?.solar;
+const [num, unit] = powerText(now.use).split(' '), solar = now.by?.solar, level = batteryLevel(ctx.energy?.rates, ctx.states);
 const vals = g?.line ? pts.map(q => q[1]).filter(v => v != null) : [], avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 const axis = g?.line ? `<div class="tt-enax num"><span>${ENERGY_HOURS} h \u00b7 Peak ${esc(powerText(g.hi))}</span>${z === 'l' && avg != null ? `<span>Avg ${esc(powerText(avg))} \u00b7 Low ${esc(powerText(Math.min(...vals)))}</span>` : ''}<span>Now</span></div>` : '';
 return {cls: `tt-en${axis ? ' ax' : ''}`, label: `Energy: ${powerText(now.use)}${g?.hi != null ? `, peak ${powerText(g.hi)} in ${ENERGY_HOURS} hours` : ''}`, body: `${tlHd('bolt', 'Energy', solar > 0 ? tlDoing('sun', 'sunny') : '')}
       ${g?.line ? `<svg class="tt-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg>` : ''}
-      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}</div></div>${axis}`};
+      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}${level != null ? ` \u00b7 Battery ${level}%` : ''}</div></div>${axis}`};
 },
 timers: (ctx, id, z) => {
 const t = (ctx.timers || [])[0];
@@ -15400,10 +15409,10 @@ if (id === 'sports') return `${head('trophy', 'Games', '')}<div class="tt-list">
 if (id === 'energy') {
 const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
 const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = pts && sparkPath(pts, 600, 160);
-const LBL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']};
+const LBL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']}, level = batteryLevel(ctx.energy?.rates, ctx.states);
 return `${head('bolt', 'Energy', now.use == null ? 'Not reporting' : `${powerText(now.use)} now`)}
       ${g?.line ? `<svg class="tt-chart big" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg><div class="en-axis"><span>${ENERGY_HOURS} h ago</span><span>Peak ${powerText(g.hi)}</span><span>Now</span></div>` : '<p class="hint">The graph shows once the last six hours have loaded.</p>'}
-      <div class="tt-boxes">${[...Object.keys(now.by), ...now.missing].filter(k => LBL[k]).map(k => `<div class="tt-box">${icon(LBL[k][1])}<b class="num">${now.missing.includes(k) ? '\u2013' : esc(powerText(now.by[k]))}</b><small>${LBL[k][0]}</small></div>`).join('')}</div>
+      <div class="tt-boxes">${[...Object.keys(now.by), ...now.missing].filter(k => LBL[k]).map(k => `<div class="tt-box">${icon(LBL[k][1])}<b class="num">${now.missing.includes(k) ? '\u2013' : esc(powerText(now.by[k]))}</b><small>${LBL[k][0]}${k === 'battery' && level != null ? ` ${level}%` : ''}</small></div>`).join('')}</div>
       <div class="sheet-actions" style="justify-content:flex-start">${parts[0] ? `<button class="btn" data-act="more" data-id="${esc(parts[0].id)}">History in Home Assistant</button>` : ''}</div>`;
 }
 if (cardOf(id, m)?.id === 'helper') {

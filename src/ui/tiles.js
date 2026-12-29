@@ -12,7 +12,7 @@ import {weatherIcon, weatherLabel, setpointText, coverStatus, fanStatus, speedLa
 import {shownClimate} from '../core/units.js';
 import {fanStep, helperChange, alarmModes, volumeControl, volumePlayer} from '../core/actions.js';
 import {skyScene, skyNight} from './wxsky.js';
-import {energyParts, energyNow, powerText, sparkPath, ENERGY_HOURS} from '../core/energy.js';
+import {energyParts, energyNow, batteryLevel, powerText, sparkPath, ENERGY_HOURS} from '../core/energy.js';
 import {shownGames, gameStatus, sportIcon} from '../core/sports.js';
 import {carReading, carWhere, carLockState} from '../core/cars.js';
 import {carDrawing, carCard} from './vehicles.js';
@@ -208,13 +208,13 @@ export const TILE_VIEWS = {
   energy: (ctx, id, z) => {
     const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
     const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = z !== 's' && pts && sparkPath(pts, 300, 90);
-    const [num, unit] = powerText(now.use).split(' '), solar = now.by?.solar;
+    const [num, unit] = powerText(now.use).split(' '), solar = now.by?.solar, level = batteryLevel(ctx.energy?.rates, ctx.states);
     // What the Classic card says about its graph (GitHub #47): the span and the peak, and on Large the average and the low too.
     const vals = g?.line ? pts.map(q => q[1]).filter(v => v != null) : [], avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     const axis = g?.line ? `<div class="tt-enax num"><span>${ENERGY_HOURS} h · Peak ${esc(powerText(g.hi))}</span>${z === 'l' && avg != null ? `<span>Avg ${esc(powerText(avg))} · Low ${esc(powerText(Math.min(...vals)))}</span>` : ''}<span>Now</span></div>` : '';
     return {cls: `tt-en${axis ? ' ax' : ''}`, label: `Energy: ${powerText(now.use)}${g?.hi != null ? `, peak ${powerText(g.hi)} in ${ENERGY_HOURS} hours` : ''}`, body: `${tlHd('bolt', 'Energy', solar > 0 ? tlDoing('sun', 'sunny') : '')}
       ${g?.line ? `<svg class="tt-chart" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg>` : ''}
-      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}</div></div>${axis}`};
+      <div><div class="tt-v num">${esc(num)}${unit ? `<small>${esc(unit)}</small>` : ''}</div><div class="tt-s">${now.use == null ? 'Not reporting' : solar != null ? `Solar ${esc(powerText(solar))}` : 'House using now'}${level != null ? ` · Battery ${level}%` : ''}</div></div>${axis}`};
   },
   timers: (ctx, id, z) => {
     const t = (ctx.timers || [])[0];
@@ -954,10 +954,10 @@ export function tilePopSheet(ctx, s, extra = {}) {
   if (id === 'energy') {
     const p = ctx.p.energy ? ctx.p : {...ctx.p, energy: 'auto'}, parts = energyParts(p, ctx.energy?.rates, ctx.states) || [], now = energyNow(parts, ctx.states), h = ctx.energy?.hist;
     const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = pts && sparkPath(pts, 600, 160);
-    const LBL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']};
+    const LBL = {grid: ['Grid', 'plug'], solar: ['Solar', 'sun'], battery: ['Battery', 'battery']}, level = batteryLevel(ctx.energy?.rates, ctx.states);
     return `${head('bolt', 'Energy', now.use == null ? 'Not reporting' : `${powerText(now.use)} now`)}
       ${g?.line ? `<svg class="tt-chart big" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="${g.area}"/><path class="l" d="${g.line}"/></svg><div class="en-axis"><span>${ENERGY_HOURS} h ago</span><span>Peak ${powerText(g.hi)}</span><span>Now</span></div>` : '<p class="hint">The graph shows once the last six hours have loaded.</p>'}
-      <div class="tt-boxes">${[...Object.keys(now.by), ...now.missing].filter(k => LBL[k]).map(k => `<div class="tt-box">${icon(LBL[k][1])}<b class="num">${now.missing.includes(k) ? '–' : esc(powerText(now.by[k]))}</b><small>${LBL[k][0]}</small></div>`).join('')}</div>
+      <div class="tt-boxes">${[...Object.keys(now.by), ...now.missing].filter(k => LBL[k]).map(k => `<div class="tt-box">${icon(LBL[k][1])}<b class="num">${now.missing.includes(k) ? '–' : esc(powerText(now.by[k]))}</b><small>${LBL[k][0]}${k === 'battery' && level != null ? ` ${level}%` : ''}</small></div>`).join('')}</div>
       <div class="sheet-actions" style="justify-content:flex-start">${parts[0] ? `<button class="btn" data-act="more" data-id="${esc(parts[0].id)}">History in Home Assistant</button>` : ''}</div>`;
   }
   if (cardOf(id, m)?.id === 'helper') {
