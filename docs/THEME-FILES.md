@@ -20,7 +20,7 @@ There's no theme marketplace. Every theme ships in PG Dash's release and shows i
   - **jsDelivr** (`cdn.jsdelivr.net/gh/power-geek-tech/pg-dash-next@v<version>/…`): allows CORS (`*`) and caches for a year.
   - **raw.githubusercontent.com**: allows CORS, caches for 5 minutes and rate-limits.
   - **GitHub release assets**: no CORS header on the redirect, so a browser fetch fails.
-- **What the Home Assistant Marketplace installs:** the Marketplace (formerly HACS, built into Home Assistant since 2026.11) [searches `dist/` first](https://hacs.xyz/docs/publish/plugin/), and says non-JS files belong in `dist/` with the card. It doesn't say whether subfolders are copied, or whether the release asset wins over `dist/`, so 7C starts by testing a release. Its [inclusion rules](https://hacs.xyz/docs/publish/include/) say nothing about downloading at runtime.
+- **What the Home Assistant Marketplace installs:** the Marketplace (Settings → Marketplace, built into Home Assistant since 2026.11) [searches `dist/` first](https://hacs.xyz/docs/publish/plugin/), and says non-JS files belong in `dist/` with the card. It doesn't say whether subfolders are copied, or whether the release asset wins over `dist/`, so 7C starts by testing a release. Its [inclusion rules](https://hacs.xyz/docs/publish/include/) say nothing about downloading at runtime.
 - **What already connects outside Home Assistant:**
   - **The family map:** Home Assistant's own map card loads map tiles from the internet.
   - **Some media artwork:** a player's `entity_picture` can be a direct internet address, such as Spotify's cover art.
