@@ -181,3 +181,15 @@ test('195: a TV that can’t turn itself on gets Turn on through its device’s 
   assert.ok(!m.entities['media_player.frame'].powerOn, 'a switch that isn’t its power never turns it on');
   assert.deepEqual(powerCalls(m.entities['media_player.frame'], false)[0].service, 'turn_off');
 });
+
+test('196: Announcements settings: quiet hours is HA-nnounce’s own switch, the shown-only rows are gone, and the voice is heard on this display', async () => {
+  const fs = await import('node:fs');
+  const an = fs.readFileSync(new URL('../src/ui/announce.js', import.meta.url), 'utf8');
+  const idx = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  for (const gone of ["setRow('Volume'", "setRow('Chime'", "setRow('Longest recording'", "setRow('Typed messages'", "setRow('Speakers it may use'"]) assert.ok(!an.includes(gone), gone);
+  assert.match(an, /data-act="ann-quiet" data-id="\$\{esc\(qs\)\}" role="switch"/);
+  assert.match(idx, /case 'ann-quiet': this\._haptic\(\); return this\._call\(\[\{domain: 'switch', service: 'toggle'/);
+  assert.match(idx, /r\.platform === 'hannounce' && r\.entity_id\.startsWith\('switch\.'\)/);
+  assert.match(idx, /callApi\('POST', 'tts_get_url', \{engine_id: engine, message: VOICE_SAMPLE/);
+  assert.match(idx, /new Audio\(this\._hass\.hassUrl \? this\._hass\.hassUrl\(r\.path\) : r\.path\)/);
+});

@@ -1951,7 +1951,7 @@ class PgDash extends HTMLElement {
     return {
       m, p, now, use24, tabs: this._tabs(), arrange: this._arrange, user: this._hass.user || null, kiosk: !!window.kioskSatellite, kioskName: this._kioskName, ksAlarms: this._ksAlarmsCtx(), events: this._calShown(this._events), tickerEvents: this._tickerList(), states: this._hass.states,
       timers: p.timersOn === false ? [] : timerList(this._hass.states, this._ksTimers, +now), ksTimers: this._ksTimers || null, sw: this._swGet(),
-      services: this._hass.services || {}, carPending: this._carPending || {}, tempUnit: this._hass.config?.unit_system?.temperature, ann: this._ann.info ? {...this._ann, info: this._annInfo()} : this._ann, annInstalled: hasAnnounce(this._hass), annCan: this._annCan(), annTts: this._annTts, annTargetN: this._ann.info ? this._annTargets().ids.length : 0, hassLang: this._annLang(), country: this._hass.config?.country || '', annSets: this._store.household().announceSets || [], alarms: this._store.household().alarms || [], mediaDir: mediaDir(this._hass.config), alarmPlaces: alarmPlaces(this._hass, this._registries.devices || []),
+      services: this._hass.services || {}, carPending: this._carPending || {}, tempUnit: this._hass.config?.unit_system?.temperature, ann: this._ann.info ? {...this._ann, info: this._annInfo()} : this._ann, annInstalled: hasAnnounce(this._hass), annCan: this._annCan(), annTts: this._annTts, annQuiet: (this._registries?.entities || []).find(r => r.platform === 'hannounce' && r.entity_id.startsWith('switch.'))?.entity_id || null, annTargetN: this._ann.info ? this._annTargets().ids.length : 0, hassLang: this._annLang(), country: this._hass.config?.country || '', annSets: this._store.household().announceSets || [], alarms: this._store.household().alarms || [], mediaDir: mediaDir(this._hass.config), alarmPlaces: alarmPlaces(this._hass, this._registries.devices || []),
       tilePage: this._tilePage || 0, scPage: this._scPage || 0, volShow: this._volShow || null, watchCleared: this._store.household().watchCleared || {}, camShortcuts: this._store.household().camShortcuts || {}, tilePhotos: this._store.household().tilePhotos || {},
       selPlayer: this._selPlayer, cal: {...this._cal, view: cleanCalView(p.calView), ...this._calPage(p)}, calPeople: this._store.household().calPeople || {}, todo: this._todo, forecast, units, autoUse24: this._haUse24(), zones: zoneNames(this._hass), find: this._finder(), findQ: this._findQ, findF: this._findF, findBrowse: this._findBrowse, findSel: this._findSel, setQ: this._setQ, setIndex: this._setIdx?.of === this._profile ? this._setIdx.idx : null, update: updateOffer(this._hass.states, p, !!this._hass.user?.is_admin), updateAny: updateOffer(this._hass.states, p, !!this._hass.user?.is_admin, true), updStatus: updateStatus(this._hass.states), updCheck: this._updCheck || null, haInfo: haInfoRows(this._hass.config?.version, this._haInfo), admin: !!this._hass.user?.is_admin, usage: this._usage, camTick: this._camTick || Math.floor(Date.now() / 10000),
       weather: w ? {entity: w, hi: day?.temperature, lo: day?.templow, hours} : null,
@@ -3069,11 +3069,24 @@ class PgDash extends HTMLElement {
   /** Hear a voice: a short sample on the speakers ticked on the page (or the alarm's), with this message's chime and volume left to HA-nnounce. */
   async _annVoiceTest(el) {
     const s = this._sheet, v = this._annVoiceOf(el), ids = s.forAlarm ? s.back?.draft?.speakers || [] : this._annTargets().ids;
-    if (!ids.length || s.testing) return;
+    if (s.testing) return;
     const k = v ? `${v.engine}|${v.language || ''}|${v.voice || ''}` : '|||';
     this._sheet = {...s, testing: k, result: null};
     this._render();
     let result;
+    // 196: heard on this display first, through Home Assistant's own text-to-speech; the ticked speakers only where that fails.
+    const d = voiceData(v), engine = d.tts_entity || this._ann.info?.ttsEngine;
+    if (engine) {
+      try {
+        const r = await this._hass.callApi('POST', 'tts_get_url', {engine_id: engine, message: VOICE_SAMPLE, ...(d.language ? {language: d.language} : {}), ...(d.tts_options ? {options: d.tts_options} : {})});
+        const a = new Audio(this._hass.hassUrl ? this._hass.hassUrl(r.path) : r.path);
+        await a.play();
+        await new Promise(done => { a.onended = a.onerror = done; setTimeout(done, 30000); });
+        result = {ok: true, text: 'Played on this display'};
+      } catch { result = null; }
+    }
+    if (!result && !ids.length) result = {ok: false, text: 'This display couldn’t play it. Tick a speaker on the page to hear it there.'};
+    if (result) { if (this._sheet?.type === 'ann-voice') { this._sheet = {...this._sheet, testing: null, result}; this._render(); } return; }
     try {
       const r = await this._hass.connection.sendMessagePromise({type: 'hannounce/say', message: VOICE_SAMPLE, targets: ids, ...voiceData(v)});
       result = {ok: true, text: annSentLine(r?.targets || ids, this._ann.info?.speakers || [])};
@@ -4199,6 +4212,7 @@ class PgDash extends HTMLElement {
       case 'ann-voice-engine': this._sheet = {...this._sheet, engine: el.dataset.v, language: null, result: null}; return this._render();
       case 'ann-voice-reload': return this._annTtsLoad(true);
       case 'ann-voice-test': return this._annVoiceTest(el);
+      case 'ann-quiet': this._haptic(); return this._call([{domain: 'switch', service: 'toggle', data: {entity_id: id}}]);   // 196: HA-nnounce's Quiet hours switch
       case 'ann-voice-pick': {
         const s = this._sheet, v = this._annVoiceOf(el);
         if (s.forAlarm) { this._sheet = {...s, back: {...s.back, draft: {...s.back.draft, voice: v}}}; return this._render(); }

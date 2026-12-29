@@ -58,7 +58,7 @@ test('the page offers the voice with a typed message only; Settings shows it and
   assert.doesNotMatch(voice, /data-act="ann-voice"/);
   const set = annSettings(ctx(), {setCard: (t, b) => `<h3>${t}</h3>${b}`, pageCard: () => '', setRow: (l, v) => `<b>${l}</b>${v}`});
   assert.match(set, /Voice for typed messages.*House voice/);
-  assert.match(set, /Read by Home Assistant Cloud, in the house voice/);
+  assert.doesNotMatch(set, /Read by /, '196: shown-only rows are gone');
   assert.match(set, /An administrator changes these/);
 });
 
@@ -76,7 +76,7 @@ test('the popup: house voice, engines, languages, voices with a play button; an 
   assert.match(gt, /no voices to choose from, so it can’t be picked here/);
   assert.doesNotMatch(gt, /data-engine="google_translate"/);
   const none = annVoiceSheet(ctx({annTargetN: 0}), s);
-  assert.match(none, /Tick a speaker on the page to hear a voice/);
+  assert.match(none, /reads a short sample on this display\./, '196: heard here, no speaker needed');
 });
 
 test('an alarm keeps its own voice, and its automation reads it out in that voice', () => {

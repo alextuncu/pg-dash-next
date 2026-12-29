@@ -11981,7 +11981,7 @@ const n = s.forAlarm ? s.back?.draft?.speakers?.length || 0 : ctx.annTargetN || 
 const head = `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('megaphone')}</span><div><h2>Voice</h2><span>${s.forAlarm ? 'For this alarm' : 'For typed messages on this display'}</span></div><span class="end">${closeX}</span></div>`;
 const engName = id => engines.find(e => e.id === id)?.name || id || 'Home Assistant';
 const tkey = (e, l, v) => `${e || ''}|${l || ''}|${v || ''}`;
-const play = (attrs, k, label) => `<button class="ann-pclear" data-act="ann-voice-test" ${attrs} ${n && !s.testing ? '' : 'disabled'} aria-label="${esc(`Hear ${label}`)}" title="Hear it">${icon(s.testing === k ? 'refresh' : 'play')}</button>`;
+const play = (attrs, k, label) => `<button class="ann-pclear" data-act="ann-voice-test" ${attrs} ${!s.testing ? '' : 'disabled'} aria-label="${esc(`Hear ${label} on this display`)}" title="Hear it on this display">${icon(s.testing === k ? 'refresh' : 'play')}</button>`;
 const row = (sel, attrs, k, name, sub) => `<div class="ann-prow ann-vrow${sel ? ' sel' : ''}"><button class="ann-pmain" data-act="ann-voice-pick" ${attrs} aria-pressed="${sel}">${icon(sel ? 'check' : 'megaphone')}<b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>${play(attrs, k, name)}</div>`;
 const houseRow = row(!cur, 'data-house="1"', '|||', 'House voice', `HA-nnounce\u2019s own \u00b7 ${engName(house)}`);
 let body;
@@ -12002,7 +12002,7 @@ else if (!voices.length) list = eng.id === house && lang && eng.languages.length
 else list = voices.map(v => row(!!cur && cur.engine === eng.id && cur.voice === v.id && (cur.language || '') === (lang || ''), at(v.id, v.name), tkey(eng.id, lang, v.id), v.name, eng.id === house ? '' : eng.name)).join('');
 body = `${chips}${langs}<div class="sect-t">Voices</div><div class="ann-vlist">${list}</div>`;
 }
-const hint = !n ? `<p class="hint">${icon('info')} ${s.forAlarm ? 'Choose the alarm\u2019s speakers to hear a voice.' : 'Tick a speaker on the page to hear a voice.'}</p>` : '';
+const hint = `<p class="hint">${icon('info')} The play button reads a short sample on this display${n ? '; where it can\u2019t, on the ticked speakers' : ''}.</p>`;
 const res = s.result ? `<p class="ann-result ${s.result.ok ? 'ok' : 'bad'}" role="status">${icon(s.result.ok ? 'check' : 'alert')} ${esc(s.result.text)}</p>` : '';
 return `${head}${houseRow}${body}${hint}${res}
     <p class="hint">Voices come from each text-to-speech engine in Home Assistant, so which ones there are depends on the engines set up. ${s.forAlarm ? 'The alarm keeps this voice.' : 'This display keeps this voice until it\u2019s changed here.'} The house voice is set by an administrator in HA-nnounce\u2019s options and isn\u2019t changed here.</p>
@@ -12029,15 +12029,14 @@ const setList = setCard('Speaker groups', `<p class="set-note">A tap ticks the g
     <div class="set-row inline"><div><b>New group</b><span>Choose speakers and give them a name</span></div><button class="chip" data-act="ann-set-edit" ${info ? '' : 'disabled'}>${icon('plus')}New group</button></div>`, {key: 'ann-sets'});
 let theirs;
 if (info) {
-const d = info.defaults, q = info.quiet;
-theirs = setRow('Volume', d.setVolume && d.volume != null ? `${d.volume}% \u00b7 restored after` : 'Each speaker keeps its own volume')
-+ setRow('Chime', annChimeName(d.chime)) + setRow('Longest recording', annMmss(d.maxDuration))
-+ setRow('Quiet hours', !q.enabled ? 'Off' : `${q.start && q.end ? `${q.start}\u2013${q.end}` : 'On a schedule'} \u00b7 ${q.mode === 'skip' ? 'speakers skipped' : 'volume turned down'}${q.active ? ' \u00b7 now' : ''}`)
-+ setRow('Typed messages', info.tts ? `Read by ${esc((ctx.annTts?.engines || []).find(e => e.id === info.ttsEngine)?.name || 'HA text-to-speech')}, in the house voice` : 'No text-to-speech engine in Home Assistant')
-+ setRow('Speakers it may use', `${info.speakers.length} \u00b7 chosen in its options`);
+const q = info.quiet, qs = ctx.annQuiet, on = qs ? ctx.states?.[qs]?.state === 'on' : !!q.enabled;
+const when = `${q.start && q.end ? `${q.start}\u2013${q.end}` : 'On a schedule'} \u00b7 ${q.mode === 'skip' ? 'speakers skipped' : 'volume turned down'}${q.active ? ' \u00b7 now' : ''}`;
+theirs = qs ? `<div class="set-row inline"><div><b>Quiet hours</b><span>${on ? when : 'Off \u00b7 every announcement plays at its volume'}</span></div>
+          <button class="set-switch" data-act="ann-quiet" data-id="${esc(qs)}" role="switch" aria-checked="${on}" aria-label="Quiet hours"><span class="switch ${on ? 'on' : ''}"><i></i></span></button></div>`
+: setRow('Quiet hours', !q.enabled ? 'Off' : when);
 } else theirs = `<div class="empty">${a.status === 'error' ? esc(a.error || 'HA-nnounce didn\u2019t answer.') : 'Asking HA-nnounce\u2026'} <button class="chip" data-act="ann-load">${icon('refresh')}Try again</button></div>`;
 const open = ctx.user?.is_admin ? `<button class="chip" data-act="ha-page" data-path="/config/integrations/integration/hannounce">${icon('settings')}Open HA-nnounce\u2019s options</button>` : '<span class="hint">An administrator changes these in Home Assistant.</span>';
-const ha = setCard('HA-nnounce\u2019s settings', `<p class="set-note">HA-nnounce\u2019s, whole house, shown only \u00b7 a message can pick its own chime, volume, voice</p>${theirs}<div class="ann-links">${open}</div>`, {key: 'ann-theirs'});
+const ha = setCard('HA-nnounce\u2019s settings', `<p class="set-note">Whole house \u00b7 its chime, volume, longest recording and speakers are in its options</p>${theirs}<div class="ann-links">${open}</div>`, {key: 'ann-theirs'});
 const good = `<ul class="set-info"><li><b>Through HA-nnounce.</b> Announcements play your voice or a typed message on your speakers through the free HA-nnounce integration.</li>
     <li><b>PG Dash installs nothing and keeps no recordings.</b> HA-nnounce cleans up the sound, adds its chime, sets each speaker\u2019s volume and puts it back, and follows its quiet hours.</li>
     <li><b>Any media player can be picked.</b> \u201cEvery speaker\u201d sends only to the ones HA-nnounce chooses by itself; TVs and other players are sent to only when you pick them.${links}</li></ul>`;
@@ -20339,7 +20338,7 @@ return {label: use24 ? `${hr}:00` : `${hr % 12 || 12}${hr < 12 ? 'a' : 'p'}`, co
 return {
 m, p, now, use24, tabs: this._tabs(), arrange: this._arrange, user: this._hass.user || null, kiosk: !!window.kioskSatellite, kioskName: this._kioskName, ksAlarms: this._ksAlarmsCtx(), events: this._calShown(this._events), tickerEvents: this._tickerList(), states: this._hass.states,
 timers: p.timersOn === false ? [] : timerList(this._hass.states, this._ksTimers, +now), ksTimers: this._ksTimers || null, sw: this._swGet(),
-services: this._hass.services || {}, carPending: this._carPending || {}, tempUnit: this._hass.config?.unit_system?.temperature, ann: this._ann.info ? {...this._ann, info: this._annInfo()} : this._ann, annInstalled: hasAnnounce(this._hass), annCan: this._annCan(), annTts: this._annTts, annTargetN: this._ann.info ? this._annTargets().ids.length : 0, hassLang: this._annLang(), country: this._hass.config?.country || '', annSets: this._store.household().announceSets || [], alarms: this._store.household().alarms || [], mediaDir: mediaDir(this._hass.config), alarmPlaces: alarmPlaces(this._hass, this._registries.devices || []),
+services: this._hass.services || {}, carPending: this._carPending || {}, tempUnit: this._hass.config?.unit_system?.temperature, ann: this._ann.info ? {...this._ann, info: this._annInfo()} : this._ann, annInstalled: hasAnnounce(this._hass), annCan: this._annCan(), annTts: this._annTts, annQuiet: (this._registries?.entities || []).find(r => r.platform === 'hannounce' && r.entity_id.startsWith('switch.'))?.entity_id || null, annTargetN: this._ann.info ? this._annTargets().ids.length : 0, hassLang: this._annLang(), country: this._hass.config?.country || '', annSets: this._store.household().announceSets || [], alarms: this._store.household().alarms || [], mediaDir: mediaDir(this._hass.config), alarmPlaces: alarmPlaces(this._hass, this._registries.devices || []),
 tilePage: this._tilePage || 0, scPage: this._scPage || 0, volShow: this._volShow || null, watchCleared: this._store.household().watchCleared || {}, camShortcuts: this._store.household().camShortcuts || {}, tilePhotos: this._store.household().tilePhotos || {},
 selPlayer: this._selPlayer, cal: {...this._cal, view: cleanCalView(p.calView), ...this._calPage(p)}, calPeople: this._store.household().calPeople || {}, todo: this._todo, forecast, units, autoUse24: this._haUse24(), zones: zoneNames(this._hass), find: this._finder(), findQ: this._findQ, findF: this._findF, findBrowse: this._findBrowse, findSel: this._findSel, setQ: this._setQ, setIndex: this._setIdx?.of === this._profile ? this._setIdx.idx : null, update: updateOffer(this._hass.states, p, !!this._hass.user?.is_admin), updateAny: updateOffer(this._hass.states, p, !!this._hass.user?.is_admin, true), updStatus: updateStatus(this._hass.states), updCheck: this._updCheck || null, haInfo: haInfoRows(this._hass.config?.version, this._haInfo), admin: !!this._hass.user?.is_admin, usage: this._usage, camTick: this._camTick || Math.floor(Date.now() / 10000),
 weather: w ? {entity: w, hi: day?.temperature, lo: day?.templow, hours} : null,
@@ -21315,11 +21314,23 @@ return el.dataset.house ? null : cleanVoice({engine: el.dataset.engine, language
 }
 async _annVoiceTest(el) {
 const s = this._sheet, v = this._annVoiceOf(el), ids = s.forAlarm ? s.back?.draft?.speakers || [] : this._annTargets().ids;
-if (!ids.length || s.testing) return;
+if (s.testing) return;
 const k = v ? `${v.engine}|${v.language || ''}|${v.voice || ''}` : '|||';
 this._sheet = {...s, testing: k, result: null};
 this._render();
 let result;
+const d = voiceData(v), engine = d.tts_entity || this._ann.info?.ttsEngine;
+if (engine) {
+try {
+const r = await this._hass.callApi('POST', 'tts_get_url', {engine_id: engine, message: VOICE_SAMPLE, ...(d.language ? {language: d.language} : {}), ...(d.tts_options ? {options: d.tts_options} : {})});
+const a = new Audio(this._hass.hassUrl ? this._hass.hassUrl(r.path) : r.path);
+await a.play();
+await new Promise(done => { a.onended = a.onerror = done; setTimeout(done, 30000); });
+result = {ok: true, text: 'Played on this display'};
+} catch { result = null; }
+}
+if (!result && !ids.length) result = {ok: false, text: 'This display couldn\u2019t play it. Tick a speaker on the page to hear it there.'};
+if (result) { if (this._sheet?.type === 'ann-voice') { this._sheet = {...this._sheet, testing: null, result}; this._render(); } return; }
 try {
 const r = await this._hass.connection.sendMessagePromise({type: 'hannounce/say', message: VOICE_SAMPLE, targets: ids, ...voiceData(v)});
 result = {ok: true, text: annSentLine(r?.targets || ids, this._ann.info?.speakers || [])};
@@ -22323,6 +22334,7 @@ return this._render();
 case 'ann-voice-engine': this._sheet = {...this._sheet, engine: el.dataset.v, language: null, result: null}; return this._render();
 case 'ann-voice-reload': return this._annTtsLoad(true);
 case 'ann-voice-test': return this._annVoiceTest(el);
+case 'ann-quiet': this._haptic(); return this._call([{domain: 'switch', service: 'toggle', data: {entity_id: id}}]);
 case 'ann-voice-pick': {
 const s = this._sheet, v = this._annVoiceOf(el);
 if (s.forAlarm) { this._sheet = {...s, back: {...s.back, draft: {...s.back.draft, voice: v}}}; return this._render(); }
