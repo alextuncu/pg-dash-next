@@ -24,6 +24,9 @@ const CLASS_SIZES = [
   {id: 'medium', label: 'Medium', range: '10–11″', note: 'Fire HD 10, Fire Max 11, Galaxy Tab A9+, Pixel Tablet', inches: 10.1, ratio: 1.6},
   {id: 'large', label: 'Large', range: '12″ and up', note: 'Galaxy Tab S10+ and Ultra, Echo Show 15', inches: 13.5, ratio: 1.6},
 ];
+/** The computer size class of a screen's own resolution [long, short] (item 199). */
+export const pcSizeOf = ([a, b] = []) => (a * b ? PC_SIZES.filter(z => a * b >= z.px).pop().id : null);
+
 /** Computer screens by native resolution: `px` is the fewest pixels in the class, so ultrawide and upright monitors land sensibly too. */
 const PC_SIZES = [
   {id: 'pc-small', label: 'Small', range: 'Below 1080p', note: '1366 × 768, 1440 × 900, 1600 × 900', tag: 'HD', inches: 9, px: 0, laptop: true},
@@ -126,8 +129,11 @@ const MAX_SCALE = {'pc-large': 1.25, 'pc-4k': 1.75};
  * into a tighter layout than it would have had.
  * @param {object} profile  @param {{width: number, height: number}} area the card's  @param {{width: number, height: number}} scr the screen's
  */
-export function uiScale({deviceType, deviceSize} = {}, area, scr) {
-  const max = deviceType === 'desktop' && MAX_SCALE[deviceSize];
+export function uiScale({deviceType, deviceSize} = {}, area, scr, native = null) {
+  // 199: the screen's own resolution decides, where the browser tells it (screenPixels): the size chosen in Settings is only
+  // what PG Dash assumes when it can't, so choosing Small or Medium on a 4K screen no longer shrinks everything.
+  const cls = deviceType === 'desktop' && native?.[0] * native?.[1] ? pcSizeOf(native) : deviceSize;
+  const max = deviceType === 'desktop' && MAX_SCALE[cls];
   if (!max || !area || !(scr?.width > 0 && scr?.height > 0)) return 1;
   const long = o => Math.max(o.width, o.height), short = o => Math.min(o.width, o.height);
   const s = Math.min(max, long(scr) / 2048, short(scr) / 1152, long(area) / 1100, short(area) / 700);
@@ -136,14 +142,15 @@ export function uiScale({deviceType, deviceSize} = {}, area, scr) {
 
 /**
  * The default spacing for a device: 'tight' on physically small tablets and low-resolution computers (thinner margins, so the
- * controls get the room), 'roomy' on the largest ones, otherwise 'standard'. The real screen has the last word: roomy needs the space, and only the
+ * controls get the room), 'roomy' on the largest tablets, otherwise 'standard'. Computers at 2K and 4K stay standard (item 199:
+ * roomy on top of their larger text made them crowded). The real screen has the last word: roomy needs the space, and only the
  * layouts with room to spare vary at all. Worked out on every render and never saved, so changing the profile changes
  * nothing else the display has saved.
  */
 export function densityFor({deviceType, deviceSize}, {name, width, height}) {
   if (!isSized(deviceType) || !['wide', 'compact', 'portrait'].includes(name)) return 'standard';
   if (['mini', 'small', 'ipad-mini', 'pc-small'].includes(deviceSize)) return 'tight';
-  if (['large', 'ipad-pro-13', 'pc-large', 'pc-4k'].includes(deviceSize) && name !== 'compact' && Math.min(width, height) >= 860 && Math.max(width, height) >= 1200) return 'roomy';
+  if (['large', 'ipad-pro-13'].includes(deviceSize) && name !== 'compact' && Math.min(width, height) >= 860 && Math.max(width, height) >= 1200) return 'roomy';
   return 'standard';
 }
 
