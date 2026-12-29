@@ -19,7 +19,7 @@ Home Assistant's own names and areas are never changed, except by *Also move it 
 
 ## Favorites
 
-Home has a favorites panel for scripts, scenes, lights, switches, toggles and buttons you use every day. Tap **Add +** to pick the first ones from a searchable list. For more, press and hold the panel or any favorite and choose **Add more favorites**, or hold any device and switch on **On Home's favorites**. **Move favorites** in the panel's menu lets you drag them into order, remove them or add more.
+Home has a **Favorites** panel (called Shortcuts before 3.15.0) for scripts, scenes, lights, switches, toggles and buttons you use every day. Tap **Add +** to pick the first ones from a searchable list. For more, press and hold the panel or any favorite and choose **Add more favorites**, or hold any device and switch on **On Home's favorites**. **Move favorites** in the panel's menu lets you drag them into order, remove them or add more.
 
 **Ask before running** *(since 3.1.0)*: press and hold a script, scene, toggle or switch, wherever it is, and tick **Ask before running** (**Ask before switching** on a toggle or switch). From then on a tap on that display asks *Are you sure?* first, for a panic button or a *Disable automations* script on a wall tablet. It's per display, and the interface lock keeps it from being switched off.
 
