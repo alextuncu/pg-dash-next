@@ -1582,7 +1582,7 @@ item = {...base, kind: 'automation', on: s.state === 'on', icon: a.icon || null}
 const deviceButton = domain === 'button' && !!reg.device_id;
 item = {...base, kind: 'action', group: deviceButton ? 'Device buttons' : SHORTCUT_DOMAINS[domain], on: s.state === 'on', icon: a.icon || null};
 (deviceButton ? deviceButtons : shortcuts).push(id);
-if (room && !deviceButton) room.scenes.push(id);
+if (room && (!deviceButton || byHand)) room.scenes.push(id);
 }
 if (item) entities[id] = item;
 }
@@ -10072,7 +10072,8 @@ vacuum: ['Vacuum', 2], lawn_mower: ['Lawn mower', 2], humidifier: ['Humidifier',
 text: ['Text', 6], input_text: ['Text', 6], input_datetime: ['Date or time', 6], automation: ['Automation', 6], update: ['Update', 7], device_tracker: ['Tracker', 7], event: ['Event', 7], timer: ['Timer', 6], counter: ['Counter', 6]};
 const kindName = domain => KIND_INFO[domain]?.[0] || String(domain).replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
 const READING_KINDS = new Set(['sensor', 'binary_sensor', 'number', 'input_number']);
-const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'scene', 'humidifier', 'vacuum', ...READING_KINDS]);
+const CHIP_KINDS = new Set(['scene', 'script', 'button', 'input_button', 'input_boolean']);
+const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'humidifier', 'vacuum', ...CHIP_KINDS, ...READING_KINDS]);
 const SHORTCUTTABLE = new Set(['light', 'fan', 'switch', 'scene', 'script', 'input_boolean', 'button', 'input_button']);
 const SUPPORTED = new Set([...PLACEABLE, ...SHORTCUTTABLE, 'lock', 'climate', 'media_player', 'camera', 'alarm_control_panel', 'weather', 'person', 'calendar', 'todo']);
 function fallbackFor(domain) {
@@ -10144,7 +10145,7 @@ if (domain === 'camera') return e.available ? listed('cameras', 'security', 'Sec
 if (domain === 'alarm_control_panel') return p.alarmPanel === id ? page('security', 'Security') || on('Security') : off('Not chosen', 'Choose the alarm panel in Settings \u2192 Security.', 'security');
 if (domain === 'todo') return listed('todos', 'tasks', 'Family');
 if (PLACEABLE.has(domain)) {
-const sec = domain === 'scene' ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
+const sec = CHIP_KINDS.has(domain) ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
 const inRoom = R && (R.lights.includes(id) || R.fans.includes(id) || R.switches.includes(id) || (R.appliances || []).includes(id) || R.scenes.includes(id) || (R.covers.includes(id) && (byHand || !e.access)));
 if (short && !inRoom) return on('Favorite on Home');
 if (!R) return add('No room', 'It isn\u2019t in a room in Home Assistant, so no page shows it. Choose a room for it on this display.', 'place');

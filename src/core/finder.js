@@ -15,7 +15,9 @@ export const kindName = domain => KIND_INFO[domain]?.[0] || String(domain).repla
 /** Kinds that are a line in a room's panel when put there by hand: a reading, not a control (numbers since 3.6.0, GitHub #39). */
 export const READING_KINDS = new Set(['sensor', 'binary_sensor', 'number', 'input_number']);
 /** Kinds that can be put in a room by hand, as a tile or (readings) a line in the room's panel. */
-export const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'scene', 'humidifier', 'vacuum', ...READING_KINDS]);   // humidifiers and vacuums since item 164
+/** A room's chips (scenes, and since item 193 scripts, buttons and toggle helpers): hidden and ordered in section `scenes:<room>`. */
+export const CHIP_KINDS = new Set(['scene', 'script', 'button', 'input_button', 'input_boolean']);
+export const PLACEABLE = new Set(['light', 'switch', 'fan', 'cover', 'humidifier', 'vacuum', ...CHIP_KINDS, ...READING_KINDS]);   // humidifiers and vacuums since item 164
 /** Kinds that can be one of Home's shortcuts. */
 export const SHORTCUTTABLE = new Set(['light', 'fan', 'switch', 'scene', 'script', 'input_boolean', 'button', 'input_button']);
 
@@ -102,7 +104,7 @@ export function whereIs(ctx, id) {
   if (domain === 'alarm_control_panel') return p.alarmPanel === id ? page('security', 'Security') || on('Security') : off('Not chosen', 'Choose the alarm panel in Settings → Security.', 'security');
   if (domain === 'todo') return listed('todos', 'tasks', 'Family');
   if (PLACEABLE.has(domain)) {
-    const sec = domain === 'scene' ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
+    const sec = CHIP_KINDS.has(domain) ? `scenes:${e.room}` : `room:${e.room}`, R = m.rooms[e.room];
     const inRoom = R && (R.lights.includes(id) || R.fans.includes(id) || R.switches.includes(id) || (R.appliances || []).includes(id) || R.scenes.includes(id) || (R.covers.includes(id) && (byHand || !e.access)));
     if (short && !inRoom) return on('Favorite on Home');
     if (!R) return add('No room', 'It isn’t in a room in Home Assistant, so no page shows it. Choose a room for it on this display.', 'place');
