@@ -238,7 +238,9 @@ export const TILE_VIEWS = {
     const lo = c.low ?? c.target, hi = c.high ?? c.target, say = !c.available ? 'Offline' : act === 'heat' ? `Heating to ${tlR(c.low ?? c.target)}°` : act === 'cool' ? `Cooling to ${tlR(c.high ?? c.target)}°`
       : c.mode === 'off' ? 'Off' : c.low != null && c.high != null ? `Keep ${tlR(lo)}–${tlR(hi)}°` : setpointText(c);
     const own = shortcutPhoto(ctx, id), ph = own.pic ? own : roomPhoto(ctx, e0.room);   // its own photo (GitHub #43), else its room's with Room photos on (item 109); the tint's breath stays over it
-    return {cls: `${act ? `tt-${act}` : ''}${ph.cls}`, label: `${name}: ${tlR(c.current)}°, ${say}`, body: `${ph.pic}${act ? tlBg(ctx, 'tt-breath') : ''}${tlHd('thermo', name, act ? tlDoing(act === 'heat' ? 'flame' : 'snow', act) : '')}
+    // 211 (GitHub #65): switched on but idle (heat mode, the room already warm) is tinted too, lighter than while it runs.
+    const armed = !act && c.available && ({heat: 'heat', cool: 'cool', heat_cool: 'auto', auto: 'auto'})[c.mode];
+    return {cls: `${act ? `tt-${act}` : armed ? `tt-armed tt-arm-${armed}` : ''}${ph.cls}`, label: `${name}: ${tlR(c.current)}°, ${say}`, body: `${ph.pic}${act ? tlBg(ctx, 'tt-breath') : ''}${tlHd('thermo', name, act ? tlDoing(act === 'heat' ? 'flame' : 'snow', act) : armed ? tlDoing(armed === 'cool' ? 'snow' : armed === 'heat' ? 'flame' : 'thermo', `armed ${armed}`) : '')}
       <div><div class="tt-v num">${tlR(c.current)}°</div><div class="tt-s">${esc(say)}${z === 'w' && c.humidity != null ? ` · ${tlR(c.humidity)}% humidity` : ''}</div></div>`};
   },
   reading: (ctx, id, z) => {
