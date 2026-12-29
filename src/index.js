@@ -31,7 +31,7 @@ import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
 import {watchingNow, watchClearPatch} from './core/watching.js';
 import {tileFits, suggestSwap, placeTiles, dropTile, tileDims} from './core/tiles.js';
-import {bellButtonsPart, airvacSheet, iconSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, houseSheet, houseListSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {bellButtonsPart, airvacSheet, iconSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, houseSheet, houseListSheet, houseAllSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
 import {humidifierCalls, vacuumCalls} from './core/airvac.js';
 import {ptzPresetCalls, ptzPatrolCalls, ptzTrackCalls, presetProblem} from './core/ptz.js';
 import {camStatus, probeStream} from './core/camstatus.js';
@@ -2357,6 +2357,7 @@ class PgDash extends HTMLElement {
     else if (s.type === 'alerts') html = alertsSheet(ctx.issues);
     else if (s.type === 'house') html = houseSheet(ctx);
     else if (s.type === 'house-list') html = houseListSheet(ctx, s.v);
+    else if (s.type === 'house-all') html = houseAllSheet(ctx);
     else if (s.type === 'issue') {
       html = issueMenuSheet(ctx, s.key);
       if (!html) { this._sheet = null; return this._renderSheet(ctx); }   // it cleared while the menu was open
@@ -3913,7 +3914,7 @@ class PgDash extends HTMLElement {
       // Lights on (3.0.6): Around the house's lights line opens it; a tap on a light turns it off, and nothing else.
       case 'lights-on': this._sheet = {type: 'lights-on', ids: lightsOn(m, this._profile).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
       // Locks & garage (3.1.0): Around the house's line opens it; a tap locks or closes one (the same 'lock' and 'garage-close' as Security), the top button all.
-      case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
+      case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id), back: ['house', 'house-all'].includes(this._sheet?.type) ? this._sheet : null}; return this._render();
       case 'son-all': {
         const list = secureOn(this._ctx()), locks = list.filter(x => x.kind === 'lock'), gars = list.filter(x => x.kind !== 'lock');
         if (!list.length) return this._toast('Everything is already locked and closed', 'shield');
@@ -4670,6 +4671,7 @@ class PgDash extends HTMLElement {
       case 'alerts': this._sheet = {type: 'alerts'}; return this._render();
       case 'house-sheet': this._sheet = {type: 'house'}; return this._render();
       case 'house-list': this._sheet = {type: 'house-list', v: el.dataset.v, back: this._sheet}; return this._render();
+      case 'house-all': this._sheet = {type: 'house-all'}; return this._render();
       case 'mic': return this._toggleMic();
       case 'ha-page': return this._haPage(el.dataset.path);
       case 'show-ignored': this._sheet = {type: 'ignored'}; return this._render();

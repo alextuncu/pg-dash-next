@@ -4,7 +4,8 @@ import {icon, guessIcon} from './icons.js';
 import {esc, entityIcon, glowOf, rgbToHs, menuIdLine, rowId, menuSwitch} from './html.js';
 import {roomTiles, roomDeviceIds, roomLaundry, laundryRoomTile, alertRow, sceneChips, fanStatus, coverStatus, speedLabel, presetLabel, micClass, showsCard, homeCamId} from './home.js';
 import {homeKind} from '../core/homelayout.js';
-import {houseRows, houseRow, houseSummary, secureLine} from './house.js';
+import {houseRows, houseRow, houseSummary, houseAttention, secureOn, secureLine} from './house.js';
+import {hasService} from '../core/profiles.js';
 import {lockSettling} from '../core/issues.js';
 import {issueLine} from './alerts.js';
 import {playerRow, volumeChoices} from './player.js';
@@ -506,6 +507,15 @@ export function houseSheet(ctx) {
   const n = (alerts || 0) + (security ? security.count + security.open.length : 0);
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? 'Needs a look' : 'All good'}</span></div><span class="end">${closeX}</span></div>
     ${rows.length ? `<div class="ph-rows">${rows.join('')}</div>` : ''}${houseRows(ctx, {eachPlayer: true})}`;
+}
+
+/** A phone's Around the house list: everything that needs attention. A tap on one opens its page. */
+export function houseAllSheet(ctx) {
+  const line = hasService(ctx.p, 'security') ? secureLine(ctx) : '';
+  const items = houseAttention(ctx), n = items.length + (line ? secureOn(ctx).length : 0);
+  const rows = items.map(i => `<button class="alert ${i.severity === 'info' ? 'ok' : i.severity}" data-act="nav" data-v="${i.page}"><span class="ic">${icon(i.page === 'alerts' ? 'alert' : 'shieldalert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></button>`);
+  return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon('shieldalert')}</span><div><h2>Needs attention</h2><span>${n} item${n === 1 ? '' : 's'}</span></div><span class="end">${closeX}</span></div>
+    ${line ? `<div class="ph-rows">${line}</div>` : ''}<div class="status">${rows.join('') || (line ? '' : '<div class="empty">All clear.</div>')}</div>`;
 }
 
 /** The list behind Around the house's alerts or security line: what that page counts. A tap on one opens the page. */

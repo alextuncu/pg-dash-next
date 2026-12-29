@@ -8,6 +8,7 @@ import {isHidden, arranged} from '../core/arrange.js';
 import {playersOn} from '../core/players.js';
 import {laundryBusy} from '../core/laundry.js';
 import {timeText} from '../core/time.js';
+import {issueLine} from './alerts.js';
 
 /** The players playing now that this display reaches. */
 export const housePlaying = ({m, p}) => (hasService(p, 'media') ? playersOn(p, m).map(id => m.entities[id]).filter(e => e.available && e.state === 'playing') : []);
@@ -29,10 +30,36 @@ export function houseSummary(ctx) {
 }
 
 /**
+ * A phone's Around the house list: alerts and security together, each with the page a tap opens. A device in both is listed once.
+ * Unlocked locks and open garage doors aren't here: they're `secureOn`, with their own line.
+ */
+export function houseAttention(ctx) {
+  const {m, p} = ctx, alerts = hasService(p, 'alerts'), secure = hasService(p, 'security');
+  const active = (alerts && ctx.alerts?.active) || [];
+  const items = active.map(i => ({title: i.name, detail: issueLine(i, ctx.now), severity: i.severity, page: 'alerts'}));
+  const offline = new Set(active.filter(i => i.type === 'offline').map(i => i.device).filter(Boolean));
+  const listed = id => offline.has(m.entities[id]?.device);
+  const issues = (secure ? ctx.issues : alerts ? ctx.alerts?.safety : null) || [], alarms = new Set();
+  for (const i of issues) {
+    if (i.action === 'lock' || i.action === 'close') continue;
+    if (i.key.startsWith('garage-offline:') && listed(i.entities[0])) continue;
+    const safety = i.key.startsWith('safety:');
+    if (safety) alarms.add(i.entities[0]);
+    const page = safety && alerts ? 'alerts' : i.key.startsWith('common') && hasService(p, 'rooms') ? 'rooms' : 'security';
+    items[safety ? 'unshift' : 'push']({title: i.title, detail: i.detail, severity: i.severity, page});
+  }
+  if (secure) for (const id of arranged(p, 'safety', securityLists(m).safety)) {
+    const e = m.entities[id];
+    if ((!e.available || e.alarm) && !alarms.has(id) && !listed(id)) items.push({title: e.fullName, detail: e.available ? 'Detected' : 'Offline', severity: 'bad', page: 'security'});
+  }
+  return items;
+}
+
+/**
  * Around the house: one line each for the lights and what's playing. Lights opens the Lights on popup (3.0.6), Media its page.
  * Lines for pages this display doesn't show are left out. `eachPlayer` gives every player that's playing its own line.
  */
-export function houseRows(ctx, {eachPlayer = false} = {}) {
+export function houseRows(ctx, {eachPlayer = false, countPlayers = false} = {}) {
   const {m, p} = ctx, rows = [];
   if (hasService(p, 'rooms')) {
     const on = lightsOn(m, p);
@@ -46,6 +73,9 @@ export function houseRows(ctx, {eachPlayer = false} = {}) {
       e ? [room(e) ? `${room(e)} · ${e.name}` : e.name, more ? `+${more} more` : ''].filter(Boolean).join(' · ') : 'Speakers and TVs', e ? 'lit' : '');
     if (eachPlayer && playing.length) {   // one line each, and each opens its own player
       rows.push(...playing.map(e => row(e, 0).replace('data-act="nav" data-v="media"', `data-act="player-open" data-id="${esc(e.id)}"`).replace('data-key="ph-row-media"', `data-key="ph-row-media-${esc(e.id)}"`)));
+    } else if (countPlayers && playing.length > 1) {
+      const names = playing.map(e => e.name);
+      rows.push(houseRow('media', 'music', `${playing.length} players playing`, `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, 'lit'));
     } else rows.push(row(playing[0], playing.length - 1));
   }
   // A washer or dryer that's running, paused, finished (until it's emptied or switched off) or showing an error (3.0.0).

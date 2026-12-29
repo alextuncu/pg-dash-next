@@ -8814,6 +8814,326 @@ function shownRooms(p, m) {
 return floorRooms(m).map(([id, name, rs]) => [id, name, arranged(p, `rooms:${id}`, rs.filter(r => canReachRoom(p, r)).map(r => `area.${r}`)).map(a => a.slice(5))])
 .filter(([, , rs]) => rs.length);
 }
+// \u2500\u2500 src/core/statehistory.js
+function stateKind(e) {
+if (!e) return null;
+if (e.kind === 'lock') return 'lock';
+if (e.kind === 'cover' && e.access) return 'garage';
+if (e.kind === 'opening' || e.kind === 'safety') return e.kind;
+return null;
+}
+function stateHistoryMessage(id, hours, now = Date.now(), attributes = false) {
+return {type: 'history/history_during_period', entity_ids: [id], start_time: new Date(now - hours * 36e5).toISOString(),
+end_time: new Date(now).toISOString(), minimal_response: !attributes, no_attributes: !attributes, significant_changes_only: false};
+}
+function logbookMessage(id, hours, now = Date.now()) {
+return {type: 'logbook/get_events', entity_ids: [id], start_time: new Date(now - hours * 36e5).toISOString(), end_time: new Date(now).toISOString()};
+}
+const STATE_OFF = new Set(['unavailable', 'unknown', '']);
+function parseStateRows(res, id, start = 0) {
+const rows = res?.[id];
+if (!Array.isArray(rows)) return [];
+const all = rows.map(r => ({t: Math.max(start, (r.lc ?? r.lu ?? 0) * 1000), s: String(r.s ?? r.state ?? ''), by: r.a?.changed_by || r.attributes?.changed_by || ''}))
+.sort((a, b) => a.t - b.t), out = [];
+for (const r of all) {
+const last = out[out.length - 1];
+if (last && last.s === r.s) { if (!last.by && r.by && r.t - last.t < 5e3) last.by = r.by; continue; }
+out.push({t: r.t, s: r.s, by: r.by ? String(r.by) : ''});
+}
+return out;
+}
+function stateTone(kind, s, inside = false) {
+if (STATE_OFF.has(s)) return 'off';
+if (kind === 'lock') return s === 'locked' ? 'ok' : s === 'locking' || s === 'unlocking' ? 'warn' : 'bad';
+if (kind === 'garage') return s === 'closed' ? 'ok' : s === 'opening' || s === 'closing' ? 'warn' : 'bad';
+if (kind === 'opening') return s === 'on' ? (inside ? 'warn' : 'bad') : 'ok';
+return s === 'on' ? 'bad' : 'ok';
+}
+function stateWord(kind, s) {
+if (STATE_OFF.has(s)) return 'Offline';
+if (kind === 'lock') return {locked: 'Locked', unlocked: 'Unlocked', jammed: 'Jammed', locking: 'Locking', unlocking: 'Unlocking', open: 'Opened', opening: 'Opening'}[s] || s;
+if (kind === 'garage') return {closed: 'Closed', open: 'Opened', opening: 'Opening', closing: 'Closing'}[s] || s;
+if (kind === 'safety') return s === 'on' ? 'Detected' : 'Cleared';
+return s === 'on' ? 'Opened' : 'Closed';
+}
+const stateActive = (kind, s) => (kind === 'lock' ? s === 'unlocked' || s === 'open' : kind === 'garage' ? s === 'open' : s === 'on');
+function stateSpans(rows, start, end) {
+return rows.map((r, i) => ({from: Math.max(start, r.t), to: Math.min(end, rows[i + 1]?.t ?? end), s: r.s})).filter(x => x.to > x.from);
+}
+function lasted(ms) {
+const min = Math.round(ms / 6e4);
+if (min < 1) return 'under a minute';
+if (min < 60) return `${min} min`;
+const h = Math.floor(min / 60), m = min % 60;
+if (h < 24) return m ? `${h} h ${m} min` : `${h} h`;
+const d = Math.round(h / 24);
+return `${d} day${d === 1 ? '' : 's'}`;
+}
+function stateSummary(kind, rows, start, end) {
+const spans = stateSpans(rows, start, end), on = spans.filter(x => stateActive(kind, x.s));
+const times = rows.filter((r, i) => i > 0 && r.t > start && stateActive(kind, r.s)).length;
+const verb = {lock: 'Unlocked', garage: 'Opened', opening: 'Opened', safety: 'Detected'}[kind];
+if (!spans.length) return 'Nothing recorded';
+if (!on.length) {
+const quiet = spans.every(x => !STATE_OFF.has(x.s));
+return quiet ? {lock: 'Locked the whole time', garage: 'Closed the whole time', opening: 'Closed the whole time', safety: 'Clear the whole time'}[kind] : `Not ${verb.toLowerCase()}`;
+}
+const longest = Math.max(...on.map(x => x.to - x.from)), n = Math.max(1, times);
+return `${verb} ${n === 1 ? 'once' : `${n} times`} \u00b7 ${n === 1 ? '' : 'longest '}${lasted(longest)}`;
+}
+function whoDid(rows, events, people = {}) {
+if (!Array.isArray(events) || !events.length) return rows;
+return rows.map(r => {
+const ev = events.find(x => x.state === r.s && Math.abs(x.when * 1000 - r.t) < 3e3);
+const name = ev && (people[ev.context_user_id] || ev.context_name || ev.context_entity_id_name || '');
+return name ? {...r, by: name} : r;
+});
+}
+// \u2500\u2500 src/ui/pagegrid.js
+function pageGrid(ctx, page, blocks, cls, draw) {
+const own = ownColumns(ctx.p, page, ctx.layout?.name, blocks.std);
+if (!own) return '';
+const item = id => blocks.items[id], cols = own.map(c => c.filter(id => !item(id).empty));
+if (cols.length === 1) {
+const groups = [];
+for (let i = 0, ids = cols[0]; i < ids.length; i++) {
+const last = groups[groups.length - 1];
+if (item(ids[i]).half && ids[i + 1] && item(ids[i + 1]).half) { groups.push({half: true, ids: [ids[i]]}, {half: true, ids: [ids[i + 1]]}); i++; }
+else if (last && !last.half) last.ids.push(ids[i]); else groups.push({ids: [ids[i]]});
+}
+return `<div class="pgrid ${cls}" style="grid-template-columns:repeat(2,minmax(0,1fr))">${groups.map((g, i) => `<div class="pcol${g.half ? '' : ' full'}">${draw(g.ids, i === groups.length - 1)}</div>`).join('')}</div>`;
+}
+const used = cols.filter(c => c.length), narrow = c => c.every(id => item(id).px), some = used.some(c => !narrow(c));
+const width = c => (some && narrow(c) ? `${Math.max(...c.map(id => item(id).px))}px` : `minmax(0,${Math.max(...c.map(id => item(id).weight || 1))}fr)`);
+return `<div class="pgrid ${cls}" style="grid-template-columns:${used.map(width).join(' ')}">${used.map((c, i) => `<div class="pcol">${draw(c, i === used.length - 1)}</div>`).join('')}</div>`;
+}
+const cardRuns = (ids, alone) => ids.reduce((runs, id) => { const last = runs[runs.length - 1]; if (last && !alone(id) && !alone(last[0])) last.push(id); else runs.push([id]); return runs; }, []);
+// \u2500\u2500 src/ui/security.js
+const ALARM_TEXT = {disarmed: 'Disarmed', armed_home: 'Armed home', armed_away: 'Armed away', armed_night: 'Armed night', armed_vacation: 'Armed vacation',
+arming: 'Arming\u2026', pending: 'Entry delay', triggered: 'Triggered!', disarming: 'Disarming\u2026'};
+const ago = (t, now) => {
+const mins = Math.max(0, Math.floor((now - t) / 6e4));
+if (mins < 1) return 'just now';
+if (mins < 60) return `${mins} min`;
+if (mins < 1440) return `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`;
+return `${Math.floor(mins / 1440)} d`;
+};
+const liveCameraCard = (id, fill = false) => ({type: 'picture-entity', entity: id, camera_view: 'live', show_name: false, show_state: false, tap_action: {action: 'none'}, hold_action: {action: 'none'}, ...(fill ? {fit_mode: 'cover'} : {})});
+function camTile(e, ctx) {
+const {hassUrl, camTick} = ctx, b = itemBits(ctx, 'cameras', e.id);
+const live = (ctx.p.liveCameras || []).includes(e.id);
+const src = e.picture ? `${hassUrl(e.picture)}${e.picture.includes('?') ? '&' : '?'}t=${camTick}` : '';
+return `<button class="cam${b.cls}" ${b.on ? '' : `data-act="cam-open" data-id="${esc(e.id)}"`} ${b.attrs} data-key="cam-${esc(e.id)}${b.on ? '-mv' : ''}">${b.badge}
+    <span class="nofeed">${icon('camera')}</span>${src ? `<img class="feed" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''">` : ''}
+    ${live ? `<span class="cam-stream" data-camera-stream="${esc(e.id)}" data-keep></span>` : ''}
+    ${live ? '<span class="ts live"><i></i>LIVE</span>' : ''}
+    <span class="lbl">${esc(e.name)}</span></button>`;
+}
+const rowOpen = (cls, e, b, key) => `<div class="lockrow ${cls}${b.cls}" ${b.on ? '' : `data-act="state-history" data-id="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(`${e.fullName || e.name}: history`)}"`} ${b.attrs} data-key="${key}-${esc(e.id)}${b.on ? '-mv' : ''}">${b.badge}`;
+const rowEnd = (b, buttons) => `${b.on ? b.grip : buttons}</div>`;
+function lockRow(e, b) {
+if (!e.available) return `${rowOpen('bad', e, b, 'lr')}<span class="ic">${icon('shieldalert')}</span><div><b>${esc(e.fullName)}</b><span>Offline \u00b7 can\u2019t confirm it\u2019s locked</span></div>${rowEnd(b, `<button class="chip" data-act="more" data-id="${esc(e.id)}">View</button>`)}`;
+if (e.jammed) return `${rowOpen('bad', e, b, 'lr')}<span class="ic">${icon('shieldalert')}</span><div><b>${esc(e.fullName)}</b><span>Jammed \u00b7 check the door</span></div>${rowEnd(b, `<button class="chip" data-act="more" data-id="${esc(e.id)}">View</button>`)}`;
+const busy = e.state === 'locking' || e.state === 'unlocking';
+return `${rowOpen(`${e.locked ? 'ok' : 'bad'} ${busy ? 'busy' : ''}`, e, b, 'lr')}<span class="ic">${icon(e.locked ? 'lock' : 'unlock')}</span>
+    <div><b>${esc(e.fullName)}</b><span>${busy ? (e.state === 'locking' ? 'Locking\u2026' : 'Unlocking\u2026') : e.locked ? 'Locked' : 'Unlocked'}</span></div>
+    ${rowEnd(b, `<button class="chip ${e.locked ? '' : 'accent'}" data-act="${e.locked ? 'ask-unlock' : 'lock'}" data-id="${esc(e.id)}">${e.locked ? 'Unlock' : 'Lock'}</button>`)}`;
+}
+function shutterRow(e, b) {
+if (!e.available) return `${rowOpen('bad', e, b, 'sh')}<span class="ic">${icon('blinds')}</span><div><b>${esc(e.fullName)}</b><span>Offline</span></div>${rowEnd(b, '')}`;
+const open = e.state !== 'closed', moving = e.state === 'opening' || e.state === 'closing', pct = e.position;
+const word = moving ? (e.state === 'opening' ? 'Opening\u2026' : 'Closing\u2026') : !open ? 'Closed' : pct != null && pct < 100 ? `${pct}% open` : 'Open';
+return `${rowOpen(`${open ? 'warn' : 'ok'} ${moving ? 'busy' : ''}`, e, b, 'sh')}<span class="ic">${icon('blinds')}</span>
+    <div><b>${esc(e.fullName)}</b><span>${word}</span></div>
+    ${rowEnd(b, `<button class="chip ${open ? 'accent' : ''}" data-act="${open ? 'shutter-close' : 'shutter-open'}" data-id="${esc(e.id)}">${open ? 'Close' : 'Adjust'}</button>`)}`;
+}
+function garageRow(e, b) {
+if (!e.available) return `${rowOpen('bad', e, b, 'gr')}<span class="ic">${icon('garage')}</span><div><b>${esc(e.fullName)}</b><span>Offline \u00b7 can\u2019t confirm it\u2019s closed</span></div>${rowEnd(b, '')}`;
+const open = e.state !== 'closed', moving = e.state === 'opening' || e.state === 'closing';
+return `${rowOpen(`${open ? 'bad' : 'ok'} ${moving ? 'busy' : ''}`, e, b, 'gr')}<span class="ic">${icon('garage')}</span>
+    <div><b>${esc(e.fullName)}</b><span>${moving ? (e.state === 'opening' ? 'Opening\u2026' : 'Closing\u2026') : open ? 'Open' : 'Closed'}</span></div>
+    ${rowEnd(b, `<button class="chip ${open ? 'accent' : ''}" data-act="${open ? 'garage-close' : 'ask-garage-open'}" data-id="${esc(e.id)}">${open ? 'Close' : 'Open'}</button>`)}`;
+}
+function openingRow(e, now, b) {
+const inside = e.where === 'inside', open = e.available && e.open;
+const cls = !e.available ? `unknown${inside ? '' : ' bad'}` : open ? `open${inside ? '' : ' bad'}` : 'ok';
+const ic = e.where === 'window' ? 'window' : open ? 'dooropen' : 'door';
+const state = !e.available ? "Offline \u00b7 can\u2019t confirm it\u2019s closed" : open ? 'Open' : 'Closed';
+const since = open && e.since ? `<span class="open-for" title="Open for ${ago(e.since, now)}">${ago(e.since, now)}</span>` : '';
+return `${rowOpen(`opening ${cls}${inside ? ' inside' : ''}`, e, b, 'op')}<span class="ic">${icon(ic)}</span>
+    <div><b>${esc(e.name)}</b><span>${state}</span></div>${rowEnd(b, since)}`;
+}
+function secList(ctx, section, ids, row) {
+const shown = arranged(ctx.p, section, ids);
+if ((ctx.p.secFold || []).includes(section)) return shown.length ? ' ' : '';
+return shown.length ? `<div class="locks" ${sectionAttr(section)}>${shown.map(id => row(ctx.m.entities[id], itemBits(ctx, section, id, {grip: true}))).join('')}</div>` : '';
+}
+function foldTitle(ctx, sec, label, ids, needs) {
+const open = !(ctx.p.secFold || []).includes(sec), E = id => ctx.m.entities[id], shown = arranged(ctx.p, sec, ids).map(E), bad = shown.filter(needs).length;
+const tag = bad ? ` <span>${bad} ${sec === 'safety' ? 'alert' : sec === 'locks' ? 'not secure' : 'open'}</span>` : open ? '' : '<span class="n">All clear</span>';
+return `<button class="sect-t sect-count sec-fold" data-act="sec-fold" data-v="${sec}" aria-expanded="${open}"><b>${label}${open ? '' : `<span class="n">${shown.length}</span>`}</b><i>${tag}${icon(open ? 'up' : 'down')}</i></button>`;
+}
+const CAMS = 'card.cameras';
+const SEC_CARDS = 'security', SUMMARY = 'card.summary';
+const summaryShown = p => !isHidden(p, SEC_CARDS, SUMMARY);
+const shownCameras = ({m, p}) => arranged(p, 'cameras', m.cameras.filter(id => m.entities[id]?.available)).map(id => m.entities[id]);
+function securityBlocks(ctx) {
+const {m, p, layout} = ctx, {locks, outside, inside, safety, shutters} = securityLists(m), cams = shownCameras(ctx).length ? [CAMS] : [];
+const lists = [...(summaryShown(p) ? [SUMMARY] : []), ...[['locks', locks], ['shutters', shutters], ['doors-out', outside], ['doors-in', inside], ['safety', safety]].filter(([sec, ids]) => !isHidden(p, SEC_CARDS, `card.${sec.replace('-', '_')}`) && arranged(p, sec, ids).length).map(([sec]) => `card.${sec}`)];
+return {items: {[CAMS]: {name: 'Cameras', icon: 'camera', weight: 1.55}, [SUMMARY]: {name: 'Security status', icon: 'shield', sec: SEC_CARDS}, 'card.locks': {name: 'Locks & garage', icon: 'lock', sec: SEC_CARDS}, 'card.shutters': {name: 'Shutters', icon: 'blinds', sec: SEC_CARDS}, 'card.doors-out': {name: 'Outside doors & windows', icon: 'door', sec: SEC_CARDS, hide: 'card.doors_out'},
+'card.doors-in': {name: 'Inside doors', icon: 'dooropen', sec: SEC_CARDS, hide: 'card.doors_in'}, 'card.safety': {name: 'Smoke, CO & leaks', icon: 'flame', sec: SEC_CARDS}},
+std: isStacked(layout?.name) ? [[...cams, ...lists]] : padColumns([cams, lists].filter(c => c.length), layout?.name === 'wide' ? 3 : 2)};
+}
+function attnAct(i, m) {
+if (i.action === 'lock' || i.action === 'close') return `data-act="fix" data-issue="${esc(i.key)}" role="button" tabindex="0"`;
+const e = m.entities[i.entities?.[0]];
+return e && stateKind(e) ? `data-act="state-history" data-id="${esc(e.id)}" role="button" tabindex="0"` : '';
+}
+function renderSecurity(ctx) {
+const {m, issues, now} = ctx;
+const E = id => m.entities[id];
+const cams = shownCameras(ctx);
+const panel = ctx.p.alarmPanel && m.alarmPanels.includes(ctx.p.alarmPanel) ? E(ctx.p.alarmPanel) : null;
+const {locks: lockIds, outside, inside, safety, shutters} = securityLists(m), locks = lockIds.filter(id => E(id).kind === 'lock');
+const insideShown = arranged(ctx.p, 'doors-in', inside).map(E);
+const lockRows = secList(ctx, 'locks', lockIds, (e, b) => (e.kind === 'lock' ? lockRow(e, b) : garageRow(e, b)));
+const outRows = secList(ctx, 'doors-out', outside, (e, b) => openingRow(e, now, b));
+const shutRows = secList(ctx, 'shutters', shutters, (e, b) => shutterRow(e, b));
+const safeRows = secList(ctx, 'safety', safety, (e, b) => `${rowOpen(e.alarm || !e.available ? 'bad' : 'ok', e, b, 'sf')}<span class="ic">${icon(e.alarm ? 'alert' : 'check')}</span><div><b>${esc(e.fullName)}</b><span>${!e.available ? 'Offline' : e.alarm ? 'Detected!' : 'Clear'}</span></div>${rowEnd(b, '')}`);
+const real = issues.filter(i => !i.key.startsWith('common'));
+const modes = panel ? alarmModes(panel) : [];
+const sumOpen = !(ctx.p.secFold || []).includes('summary');
+const hero = `<div class="sec-hero"><span class="shield ${real.length ? 'warn' : 'ok'}">${icon(real.length ? 'shieldalert' : 'shield')}</span>
+    <div><h2>${real.length ? `${real.length} need${real.length === 1 ? 's' : ''} attention` : lockSettling(ctx.m) || 'All secure'}</h2><span>${panel ? `${esc(panel.fullName)} \u00b7 ${esc(ALARM_TEXT[panel.state] || panel.state)}` : `${locks.length} lock${locks.length === 1 ? '' : 's'} \u00b7 ${outside.length} outside door${outside.length === 1 ? '' : 's'}`}</span></div>
+    <button class="iconbtn sec-hfold" data-act="sec-fold" data-v="summary" aria-expanded="${sumOpen}" aria-label="${sumOpen ? 'Collapse' : 'Expand'} security status">${icon(sumOpen ? 'up' : 'down')}</button></div>`;
+const panelCtl = panel && panel.available && modes.length > 1
+? `<div class="seg alarmseg">${modes.map(([st, label]) => `<button data-act="ask-alarm" data-id="${esc(panel.id)}" data-v="${st}" aria-pressed="${panel.state === st}">${esc(label)}</button>`).join('')}</div>` : '';
+const todo = ctx.states ? protectPlan(m, ctx.p, ctx.states).go.length : 0;
+const protect = todo ? `<button class="btn primary sec-protect" data-act="protect-ask" data-key="sec-protect">${icon('shield')}Protect This House</button>` : '';
+const parts = {
+[SUMMARY]: !summaryShown(ctx.p) ? '' : !sumOpen ? hero : `${hero}${protect}${panelCtl}
+    ${real.length ? `<div class="status" style="margin-bottom:6px">${real.map(i => `<div class="alert ${i.severity}" ${attnAct(i, m)} data-key="si-${esc(i.key)}"><span class="ic">${icon(i.severity === 'bad' ? 'shieldalert' : 'alert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></div>`).join('')}</div>` : ''}`,
+'card.locks': lockRows ? `${foldTitle(ctx, 'locks', 'Locks &amp; garage', lockIds, e => !e.available || e.jammed || (e.kind === 'lock' ? !e.locked : e.state !== 'closed'))}${lockRows.trim()}` : '',
+'card.shutters': shutRows ? `${foldTitle(ctx, 'shutters', 'Shutters', shutters, e => !e.available || e.state !== 'closed')}${shutRows.trim()}` : '',
+'card.doors-out': outRows ? `${foldTitle(ctx, 'doors-out', 'Outside doors &amp; windows', outside, e => !e.available || e.open)}${outRows.trim()}` : '',
+'card.doors-in': insideShown.length ? `${foldTitle(ctx, 'doors-in', 'Inside doors', inside, e => e.available && e.open)}${secList(ctx, 'doors-in', inside, (e, b) => openingRow(e, now, b)).trim()}` : '',
+'card.safety': safeRows ? `${foldTitle(ctx, 'safety', 'Smoke, CO &amp; leaks', safety, e => e.alarm || !e.available)}${safeRows.trim()}` : '',
+};
+const listCards = (ids, key) => { const html = ids.map(id => parts[id]).filter(Boolean); return html.length ? `<section class="card scroll" data-key="${key}">${html.join('\n    ')}</section>` : ''; };
+const blocks = securityBlocks(ctx), shown = blocks.std.flat().filter(id => id !== CAMS);
+const only = !!cams.length && !shown.some(id => parts[id]), grid = camGrid(ctx, cams.length, only);
+const cameras = cams.length ? `<div class="cams" data-n="${cams.length > 5 ? 'many' : cams.length}"${grid ? ` data-cols="${grid.cols}" style="--cc:${grid.cols};--cr:${grid.rows}"` : ''} data-key="cams" ${sectionAttr('cameras')}>${cams.map(e => camTile(e, ctx)).join('')}</div>` : '';
+const own = pageGrid(ctx, 'security', blocks, 'security', ids => cardRuns(ids, id => id === CAMS).map(run => (run[0] === CAMS ? cameras : listCards(run, `sec-${run[0].slice(5)}`))).join(''));
+const listIds = {'card.locks': ['locks', lockIds], 'card.shutters': ['shutters', shutters], 'card.doors-out': ['doors-out', outside], 'card.doors-in': ['doors-in', inside], 'card.safety': ['safety', safety]};
+const seen = summaryShown(ctx.p) ? null : new Set(shown.flatMap(id => (listIds[id] ? arranged(ctx.p, ...listIds[id]) : [])));
+const said = seen ? real.filter(i => (i.entities || []).some(id => seen.has(id))) : real;
+return `<div class="view" data-key="security"><div class="page-h"><h1>Security</h1><span class="sub">${said.length ? `${said.length} item${said.length > 1 ? 's need' : ' needs'} attention` : seen && real.length ? '' : 'Everything is secure'}</span></div>
+    ${own || `<div class="security ${cams.length ? (only ? 'onlycams' : '') : 'nocams'}">${cameras}${listCards(shown, 'sec-list')}</div>`}</div>`;
+}
+function protectSheet(ctx) {
+const {go, skip} = protectPlan(ctx.m, ctx.p, ctx.states);
+const row = (ic, cls, text, sub = '') => `<div class="lockrow ${cls}"><span class="ic">${icon(ic)}</span><div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>`;
+const ic = x => (x.kind === 'cover' ? 'garage' : x.kind === 'alarm' ? 'shield' : x.kind === 'carlock' ? 'car' : 'lock');
+const garage = go.some(x => x.kind === 'cover');
+return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)">${icon('shield')}</span><div><h2>Protect This House?</h2>
+      <span>${go.length ? `Are you sure?${garage ? ' Make sure nothing is under the garage door.' : ''}` : 'Everything chosen is already secure.'}</span></div>
+      <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
+    ${go.length ? `<div class="locks protect-list">${go.map(x => row(ic(x), 'ok', planLine(x))).join('')}</div>` : ''}
+    ${skip.length ? `<div class="sect-t">Left alone</div><div class="locks protect-list">${skip.map(x => row(ic(x), x.why === 'already' || x.why === 'moving' ? '' : 'bad', x.name, SKIP_TEXT[x.why])).join('')}</div>` : ''}
+    <div class="sheet-actions"><button class="btn" data-act="close-sheet">Cancel</button>${go.length ? `<button class="btn primary" data-act="protect-go">${icon('shield')}Protect</button>` : ''}</div>`;
+}
+function autoCamCols(n, portrait = false) {
+if (n <= 1) return 1;
+if (portrait) return 2;
+return n <= 4 ? 2 : n <= 9 ? 3 : 4;
+}
+function camGrid(ctx, n, only) {
+const name = ctx.layout?.name;
+if (!n || !['wide', 'compact', 'portrait'].includes(name)) return null;
+const set = ctx.p.camCols && ctx.p.camCols !== 'auto' ? +ctx.p.camCols : null;
+if (!set && !only) return null;
+const cols = Math.min(n, set || autoCamCols(n, name === 'portrait'));
+return {cols, rows: Math.ceil(n / cols)};
+}
+// \u2500\u2500 src/ui/alerts.js
+const alertsCloseX = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
+const TYPE_ICON = {offline: 'wifioff', battery: 'battery', temp: 'thermo', update: 'download', repair: 'wrench', backup: 'archive'};
+const tapAttrs = i => (i.page ? `data-act="ha-page" data-path="${esc(i.page)}"` : i.entity ? `data-act="more" data-id="${esc(i.entity)}"` : '');
+function issueLine(i, now) {
+const when = i.type === 'offline' && i.since ? ` for ${ago(i.since, +now)}` : '';
+const own = i.type !== 'update' && /^[A-Z][a-z]/.test(i.detail);
+return `${HEALTH_TYPES[i.type]} \u00b7 ${own ? i.detail.charAt(0).toLowerCase() + i.detail.slice(1) : i.detail}${when}`;
+}
+function issueRow(i, now) {
+return `<button class="alert hs-row ${i.severity}" ${tapAttrs(i)} data-hold="issue:${esc(i.key)}" data-key="hs-${esc(i.key)}"
+      aria-label="${esc(`${i.name}: ${HEALTH_TYPES[i.type]}${i.reading ? `, ${i.reading}` : ''}. Hold for options`)}">
+    <span class="ic">${icon(TYPE_ICON[i.type])}</span><div><b>${esc(i.name)}</b><span>${esc(issueLine(i, now))}</span></div>
+    ${i.reading ? `<span class="hs-read">${esc(i.reading)}</span>` : ''}</button>`;
+}
+function byRoom(list) {
+const rooms = new Map();
+const keyOf = i => (i.room ? `0${i.room}` : i.system ? '1' : '2');
+for (const i of list) { const k = keyOf(i); if (!rooms.has(k)) rooms.set(k, []); rooms.get(k).push(i); }
+return [...rooms].sort(([a], [b]) => a.localeCompare(b))
+.map(([k, items]) => [k[0] === '0' ? k.slice(1) : k === '1' ? SYSTEM_ROOM : 'No room', items.sort((x, y) => TYPE_RANK[x.type] - TYPE_RANK[y.type] || x.name.localeCompare(y.name))]);
+}
+function issueGroup(title, list, now) {
+return list.length ? `<div class="hs-room"><h3>${esc(title)}</h3><span class="sect-t">${list.length} issue${list.length === 1 ? '' : 's'}</span></div><div class="hs-list">${list.map(i => issueRow(i, now)).join('')}</div>` : '';
+}
+const issueBlock = i => (i.room ? 'card.rooms' : i.system ? 'card.system' : 'card.other');
+function alertsBlocks({alerts, layout}) {
+const ids = ['card.rooms', 'card.system', 'card.other'], kind = layout?.name, empty = id => !alerts?.active?.some(i => issueBlock(i) === id);
+return {items: {'card.rooms': {name: 'Rooms', icon: 'grid', empty: empty('card.rooms')}, 'card.system': {name: SYSTEM_ROOM, icon: 'home', empty: empty('card.system')}, 'card.other': {name: 'No room', icon: 'wifioff', empty: empty('card.other')}},
+std: isStacked(kind) ? [ids] : padColumns([ids], kind === 'wide' ? 3 : 2)};
+}
+function renderAlerts(ctx) {
+const {alerts, now} = ctx, {safety, active} = alerts, ignoredN = ctx.p.ignored.length;
+const n = alerts.count;
+const safe = safety.length ? `<div class="sect-t">Smoke, CO &amp; leaks</div><div class="status">${safety.map(i => `<div class="alert bad" data-key="hs-${esc(i.key)}"><span class="ic">${icon('alert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></div>`).join('')}</div>` : '';
+const ignoredBtn = `<button class="chip" data-act="show-ignored">${icon('belloff')}Ignored issues${ignoredN ? ` (${ignoredN})` : ''}</button>`;
+const groups = list => byRoom(list).map(([room, l]) => issueGroup(room, l, now)).join('');
+const hint = '<p class="hint hs-hint">Tap an issue to open it in Home Assistant: nothing is installed or changed until you choose there. Hold an issue to ignore it on this display.</p>';
+const body = n ? `${safe}${groups(active)}${hint}`
+: `<div class="allgood hs-clear"><span class="ic">${icon('check')}</span><div><b>Nothing needs attention</b><div>No offline devices, low batteries, updates or repairs${ignoredN ? `. ${ignoredN} ignored on this display.` : '.'}</div></div></div>`;
+const own = active.length ? pageGrid(ctx, 'alerts', alertsBlocks(ctx), 'issues', (ids, last) => `<section class="card scroll hs-card" data-key="hs-${ids[0].slice(5)}">${ids.map(id => groups(active.filter(i => issueBlock(i) === id))).join('')}${last ? hint : ''}</section>`) : '';
+return `<div class="view alerts-v" data-key="alerts"><div class="page-h"><h1>Alerts</h1><span class="sub">${n ? `${n} need${n === 1 ? 's' : ''} attention` : 'All clear'}</span><span class="end">${ignoredBtn}</span></div>
+    ${own ? `${safe ? `<section class="card hs-top" data-key="hs-top">${safe}</section>` : ''}${own}` : `<section class="card scroll hs-card" data-key="hs-card">${body}</section>`}</div>`;
+}
+function issueMenuSheet(ctx, key) {
+const i = ctx.alerts.all.find(x => x.key === key);
+if (!i) return '';
+const what = HEALTH_TYPES[i.type].toLowerCase();
+const sub = i.type === 'battery' ? 'Its low battery on this display \u00b7 offline still alerts'
+: i.type === 'offline' ? 'Its offline alert on this display \u00b7 low battery still alerts'
+: i.type === 'update' ? 'This update on this display \u00b7 newer ones still alert' : `This ${what} alert on this display`;
+const row = (act, ic, label, sub, attrs = '') => `<button class="gn" data-act="${act}" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${esc(label)}<span>${esc(sub)}</span></button>`;
+return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--${i.severity === 'bad' ? 'bad' : 'warn'}) 18%,transparent);color:var(--${i.severity === 'bad' ? 'bad' : 'warn'})">${icon(TYPE_ICON[i.type])}</span>
+      <div><h2>${esc(i.name)}</h2><span>${esc([HEALTH_TYPES[i.type], i.reading, i.room].filter(Boolean).join(' \u00b7 '))}</span></div><span class="end">${alertsCloseX}</span></div>
+    <div class="actions-list">
+      ${row('ignore-issue', 'belloff', 'Ignore this issue', sub, `data-issue="${esc(i.key)}"`)}
+      ${i.page ? row('ha-page', i.type === 'backup' ? 'archive' : 'wrench', i.type === 'backup' ? 'Open Backups' : 'Open Repairs', 'Home Assistant', `data-path="${esc(i.page)}"`)
+: i.type === 'update' ? row('more', 'download', 'Review update', 'Install or skip in Home Assistant', `data-id="${esc(i.entity)}"`)
+: i.entity ? row('more', 'settings', 'More settings', 'Home Assistant', `data-id="${esc(i.entity)}"`) : ''}
+    </div>`;
+}
+function ignoredSheet(ctx) {
+const {alerts, devices} = ctx, activeKeys = new Set(alerts.all.map(i => i.key));
+const rows = ctx.p.ignored.map(k => { const issue = alerts.all.find(i => i.key === k), d = describeKey(k, devices, ctx.states || {}); return {key: k, ...d, name: issue?.name || d.name, now: activeKeys.has(k), issue}; })
+.sort((a, b) => (b.now - a.now) || a.name.localeCompare(b.name));
+const status = r => (r.now ? `${r.label}${r.issue?.reading ? ` \u00b7 ${r.issue.reading}` : ''} \u00b7 happening now` : `${r.label} \u00b7 not happening now`);
+return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon('belloff')}</span><div><h2>Ignored issues</h2><span>On this display only</span></div><span class="end">${alertsCloseX}</span></div>
+    ${rows.length ? `<div class="hidden-list">${rows.map(r => `<div class="gn ign-row" data-key="ign-${esc(r.key)}"><span class="st" style="background:var(--track)">${icon(TYPE_ICON[r.type] || 'alert')}</span>
+        <span class="ign-t"><b>${esc(r.name)}</b><small class="${r.now ? 'now' : ''}">${esc(status(r))}</small></span>
+        <button class="chip" data-act="restore-issue" data-issue="${esc(r.key)}">${icon('bell')}Alert again</button></div>`).join('')}</div>
+      <p class="hint">An issue that's still happening comes back right away. One that has cleared alerts again the next time it happens.</p>`
+: '<div class="empty">Nothing is ignored on this display. Hold an issue on the Alerts page to ignore it.</div>'}`;
+}
+const HA_PAGES = {'/config': ['Home Assistant Settings', 'settings'], '/config/repairs': ['Repairs', 'wrench'], '/config/backup/overview': ['Backups', 'archive'], '/config/integrations/integration/hannounce': ['HA-nnounce', 'megaphone']};
+function haPageSheet(s) {
+const [title, ic] = HA_PAGES[s.path] || ['Home Assistant', 'settings'];
+return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon(ic)}</span><div><h2>${esc(title)}</h2><span>Home Assistant \u00b7 nothing changes until you choose</span></div><span class="end">${alertsCloseX}</span></div>
+    <div class="hapage" data-keep data-key="hap-${esc(s.path)}"><iframe src="${esc(s.path)}" title="${esc(title)} in Home Assistant"></iframe></div>`;
+}
 // \u2500\u2500 src/ui/house.js
 const housePlaying = ({m, p}) => (hasService(p, 'media') ? playersOn(p, m).map(id => m.entities[id]).filter(e => e.available && e.state === 'playing') : []);
 function houseSummary(ctx) {
@@ -8826,7 +9146,28 @@ const other = (ctx.issues || []).filter(i => !/^(common|safety:)/.test(i.key) &&
 const items = [...sensors.map(e => ({title: e.fullName, detail: e.available ? 'Detected' : 'Offline', severity: 'bad'})), ...other];
 return {alerts, security: {open, count: items.length, items}};
 }
-function houseRows(ctx, {eachPlayer = false} = {}) {
+function houseAttention(ctx) {
+const {m, p} = ctx, alerts = hasService(p, 'alerts'), secure = hasService(p, 'security');
+const active = (alerts && ctx.alerts?.active) || [];
+const items = active.map(i => ({title: i.name, detail: issueLine(i, ctx.now), severity: i.severity, page: 'alerts'}));
+const offline = new Set(active.filter(i => i.type === 'offline').map(i => i.device).filter(Boolean));
+const listed = id => offline.has(m.entities[id]?.device);
+const issues = (secure ? ctx.issues : alerts ? ctx.alerts?.safety : null) || [], alarms = new Set();
+for (const i of issues) {
+if (i.action === 'lock' || i.action === 'close') continue;
+if (i.key.startsWith('garage-offline:') && listed(i.entities[0])) continue;
+const safety = i.key.startsWith('safety:');
+if (safety) alarms.add(i.entities[0]);
+const page = safety && alerts ? 'alerts' : i.key.startsWith('common') && hasService(p, 'rooms') ? 'rooms' : 'security';
+items[safety ? 'unshift' : 'push']({title: i.title, detail: i.detail, severity: i.severity, page});
+}
+if (secure) for (const id of arranged(p, 'safety', securityLists(m).safety)) {
+const e = m.entities[id];
+if ((!e.available || e.alarm) && !alarms.has(id) && !listed(id)) items.push({title: e.fullName, detail: e.available ? 'Detected' : 'Offline', severity: 'bad', page: 'security'});
+}
+return items;
+}
+function houseRows(ctx, {eachPlayer = false, countPlayers = false} = {}) {
 const {m, p} = ctx, rows = [];
 if (hasService(p, 'rooms')) {
 const on = lightsOn(m, p);
@@ -8840,6 +9181,9 @@ const row = (e, more) => houseRow('media', 'music', e ? (e.title || e.app || 'Pl
 e ? [room(e) ? `${room(e)} \u00b7 ${e.name}` : e.name, more ? `+${more} more` : ''].filter(Boolean).join(' \u00b7 ') : 'Speakers and TVs', e ? 'lit' : '');
 if (eachPlayer && playing.length) {
 rows.push(...playing.map(e => row(e, 0).replace('data-act="nav" data-v="media"', `data-act="player-open" data-id="${esc(e.id)}"`).replace('data-key="ph-row-media"', `data-key="ph-row-media-${esc(e.id)}"`)));
+} else if (countPlayers && playing.length > 1) {
+const names = playing.map(e => e.name);
+rows.push(houseRow('media', 'music', `${playing.length} players playing`, `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}`, 'lit'));
 } else rows.push(row(playing[0], playing.length - 1));
 }
 for (const a of (m.laundry || []).filter(x => laundryBusy(x) && (!x.room || canReachRoom(p, x.room)))) {
@@ -9164,25 +9508,6 @@ return `<div class="sheet-h">${s.stack.length ? `<button class="iconbtn" data-ac
     ${sources.length > 1 ? `<div class="seg bsrc" role="tablist">${sources.map(x => `<button data-act="bsource" data-v="${esc(x.id)}" role="tab" aria-pressed="${x.id === s.via}">${esc(x.label)}</button>`).join('')}</div>` : ''}
     <div class="bbody">${body}</div>`;
 }
-// \u2500\u2500 src/ui/pagegrid.js
-function pageGrid(ctx, page, blocks, cls, draw) {
-const own = ownColumns(ctx.p, page, ctx.layout?.name, blocks.std);
-if (!own) return '';
-const item = id => blocks.items[id], cols = own.map(c => c.filter(id => !item(id).empty));
-if (cols.length === 1) {
-const groups = [];
-for (let i = 0, ids = cols[0]; i < ids.length; i++) {
-const last = groups[groups.length - 1];
-if (item(ids[i]).half && ids[i + 1] && item(ids[i + 1]).half) { groups.push({half: true, ids: [ids[i]]}, {half: true, ids: [ids[i + 1]]}); i++; }
-else if (last && !last.half) last.ids.push(ids[i]); else groups.push({ids: [ids[i]]});
-}
-return `<div class="pgrid ${cls}" style="grid-template-columns:repeat(2,minmax(0,1fr))">${groups.map((g, i) => `<div class="pcol${g.half ? '' : ' full'}">${draw(g.ids, i === groups.length - 1)}</div>`).join('')}</div>`;
-}
-const used = cols.filter(c => c.length), narrow = c => c.every(id => item(id).px), some = used.some(c => !narrow(c));
-const width = c => (some && narrow(c) ? `${Math.max(...c.map(id => item(id).px))}px` : `minmax(0,${Math.max(...c.map(id => item(id).weight || 1))}fr)`);
-return `<div class="pgrid ${cls}" style="grid-template-columns:${used.map(width).join(' ')}">${used.map((c, i) => `<div class="pcol">${draw(c, i === used.length - 1)}</div>`).join('')}</div>`;
-}
-const cardRuns = (ids, alone) => ids.reduce((runs, id) => { const last = runs[runs.length - 1]; if (last && !alone(id) && !alone(last[0])) last.push(id); else runs.push([id]); return runs; }, []);
 // \u2500\u2500 src/ui/media.js
 const ACTIVITY = {playing: 0, paused: 1, on: 2, idle: 2, buffering: 0, standby: 3, off: 4, unavailable: 5, unknown: 5};
 const mmss = s => (s == null ? '' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`);
@@ -9846,18 +10171,23 @@ return roomDeviceIds({m, p}, p.room).filter(id => m.entities[id]?.kind === 'cove
 const shadesApart = ctx => homeShadeIds(ctx).length > 0 && showsCard(ctx.p, 'shades');
 const emptyHome = () => `<div class="view" data-key="home-empty"><div class="empty">Every card is hidden from Home. ${settingsLink('home', 'Home Page')}</div></div>`;
 function statusCard(ctx, max = Infinity) {
-const {m, p} = ctx, open = p.statusOpen !== false, secure = hasService(p, 'security'), issues = secure ? ctx.issues : [];
+const {m, p} = ctx, open = p.statusOpen !== false, secure = hasService(p, 'security'), issues = secure ? ctx.issues : [], phone = ctx.layout?.name === 'phone';
 const E = Object.values(m.entities), home = m.people.filter(x => x.home).length;
 const locks = E.filter(e => e.kind === 'lock').length, garages = E.filter(e => e.kind === 'cover' && e.deviceClass === 'garage').length;
 const moving = secure ? lockSettling(m) : '', okText = moving || 'All secure';
 const summary = [locks ? (moving ? `A lock is ${moving.toLowerCase().replace('\u2026', '')}` : 'Doors locked') : '', garages ? `garage${garages > 1 ? 's' : ''} closed` : ''].filter(Boolean).join(' \u00b7 ') || 'Nothing needs attention';
 const folded = secure ? new Set(secureOn(ctx).map(e => e.id)) : new Set(), ignored = new Set(p.secureIgnored || []);
-const rows = issues.filter(i => !((i.action === 'lock' || i.action === 'close') && (folded.has(i.entities[0]) || ignored.has(i.entities[0]))));
-const sec = secure ? secureLine(ctx) : '';
-const body = () => (rows.length ? `<div class="status">${rows.slice(0, max).map(alertRow).join('')}</div>${rows.length > max ? `<button class="chip ph-all" data-act="nav" data-v="security">${rows.length - max} more on Security${icon('chev')}</button>` : ''}`
-: secure && !sec && p.allSecure === 'row' ? `<div class="ph-rows">${houseRow('security', 'shield', okText, summary, 'ph-ok')}</div>` : '') + (sec ? `<div class="ph-rows">${sec}</div>` : '') + houseRows(ctx);
+const items = phone ? houseAttention(ctx) : [];
+const rows = phone ? items : issues.filter(i => !((i.action === 'lock' || i.action === 'close') && (folded.has(i.entities[0]) || ignored.has(i.entities[0]))));
+const sec = secure ? secureLine(ctx) : '', count = rows.length + folded.size;
+const attention = () => houseRow('security', 'shieldalert', `${count} need${count === 1 ? 's' : ''} attention`, `${items.slice(0, 2).map(i => i.title).join(', ')}${items.length > 2 ? ` +${items.length - 2}` : ''}`, 'warn')
+.replace('data-act="nav" data-v="security"', 'data-act="house-all"').replace('data-key="ph-row-security"', 'data-key="ph-row-attention"');
+const list = () => (phone ? `<div class="ph-rows">${attention()}</div>`
+: `<div class="status">${rows.slice(0, max).map(alertRow).join('')}</div>${rows.length > max ? `<button class="chip ph-all" data-act="nav" data-v="security">${rows.length - max} more on Security${icon('chev')}</button>` : ''}${sec ? `<div class="ph-rows">${sec}</div>` : ''}`);
+const body = () => (rows.length ? list()
+: secure && !sec && p.allSecure === 'row' ? `<div class="ph-rows">${houseRow('security', 'shield', okText, summary, 'ph-ok')}</div>` : sec ? `<div class="ph-rows">${sec}</div>` : '') + houseRows(ctx, {countPlayers: phone});
 const ok = secure && !rows.length && !sec && p.allSecure !== 'row' ? `<button class="st-ok" data-act="nav" data-v="security" data-key="st-ok" aria-label="${okText}: ${esc(summary)}. Open Security" title="${esc(summary)}">${icon('shield')}<span>${okText}</span></button>` : '';
-return `<section class="card a-status ph-attn${open ? '' : ' folded'}" data-key="status"${cardHold(ctx, 'status')}>${foldHead(p, 'statusOpen', 'Around the house', {sub: m.people.length ? `${home} home` : '', count: rows.length + secureOn(ctx).length, extra: ok})}${open ? body() : ''}</section>`;
+return `<section class="card a-status ph-attn${open ? '' : ' folded'}" data-key="status"${cardHold(ctx, 'status')}>${foldHead(p, 'statusOpen', 'Around the house', {sub: m.people.length ? `${home} home` : '', count, extra: ok})}${open ? body() : ''}</section>`;
 }
 function shortcutsCard(ctx) {
 const {m, p} = ctx, edit = ctx.arrange === 'shortcuts';
@@ -10057,307 +10387,6 @@ return playerRow(m.entities[id], ctx, {hold: b.attrs, cls: b.cls, badge: b.badge
 }).join('');
 if (!ids.length && !arranging && ctx.p.mediaAdd === false) return '';
 return `${arranging || !heading ? '' : homeMediaHeading(ids.length)}<div class="home-media ${arranging ? 'arranging' : ''} ${ids.length ? '' : 'none'}" ${sectionAttr(sec)}>${rows}${arranging ? '' : addPlayerButton(ids.length)}</div>`;
-}
-// \u2500\u2500 src/core/statehistory.js
-function stateKind(e) {
-if (!e) return null;
-if (e.kind === 'lock') return 'lock';
-if (e.kind === 'cover' && e.access) return 'garage';
-if (e.kind === 'opening' || e.kind === 'safety') return e.kind;
-return null;
-}
-function stateHistoryMessage(id, hours, now = Date.now(), attributes = false) {
-return {type: 'history/history_during_period', entity_ids: [id], start_time: new Date(now - hours * 36e5).toISOString(),
-end_time: new Date(now).toISOString(), minimal_response: !attributes, no_attributes: !attributes, significant_changes_only: false};
-}
-function logbookMessage(id, hours, now = Date.now()) {
-return {type: 'logbook/get_events', entity_ids: [id], start_time: new Date(now - hours * 36e5).toISOString(), end_time: new Date(now).toISOString()};
-}
-const STATE_OFF = new Set(['unavailable', 'unknown', '']);
-function parseStateRows(res, id, start = 0) {
-const rows = res?.[id];
-if (!Array.isArray(rows)) return [];
-const all = rows.map(r => ({t: Math.max(start, (r.lc ?? r.lu ?? 0) * 1000), s: String(r.s ?? r.state ?? ''), by: r.a?.changed_by || r.attributes?.changed_by || ''}))
-.sort((a, b) => a.t - b.t), out = [];
-for (const r of all) {
-const last = out[out.length - 1];
-if (last && last.s === r.s) { if (!last.by && r.by && r.t - last.t < 5e3) last.by = r.by; continue; }
-out.push({t: r.t, s: r.s, by: r.by ? String(r.by) : ''});
-}
-return out;
-}
-function stateTone(kind, s, inside = false) {
-if (STATE_OFF.has(s)) return 'off';
-if (kind === 'lock') return s === 'locked' ? 'ok' : s === 'locking' || s === 'unlocking' ? 'warn' : 'bad';
-if (kind === 'garage') return s === 'closed' ? 'ok' : s === 'opening' || s === 'closing' ? 'warn' : 'bad';
-if (kind === 'opening') return s === 'on' ? (inside ? 'warn' : 'bad') : 'ok';
-return s === 'on' ? 'bad' : 'ok';
-}
-function stateWord(kind, s) {
-if (STATE_OFF.has(s)) return 'Offline';
-if (kind === 'lock') return {locked: 'Locked', unlocked: 'Unlocked', jammed: 'Jammed', locking: 'Locking', unlocking: 'Unlocking', open: 'Opened', opening: 'Opening'}[s] || s;
-if (kind === 'garage') return {closed: 'Closed', open: 'Opened', opening: 'Opening', closing: 'Closing'}[s] || s;
-if (kind === 'safety') return s === 'on' ? 'Detected' : 'Cleared';
-return s === 'on' ? 'Opened' : 'Closed';
-}
-const stateActive = (kind, s) => (kind === 'lock' ? s === 'unlocked' || s === 'open' : kind === 'garage' ? s === 'open' : s === 'on');
-function stateSpans(rows, start, end) {
-return rows.map((r, i) => ({from: Math.max(start, r.t), to: Math.min(end, rows[i + 1]?.t ?? end), s: r.s})).filter(x => x.to > x.from);
-}
-function lasted(ms) {
-const min = Math.round(ms / 6e4);
-if (min < 1) return 'under a minute';
-if (min < 60) return `${min} min`;
-const h = Math.floor(min / 60), m = min % 60;
-if (h < 24) return m ? `${h} h ${m} min` : `${h} h`;
-const d = Math.round(h / 24);
-return `${d} day${d === 1 ? '' : 's'}`;
-}
-function stateSummary(kind, rows, start, end) {
-const spans = stateSpans(rows, start, end), on = spans.filter(x => stateActive(kind, x.s));
-const times = rows.filter((r, i) => i > 0 && r.t > start && stateActive(kind, r.s)).length;
-const verb = {lock: 'Unlocked', garage: 'Opened', opening: 'Opened', safety: 'Detected'}[kind];
-if (!spans.length) return 'Nothing recorded';
-if (!on.length) {
-const quiet = spans.every(x => !STATE_OFF.has(x.s));
-return quiet ? {lock: 'Locked the whole time', garage: 'Closed the whole time', opening: 'Closed the whole time', safety: 'Clear the whole time'}[kind] : `Not ${verb.toLowerCase()}`;
-}
-const longest = Math.max(...on.map(x => x.to - x.from)), n = Math.max(1, times);
-return `${verb} ${n === 1 ? 'once' : `${n} times`} \u00b7 ${n === 1 ? '' : 'longest '}${lasted(longest)}`;
-}
-function whoDid(rows, events, people = {}) {
-if (!Array.isArray(events) || !events.length) return rows;
-return rows.map(r => {
-const ev = events.find(x => x.state === r.s && Math.abs(x.when * 1000 - r.t) < 3e3);
-const name = ev && (people[ev.context_user_id] || ev.context_name || ev.context_entity_id_name || '');
-return name ? {...r, by: name} : r;
-});
-}
-// \u2500\u2500 src/ui/security.js
-const ALARM_TEXT = {disarmed: 'Disarmed', armed_home: 'Armed home', armed_away: 'Armed away', armed_night: 'Armed night', armed_vacation: 'Armed vacation',
-arming: 'Arming\u2026', pending: 'Entry delay', triggered: 'Triggered!', disarming: 'Disarming\u2026'};
-const ago = (t, now) => {
-const mins = Math.max(0, Math.floor((now - t) / 6e4));
-if (mins < 1) return 'just now';
-if (mins < 60) return `${mins} min`;
-if (mins < 1440) return `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`;
-return `${Math.floor(mins / 1440)} d`;
-};
-const liveCameraCard = (id, fill = false) => ({type: 'picture-entity', entity: id, camera_view: 'live', show_name: false, show_state: false, tap_action: {action: 'none'}, hold_action: {action: 'none'}, ...(fill ? {fit_mode: 'cover'} : {})});
-function camTile(e, ctx) {
-const {hassUrl, camTick} = ctx, b = itemBits(ctx, 'cameras', e.id);
-const live = (ctx.p.liveCameras || []).includes(e.id);
-const src = e.picture ? `${hassUrl(e.picture)}${e.picture.includes('?') ? '&' : '?'}t=${camTick}` : '';
-return `<button class="cam${b.cls}" ${b.on ? '' : `data-act="cam-open" data-id="${esc(e.id)}"`} ${b.attrs} data-key="cam-${esc(e.id)}${b.on ? '-mv' : ''}">${b.badge}
-    <span class="nofeed">${icon('camera')}</span>${src ? `<img class="feed" src="${esc(src)}" alt="" onerror="this.style.visibility='hidden'" onload="this.style.visibility=''">` : ''}
-    ${live ? `<span class="cam-stream" data-camera-stream="${esc(e.id)}" data-keep></span>` : ''}
-    ${live ? '<span class="ts live"><i></i>LIVE</span>' : ''}
-    <span class="lbl">${esc(e.name)}</span></button>`;
-}
-const rowOpen = (cls, e, b, key) => `<div class="lockrow ${cls}${b.cls}" ${b.on ? '' : `data-act="state-history" data-id="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(`${e.fullName || e.name}: history`)}"`} ${b.attrs} data-key="${key}-${esc(e.id)}${b.on ? '-mv' : ''}">${b.badge}`;
-const rowEnd = (b, buttons) => `${b.on ? b.grip : buttons}</div>`;
-function lockRow(e, b) {
-if (!e.available) return `${rowOpen('bad', e, b, 'lr')}<span class="ic">${icon('shieldalert')}</span><div><b>${esc(e.fullName)}</b><span>Offline \u00b7 can\u2019t confirm it\u2019s locked</span></div>${rowEnd(b, `<button class="chip" data-act="more" data-id="${esc(e.id)}">View</button>`)}`;
-if (e.jammed) return `${rowOpen('bad', e, b, 'lr')}<span class="ic">${icon('shieldalert')}</span><div><b>${esc(e.fullName)}</b><span>Jammed \u00b7 check the door</span></div>${rowEnd(b, `<button class="chip" data-act="more" data-id="${esc(e.id)}">View</button>`)}`;
-const busy = e.state === 'locking' || e.state === 'unlocking';
-return `${rowOpen(`${e.locked ? 'ok' : 'bad'} ${busy ? 'busy' : ''}`, e, b, 'lr')}<span class="ic">${icon(e.locked ? 'lock' : 'unlock')}</span>
-    <div><b>${esc(e.fullName)}</b><span>${busy ? (e.state === 'locking' ? 'Locking\u2026' : 'Unlocking\u2026') : e.locked ? 'Locked' : 'Unlocked'}</span></div>
-    ${rowEnd(b, `<button class="chip ${e.locked ? '' : 'accent'}" data-act="${e.locked ? 'ask-unlock' : 'lock'}" data-id="${esc(e.id)}">${e.locked ? 'Unlock' : 'Lock'}</button>`)}`;
-}
-function shutterRow(e, b) {
-if (!e.available) return `${rowOpen('bad', e, b, 'sh')}<span class="ic">${icon('blinds')}</span><div><b>${esc(e.fullName)}</b><span>Offline</span></div>${rowEnd(b, '')}`;
-const open = e.state !== 'closed', moving = e.state === 'opening' || e.state === 'closing', pct = e.position;
-const word = moving ? (e.state === 'opening' ? 'Opening\u2026' : 'Closing\u2026') : !open ? 'Closed' : pct != null && pct < 100 ? `${pct}% open` : 'Open';
-return `${rowOpen(`${open ? 'warn' : 'ok'} ${moving ? 'busy' : ''}`, e, b, 'sh')}<span class="ic">${icon('blinds')}</span>
-    <div><b>${esc(e.fullName)}</b><span>${word}</span></div>
-    ${rowEnd(b, `<button class="chip ${open ? 'accent' : ''}" data-act="${open ? 'shutter-close' : 'shutter-open'}" data-id="${esc(e.id)}">${open ? 'Close' : 'Adjust'}</button>`)}`;
-}
-function garageRow(e, b) {
-if (!e.available) return `${rowOpen('bad', e, b, 'gr')}<span class="ic">${icon('garage')}</span><div><b>${esc(e.fullName)}</b><span>Offline \u00b7 can\u2019t confirm it\u2019s closed</span></div>${rowEnd(b, '')}`;
-const open = e.state !== 'closed', moving = e.state === 'opening' || e.state === 'closing';
-return `${rowOpen(`${open ? 'bad' : 'ok'} ${moving ? 'busy' : ''}`, e, b, 'gr')}<span class="ic">${icon('garage')}</span>
-    <div><b>${esc(e.fullName)}</b><span>${moving ? (e.state === 'opening' ? 'Opening\u2026' : 'Closing\u2026') : open ? 'Open' : 'Closed'}</span></div>
-    ${rowEnd(b, `<button class="chip ${open ? 'accent' : ''}" data-act="${open ? 'garage-close' : 'ask-garage-open'}" data-id="${esc(e.id)}">${open ? 'Close' : 'Open'}</button>`)}`;
-}
-function openingRow(e, now, b) {
-const inside = e.where === 'inside', open = e.available && e.open;
-const cls = !e.available ? `unknown${inside ? '' : ' bad'}` : open ? `open${inside ? '' : ' bad'}` : 'ok';
-const ic = e.where === 'window' ? 'window' : open ? 'dooropen' : 'door';
-const state = !e.available ? "Offline \u00b7 can\u2019t confirm it\u2019s closed" : open ? 'Open' : 'Closed';
-const since = open && e.since ? `<span class="open-for" title="Open for ${ago(e.since, now)}">${ago(e.since, now)}</span>` : '';
-return `${rowOpen(`opening ${cls}${inside ? ' inside' : ''}`, e, b, 'op')}<span class="ic">${icon(ic)}</span>
-    <div><b>${esc(e.name)}</b><span>${state}</span></div>${rowEnd(b, since)}`;
-}
-function secList(ctx, section, ids, row) {
-const shown = arranged(ctx.p, section, ids);
-if ((ctx.p.secFold || []).includes(section)) return shown.length ? ' ' : '';
-return shown.length ? `<div class="locks" ${sectionAttr(section)}>${shown.map(id => row(ctx.m.entities[id], itemBits(ctx, section, id, {grip: true}))).join('')}</div>` : '';
-}
-function foldTitle(ctx, sec, label, ids, needs) {
-const open = !(ctx.p.secFold || []).includes(sec), E = id => ctx.m.entities[id], shown = arranged(ctx.p, sec, ids).map(E), bad = shown.filter(needs).length;
-const tag = bad ? ` <span>${bad} ${sec === 'safety' ? 'alert' : sec === 'locks' ? 'not secure' : 'open'}</span>` : open ? '' : '<span class="n">All clear</span>';
-return `<button class="sect-t sect-count sec-fold" data-act="sec-fold" data-v="${sec}" aria-expanded="${open}"><b>${label}${open ? '' : `<span class="n">${shown.length}</span>`}</b><i>${tag}${icon(open ? 'up' : 'down')}</i></button>`;
-}
-const CAMS = 'card.cameras';
-const SEC_CARDS = 'security', SUMMARY = 'card.summary';
-const summaryShown = p => !isHidden(p, SEC_CARDS, SUMMARY);
-const shownCameras = ({m, p}) => arranged(p, 'cameras', m.cameras.filter(id => m.entities[id]?.available)).map(id => m.entities[id]);
-function securityBlocks(ctx) {
-const {m, p, layout} = ctx, {locks, outside, inside, safety, shutters} = securityLists(m), cams = shownCameras(ctx).length ? [CAMS] : [];
-const lists = [...(summaryShown(p) ? [SUMMARY] : []), ...[['locks', locks], ['shutters', shutters], ['doors-out', outside], ['doors-in', inside], ['safety', safety]].filter(([sec, ids]) => !isHidden(p, SEC_CARDS, `card.${sec.replace('-', '_')}`) && arranged(p, sec, ids).length).map(([sec]) => `card.${sec}`)];
-return {items: {[CAMS]: {name: 'Cameras', icon: 'camera', weight: 1.55}, [SUMMARY]: {name: 'Security status', icon: 'shield', sec: SEC_CARDS}, 'card.locks': {name: 'Locks & garage', icon: 'lock', sec: SEC_CARDS}, 'card.shutters': {name: 'Shutters', icon: 'blinds', sec: SEC_CARDS}, 'card.doors-out': {name: 'Outside doors & windows', icon: 'door', sec: SEC_CARDS, hide: 'card.doors_out'},
-'card.doors-in': {name: 'Inside doors', icon: 'dooropen', sec: SEC_CARDS, hide: 'card.doors_in'}, 'card.safety': {name: 'Smoke, CO & leaks', icon: 'flame', sec: SEC_CARDS}},
-std: isStacked(layout?.name) ? [[...cams, ...lists]] : padColumns([cams, lists].filter(c => c.length), layout?.name === 'wide' ? 3 : 2)};
-}
-function attnAct(i, m) {
-if (i.action === 'lock' || i.action === 'close') return `data-act="fix" data-issue="${esc(i.key)}" role="button" tabindex="0"`;
-const e = m.entities[i.entities?.[0]];
-return e && stateKind(e) ? `data-act="state-history" data-id="${esc(e.id)}" role="button" tabindex="0"` : '';
-}
-function renderSecurity(ctx) {
-const {m, issues, now} = ctx;
-const E = id => m.entities[id];
-const cams = shownCameras(ctx);
-const panel = ctx.p.alarmPanel && m.alarmPanels.includes(ctx.p.alarmPanel) ? E(ctx.p.alarmPanel) : null;
-const {locks: lockIds, outside, inside, safety, shutters} = securityLists(m), locks = lockIds.filter(id => E(id).kind === 'lock');
-const insideShown = arranged(ctx.p, 'doors-in', inside).map(E);
-const lockRows = secList(ctx, 'locks', lockIds, (e, b) => (e.kind === 'lock' ? lockRow(e, b) : garageRow(e, b)));
-const outRows = secList(ctx, 'doors-out', outside, (e, b) => openingRow(e, now, b));
-const shutRows = secList(ctx, 'shutters', shutters, (e, b) => shutterRow(e, b));
-const safeRows = secList(ctx, 'safety', safety, (e, b) => `${rowOpen(e.alarm || !e.available ? 'bad' : 'ok', e, b, 'sf')}<span class="ic">${icon(e.alarm ? 'alert' : 'check')}</span><div><b>${esc(e.fullName)}</b><span>${!e.available ? 'Offline' : e.alarm ? 'Detected!' : 'Clear'}</span></div>${rowEnd(b, '')}`);
-const real = issues.filter(i => !i.key.startsWith('common'));
-const modes = panel ? alarmModes(panel) : [];
-const sumOpen = !(ctx.p.secFold || []).includes('summary');
-const hero = `<div class="sec-hero"><span class="shield ${real.length ? 'warn' : 'ok'}">${icon(real.length ? 'shieldalert' : 'shield')}</span>
-    <div><h2>${real.length ? `${real.length} need${real.length === 1 ? 's' : ''} attention` : lockSettling(ctx.m) || 'All secure'}</h2><span>${panel ? `${esc(panel.fullName)} \u00b7 ${esc(ALARM_TEXT[panel.state] || panel.state)}` : `${locks.length} lock${locks.length === 1 ? '' : 's'} \u00b7 ${outside.length} outside door${outside.length === 1 ? '' : 's'}`}</span></div>
-    <button class="iconbtn sec-hfold" data-act="sec-fold" data-v="summary" aria-expanded="${sumOpen}" aria-label="${sumOpen ? 'Collapse' : 'Expand'} security status">${icon(sumOpen ? 'up' : 'down')}</button></div>`;
-const panelCtl = panel && panel.available && modes.length > 1
-? `<div class="seg alarmseg">${modes.map(([st, label]) => `<button data-act="ask-alarm" data-id="${esc(panel.id)}" data-v="${st}" aria-pressed="${panel.state === st}">${esc(label)}</button>`).join('')}</div>` : '';
-const todo = ctx.states ? protectPlan(m, ctx.p, ctx.states).go.length : 0;
-const protect = todo ? `<button class="btn primary sec-protect" data-act="protect-ask" data-key="sec-protect">${icon('shield')}Protect This House</button>` : '';
-const parts = {
-[SUMMARY]: !summaryShown(ctx.p) ? '' : !sumOpen ? hero : `${hero}${protect}${panelCtl}
-    ${real.length ? `<div class="status" style="margin-bottom:6px">${real.map(i => `<div class="alert ${i.severity}" ${attnAct(i, m)} data-key="si-${esc(i.key)}"><span class="ic">${icon(i.severity === 'bad' ? 'shieldalert' : 'alert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></div>`).join('')}</div>` : ''}`,
-'card.locks': lockRows ? `${foldTitle(ctx, 'locks', 'Locks &amp; garage', lockIds, e => !e.available || e.jammed || (e.kind === 'lock' ? !e.locked : e.state !== 'closed'))}${lockRows.trim()}` : '',
-'card.shutters': shutRows ? `${foldTitle(ctx, 'shutters', 'Shutters', shutters, e => !e.available || e.state !== 'closed')}${shutRows.trim()}` : '',
-'card.doors-out': outRows ? `${foldTitle(ctx, 'doors-out', 'Outside doors &amp; windows', outside, e => !e.available || e.open)}${outRows.trim()}` : '',
-'card.doors-in': insideShown.length ? `${foldTitle(ctx, 'doors-in', 'Inside doors', inside, e => e.available && e.open)}${secList(ctx, 'doors-in', inside, (e, b) => openingRow(e, now, b)).trim()}` : '',
-'card.safety': safeRows ? `${foldTitle(ctx, 'safety', 'Smoke, CO &amp; leaks', safety, e => e.alarm || !e.available)}${safeRows.trim()}` : '',
-};
-const listCards = (ids, key) => { const html = ids.map(id => parts[id]).filter(Boolean); return html.length ? `<section class="card scroll" data-key="${key}">${html.join('\n    ')}</section>` : ''; };
-const blocks = securityBlocks(ctx), shown = blocks.std.flat().filter(id => id !== CAMS);
-const only = !!cams.length && !shown.some(id => parts[id]), grid = camGrid(ctx, cams.length, only);
-const cameras = cams.length ? `<div class="cams" data-n="${cams.length > 5 ? 'many' : cams.length}"${grid ? ` data-cols="${grid.cols}" style="--cc:${grid.cols};--cr:${grid.rows}"` : ''} data-key="cams" ${sectionAttr('cameras')}>${cams.map(e => camTile(e, ctx)).join('')}</div>` : '';
-const own = pageGrid(ctx, 'security', blocks, 'security', ids => cardRuns(ids, id => id === CAMS).map(run => (run[0] === CAMS ? cameras : listCards(run, `sec-${run[0].slice(5)}`))).join(''));
-const listIds = {'card.locks': ['locks', lockIds], 'card.shutters': ['shutters', shutters], 'card.doors-out': ['doors-out', outside], 'card.doors-in': ['doors-in', inside], 'card.safety': ['safety', safety]};
-const seen = summaryShown(ctx.p) ? null : new Set(shown.flatMap(id => (listIds[id] ? arranged(ctx.p, ...listIds[id]) : [])));
-const said = seen ? real.filter(i => (i.entities || []).some(id => seen.has(id))) : real;
-return `<div class="view" data-key="security"><div class="page-h"><h1>Security</h1><span class="sub">${said.length ? `${said.length} item${said.length > 1 ? 's need' : ' needs'} attention` : seen && real.length ? '' : 'Everything is secure'}</span></div>
-    ${own || `<div class="security ${cams.length ? (only ? 'onlycams' : '') : 'nocams'}">${cameras}${listCards(shown, 'sec-list')}</div>`}</div>`;
-}
-function protectSheet(ctx) {
-const {go, skip} = protectPlan(ctx.m, ctx.p, ctx.states);
-const row = (ic, cls, text, sub = '') => `<div class="lockrow ${cls}"><span class="ic">${icon(ic)}</span><div><b>${esc(text)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>`;
-const ic = x => (x.kind === 'cover' ? 'garage' : x.kind === 'alarm' ? 'shield' : x.kind === 'carlock' ? 'car' : 'lock');
-const garage = go.some(x => x.kind === 'cover');
-return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)">${icon('shield')}</span><div><h2>Protect This House?</h2>
-      <span>${go.length ? `Are you sure?${garage ? ' Make sure nothing is under the garage door.' : ''}` : 'Everything chosen is already secure.'}</span></div>
-      <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
-    ${go.length ? `<div class="locks protect-list">${go.map(x => row(ic(x), 'ok', planLine(x))).join('')}</div>` : ''}
-    ${skip.length ? `<div class="sect-t">Left alone</div><div class="locks protect-list">${skip.map(x => row(ic(x), x.why === 'already' || x.why === 'moving' ? '' : 'bad', x.name, SKIP_TEXT[x.why])).join('')}</div>` : ''}
-    <div class="sheet-actions"><button class="btn" data-act="close-sheet">Cancel</button>${go.length ? `<button class="btn primary" data-act="protect-go">${icon('shield')}Protect</button>` : ''}</div>`;
-}
-function autoCamCols(n, portrait = false) {
-if (n <= 1) return 1;
-if (portrait) return 2;
-return n <= 4 ? 2 : n <= 9 ? 3 : 4;
-}
-function camGrid(ctx, n, only) {
-const name = ctx.layout?.name;
-if (!n || !['wide', 'compact', 'portrait'].includes(name)) return null;
-const set = ctx.p.camCols && ctx.p.camCols !== 'auto' ? +ctx.p.camCols : null;
-if (!set && !only) return null;
-const cols = Math.min(n, set || autoCamCols(n, name === 'portrait'));
-return {cols, rows: Math.ceil(n / cols)};
-}
-// \u2500\u2500 src/ui/alerts.js
-const alertsCloseX = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
-const TYPE_ICON = {offline: 'wifioff', battery: 'battery', temp: 'thermo', update: 'download', repair: 'wrench', backup: 'archive'};
-const tapAttrs = i => (i.page ? `data-act="ha-page" data-path="${esc(i.page)}"` : i.entity ? `data-act="more" data-id="${esc(i.entity)}"` : '');
-function issueLine(i, now) {
-const when = i.type === 'offline' && i.since ? ` for ${ago(i.since, +now)}` : '';
-const own = i.type !== 'update' && /^[A-Z][a-z]/.test(i.detail);
-return `${HEALTH_TYPES[i.type]} \u00b7 ${own ? i.detail.charAt(0).toLowerCase() + i.detail.slice(1) : i.detail}${when}`;
-}
-function issueRow(i, now) {
-return `<button class="alert hs-row ${i.severity}" ${tapAttrs(i)} data-hold="issue:${esc(i.key)}" data-key="hs-${esc(i.key)}"
-      aria-label="${esc(`${i.name}: ${HEALTH_TYPES[i.type]}${i.reading ? `, ${i.reading}` : ''}. Hold for options`)}">
-    <span class="ic">${icon(TYPE_ICON[i.type])}</span><div><b>${esc(i.name)}</b><span>${esc(issueLine(i, now))}</span></div>
-    ${i.reading ? `<span class="hs-read">${esc(i.reading)}</span>` : ''}</button>`;
-}
-function byRoom(list) {
-const rooms = new Map();
-const keyOf = i => (i.room ? `0${i.room}` : i.system ? '1' : '2');
-for (const i of list) { const k = keyOf(i); if (!rooms.has(k)) rooms.set(k, []); rooms.get(k).push(i); }
-return [...rooms].sort(([a], [b]) => a.localeCompare(b))
-.map(([k, items]) => [k[0] === '0' ? k.slice(1) : k === '1' ? SYSTEM_ROOM : 'No room', items.sort((x, y) => TYPE_RANK[x.type] - TYPE_RANK[y.type] || x.name.localeCompare(y.name))]);
-}
-function issueGroup(title, list, now) {
-return list.length ? `<div class="hs-room"><h3>${esc(title)}</h3><span class="sect-t">${list.length} issue${list.length === 1 ? '' : 's'}</span></div><div class="hs-list">${list.map(i => issueRow(i, now)).join('')}</div>` : '';
-}
-const issueBlock = i => (i.room ? 'card.rooms' : i.system ? 'card.system' : 'card.other');
-function alertsBlocks({alerts, layout}) {
-const ids = ['card.rooms', 'card.system', 'card.other'], kind = layout?.name, empty = id => !alerts?.active?.some(i => issueBlock(i) === id);
-return {items: {'card.rooms': {name: 'Rooms', icon: 'grid', empty: empty('card.rooms')}, 'card.system': {name: SYSTEM_ROOM, icon: 'home', empty: empty('card.system')}, 'card.other': {name: 'No room', icon: 'wifioff', empty: empty('card.other')}},
-std: isStacked(kind) ? [ids] : padColumns([ids], kind === 'wide' ? 3 : 2)};
-}
-function renderAlerts(ctx) {
-const {alerts, now} = ctx, {safety, active} = alerts, ignoredN = ctx.p.ignored.length;
-const n = alerts.count;
-const safe = safety.length ? `<div class="sect-t">Smoke, CO &amp; leaks</div><div class="status">${safety.map(i => `<div class="alert bad" data-key="hs-${esc(i.key)}"><span class="ic">${icon('alert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></div>`).join('')}</div>` : '';
-const ignoredBtn = `<button class="chip" data-act="show-ignored">${icon('belloff')}Ignored issues${ignoredN ? ` (${ignoredN})` : ''}</button>`;
-const groups = list => byRoom(list).map(([room, l]) => issueGroup(room, l, now)).join('');
-const hint = '<p class="hint hs-hint">Tap an issue to open it in Home Assistant: nothing is installed or changed until you choose there. Hold an issue to ignore it on this display.</p>';
-const body = n ? `${safe}${groups(active)}${hint}`
-: `<div class="allgood hs-clear"><span class="ic">${icon('check')}</span><div><b>Nothing needs attention</b><div>No offline devices, low batteries, updates or repairs${ignoredN ? `. ${ignoredN} ignored on this display.` : '.'}</div></div></div>`;
-const own = active.length ? pageGrid(ctx, 'alerts', alertsBlocks(ctx), 'issues', (ids, last) => `<section class="card scroll hs-card" data-key="hs-${ids[0].slice(5)}">${ids.map(id => groups(active.filter(i => issueBlock(i) === id))).join('')}${last ? hint : ''}</section>`) : '';
-return `<div class="view alerts-v" data-key="alerts"><div class="page-h"><h1>Alerts</h1><span class="sub">${n ? `${n} need${n === 1 ? 's' : ''} attention` : 'All clear'}</span><span class="end">${ignoredBtn}</span></div>
-    ${own ? `${safe ? `<section class="card hs-top" data-key="hs-top">${safe}</section>` : ''}${own}` : `<section class="card scroll hs-card" data-key="hs-card">${body}</section>`}</div>`;
-}
-function issueMenuSheet(ctx, key) {
-const i = ctx.alerts.all.find(x => x.key === key);
-if (!i) return '';
-const what = HEALTH_TYPES[i.type].toLowerCase();
-const sub = i.type === 'battery' ? 'Its low battery on this display \u00b7 offline still alerts'
-: i.type === 'offline' ? 'Its offline alert on this display \u00b7 low battery still alerts'
-: i.type === 'update' ? 'This update on this display \u00b7 newer ones still alert' : `This ${what} alert on this display`;
-const row = (act, ic, label, sub, attrs = '') => `<button class="gn" data-act="${act}" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${esc(label)}<span>${esc(sub)}</span></button>`;
-return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--${i.severity === 'bad' ? 'bad' : 'warn'}) 18%,transparent);color:var(--${i.severity === 'bad' ? 'bad' : 'warn'})">${icon(TYPE_ICON[i.type])}</span>
-      <div><h2>${esc(i.name)}</h2><span>${esc([HEALTH_TYPES[i.type], i.reading, i.room].filter(Boolean).join(' \u00b7 '))}</span></div><span class="end">${alertsCloseX}</span></div>
-    <div class="actions-list">
-      ${row('ignore-issue', 'belloff', 'Ignore this issue', sub, `data-issue="${esc(i.key)}"`)}
-      ${i.page ? row('ha-page', i.type === 'backup' ? 'archive' : 'wrench', i.type === 'backup' ? 'Open Backups' : 'Open Repairs', 'Home Assistant', `data-path="${esc(i.page)}"`)
-: i.type === 'update' ? row('more', 'download', 'Review update', 'Install or skip in Home Assistant', `data-id="${esc(i.entity)}"`)
-: i.entity ? row('more', 'settings', 'More settings', 'Home Assistant', `data-id="${esc(i.entity)}"`) : ''}
-    </div>`;
-}
-function ignoredSheet(ctx) {
-const {alerts, devices} = ctx, activeKeys = new Set(alerts.all.map(i => i.key));
-const rows = ctx.p.ignored.map(k => { const issue = alerts.all.find(i => i.key === k), d = describeKey(k, devices, ctx.states || {}); return {key: k, ...d, name: issue?.name || d.name, now: activeKeys.has(k), issue}; })
-.sort((a, b) => (b.now - a.now) || a.name.localeCompare(b.name));
-const status = r => (r.now ? `${r.label}${r.issue?.reading ? ` \u00b7 ${r.issue.reading}` : ''} \u00b7 happening now` : `${r.label} \u00b7 not happening now`);
-return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon('belloff')}</span><div><h2>Ignored issues</h2><span>On this display only</span></div><span class="end">${alertsCloseX}</span></div>
-    ${rows.length ? `<div class="hidden-list">${rows.map(r => `<div class="gn ign-row" data-key="ign-${esc(r.key)}"><span class="st" style="background:var(--track)">${icon(TYPE_ICON[r.type] || 'alert')}</span>
-        <span class="ign-t"><b>${esc(r.name)}</b><small class="${r.now ? 'now' : ''}">${esc(status(r))}</small></span>
-        <button class="chip" data-act="restore-issue" data-issue="${esc(r.key)}">${icon('bell')}Alert again</button></div>`).join('')}</div>
-      <p class="hint">An issue that's still happening comes back right away. One that has cleared alerts again the next time it happens.</p>`
-: '<div class="empty">Nothing is ignored on this display. Hold an issue on the Alerts page to ignore it.</div>'}`;
-}
-const HA_PAGES = {'/config': ['Home Assistant Settings', 'settings'], '/config/repairs': ['Repairs', 'wrench'], '/config/backup/overview': ['Backups', 'archive'], '/config/integrations/integration/hannounce': ['HA-nnounce', 'megaphone']};
-function haPageSheet(s) {
-const [title, ic] = HA_PAGES[s.path] || ['Home Assistant', 'settings'];
-return `<div class="sheet-h"><span class="iconbtn" style="background:var(--track)">${icon(ic)}</span><div><h2>${esc(title)}</h2><span>Home Assistant \u00b7 nothing changes until you choose</span></div><span class="end">${alertsCloseX}</span></div>
-    <div class="hapage" data-keep data-key="hap-${esc(s.path)}"><iframe src="${esc(s.path)}" title="${esc(title)} in Home Assistant"></iframe></div>`;
 }
 // \u2500\u2500 src/core/airing.js
 const AIR_CO2 = 1200;
@@ -11063,6 +11092,13 @@ if (line) rows.push(line);
 const n = (alerts || 0) + (security ? security.count + security.open.length : 0);
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? 'Needs a look' : 'All good'}</span></div><span class="end">${closeX}</span></div>
     ${rows.length ? `<div class="ph-rows">${rows.join('')}</div>` : ''}${houseRows(ctx, {eachPlayer: true})}`;
+}
+function houseAllSheet(ctx) {
+const line = hasService(ctx.p, 'security') ? secureLine(ctx) : '';
+const items = houseAttention(ctx), n = items.length + (line ? secureOn(ctx).length : 0);
+const rows = items.map(i => `<button class="alert ${i.severity === 'info' ? 'ok' : i.severity}" data-act="nav" data-v="${i.page}"><span class="ic">${icon(i.page === 'alerts' ? 'alert' : 'shieldalert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></button>`);
+return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon('shieldalert')}</span><div><h2>Needs attention</h2><span>${n} item${n === 1 ? '' : 's'}</span></div><span class="end">${closeX}</span></div>
+    ${line ? `<div class="ph-rows">${line}</div>` : ''}<div class="status">${rows.join('') || (line ? '' : '<div class="empty">All clear.</div>')}</div>`;
 }
 function houseListSheet(ctx, page) {
 const alerts = page === 'alerts';
@@ -18512,12 +18548,11 @@ return [
 // \u2500\u2500 src/ui/phone.js
 const PAGE_NOTES = {rooms: 'Every room\u2019s lights and fans', climate: 'Thermostats and room temperatures', media: 'Speakers and TVs',
 security: 'Doors, locks and cameras', calendar: 'The month ahead', tasks: 'To-do lists', vehicles: 'Fuel, range and locks', sports: 'Your teams\u2019 scores and games', announce: 'Speak or type to your speakers', covers: 'Open and close them, room by room', settings: 'Layout and look on this phone'};
-const MAX_ATTENTION = 3;
 function renderPhoneHome(ctx) {
 if (ctx.arrange === 'home-cards') return arrangeHome(ctx, 'phone');
 const {p, now} = ctx, bd = ctx.bday || [];
 const cards = {glance: () => glanceCard(ctx),
-status: () => statusCard(ctx, MAX_ATTENTION), room: () => (homeRoomId(ctx) ? roomSection(ctx) : ''), sc: () => shortcutsCard(ctx), agenda: () => agenda(ctx, 4), energy: () => energyCard(ctx), camera: () => cameraCard(ctx), media: () => mediaCard(ctx), sports: () => sportsCard(ctx), people: () => peopleCard(ctx), chores: () => ctx.homeFam?.(ctx, 'chores') || '', todo: () => ctx.homeFam?.(ctx, 'todo') || '', hacards: () => haCardsHome(ctx)};
+status: () => statusCard(ctx), room: () => (homeRoomId(ctx) ? roomSection(ctx) : ''), sc: () => shortcutsCard(ctx), agenda: () => agenda(ctx, 4), energy: () => energyCard(ctx), camera: () => cameraCard(ctx), media: () => mediaCard(ctx), sports: () => sportsCard(ctx), people: () => peopleCard(ctx), chores: () => ctx.homeFam?.(ctx, 'chores') || '', todo: () => ctx.homeFam?.(ctx, 'todo') || '', hacards: () => haCardsHome(ctx)};
 const c = clockParts(now, ctx.use24), hi = bdGreeting(bd) || greetingFor(zHour(now), primaryName(ctx));
 return `<div class="home phone-home view" data-key="home">
     ${bd.length ? bdStrip(ctx.layout.width) : ''}<header class="ph-head" data-key="ph-head">
@@ -20959,6 +20994,7 @@ else if (s.type === 'mic') { if (ctx.mic.status === 'none') { this._sheet = null
 else if (s.type === 'alerts') html = alertsSheet(ctx.issues);
 else if (s.type === 'house') html = houseSheet(ctx);
 else if (s.type === 'house-list') html = houseListSheet(ctx, s.v);
+else if (s.type === 'house-all') html = houseAllSheet(ctx);
 else if (s.type === 'issue') {
 html = issueMenuSheet(ctx, s.key);
 if (!html) { this._sheet = null; return this._renderSheet(ctx); }
@@ -22306,7 +22342,7 @@ return this._render();
 }
 case 'open-room': this._sheet = {type: 'room', room: el.dataset.room}; return this._render();
 case 'lights-on': this._sheet = {type: 'lights-on', ids: lightsOn(m, this._profile).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
-case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
+case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id), back: ['house', 'house-all'].includes(this._sheet?.type) ? this._sheet : null}; return this._render();
 case 'son-all': {
 const list = secureOn(this._ctx()), locks = list.filter(x => x.kind === 'lock'), gars = list.filter(x => x.kind !== 'lock');
 if (!list.length) return this._toast('Everything is already locked and closed', 'shield');
@@ -23039,6 +23075,7 @@ case 'room-offline': this._sheet = {...this._sheet, showOffline: !this._sheet?.s
 case 'alerts': this._sheet = {type: 'alerts'}; return this._render();
 case 'house-sheet': this._sheet = {type: 'house'}; return this._render();
 case 'house-list': this._sheet = {type: 'house-list', v: el.dataset.v, back: this._sheet}; return this._render();
+case 'house-all': this._sheet = {type: 'house-all'}; return this._render();
 case 'mic': return this._toggleMic();
 case 'ha-page': return this._haPage(el.dataset.path);
 case 'show-ignored': this._sheet = {type: 'ignored'}; return this._render();

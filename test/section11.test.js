@@ -7,6 +7,7 @@ import {resolveLayout} from '../src/core/layout.js';
 import {phoneNav, backDepth, backStep, PHONE_BAR_SLOTS} from '../src/core/phone.js';
 import {allSettings} from './settings-pages.js';
 import {renderPhoneHome, moreSheet} from '../src/ui/phone.js';
+import {houseAllSheet} from '../src/ui/sheets.js';
 import {buildModel} from '../src/core/model.js';
 import {motionState} from '../src/core/motion.js';
 import {CSS} from '../src/ui/styles.js';
@@ -117,12 +118,16 @@ test('around the house leaves out pages this phone doesn’t show', () => {
   assert.doesNotMatch(renderPhoneHome(ctx), /ph-house/);
 });
 
-test('phone Home: issues show the first three and a way to the rest, with no alerts bell (it’s under More)', () => {
+test('phone Home: alerts and security are one line that opens them all, with no alerts bell (it’s under More)', () => {
   const issue = n => ({key: `open:${n}`, severity: 'warn', title: `Door ${n} open`, detail: 'For 5 minutes', action: 'view'});
-  const html = renderPhoneHome(phoneCtx({issues: [1, 2, 3, 4, 5].map(issue), alerts: {count: 2}}));
-  assert.equal((html.match(/class="alert /g) || []).length, 3);
-  assert.match(html, /2 more on Security/);
-  assert.doesNotMatch(html, /ph-bell|data-v="alerts"/);
+  const alert = {type: 'offline', name: 'Leak sensor', detail: 'Not responding', severity: 'bad', device: 'd1', since: null};
+  const ctx = phoneCtx({issues: [1, 2].map(issue), alerts: {count: 1, safety: [], active: [alert]}});
+  const html = renderPhoneHome(ctx);
+  assert.match(html, /data-act="house-all"[^]*3 need attention/);
+  assert.doesNotMatch(html, /class="alert |ph-bell|data-v="alerts"/);
+  const list = houseAllSheet(ctx);
+  assert.equal((list.match(/data-v="alerts"/g) || []).length, 1);
+  assert.equal((list.match(/data-v="security"/g) || []).length, 2);
 });
 
 test('More lists the overflow pages with what needs attention, and marks the current one', () => {

@@ -25,7 +25,7 @@ test('Around the house is one card on every kind of Home: secure, lights, music'
     assert.doesNotMatch(h, /<h3>Status/);
   }
   const issues = [1, 2, 3, 4, 5].map(i => ({key: `lock.${i}`, title: `Door ${i}`, detail: 'Unlocked', severity: 'warn'}));
-  assert.match(draw({}, 'phone', {issues}), /2 more on Security/);
+  assert.match(draw({}, 'phone', {issues}), /data-act="house-all"[^]*5 need attention/);
   assert.match(draw({}, 'wide', {issues}), /Door 5[\s\S]*ph-row-lights/);
 });
 
