@@ -24,7 +24,8 @@ export function houseSummary(ctx) {
   const open = secureOn(ctx);
   const sensors = arranged(p, 'safety', securityLists(m).safety).map(id => m.entities[id]).filter(e => !e.available || e.alarm);
   const other = (ctx.issues || []).filter(i => !/^(common|safety:)/.test(i.key) && i.action !== 'lock' && i.action !== 'close');
-  return {alerts, security: {open, count: sensors.length + other.length, names: [...sensors.map(e => e.fullName), ...other.map(i => i.title)]}};
+  const items = [...sensors.map(e => ({title: e.fullName, detail: e.available ? 'Detected' : 'Offline', severity: 'bad'})), ...other];
+  return {alerts, security: {open, count: items.length, items}};
 }
 
 /**
@@ -43,8 +44,9 @@ export function houseRows(ctx, {eachPlayer = false} = {}) {
     const playing = housePlaying(ctx), room = e => m.rooms[e.room]?.name;
     const row = (e, more) => houseRow('media', 'music', e ? (e.title || e.app || 'Playing') : 'Nothing playing',
       e ? [room(e) ? `${room(e)} · ${e.name}` : e.name, more ? `+${more} more` : ''].filter(Boolean).join(' · ') : 'Speakers and TVs', e ? 'lit' : '');
-    if (eachPlayer && playing.length) rows.push(...playing.map(e => row(e, 0).replace('data-key="ph-row-media"', `data-key="ph-row-media-${esc(e.id)}"`)));
-    else rows.push(row(playing[0], playing.length - 1));
+    if (eachPlayer && playing.length) {   // one line each, and each opens its own player
+      rows.push(...playing.map(e => row(e, 0).replace('data-act="nav" data-v="media"', `data-act="player-open" data-id="${esc(e.id)}"`).replace('data-key="ph-row-media"', `data-key="ph-row-media-${esc(e.id)}"`)));
+    } else rows.push(row(playing[0], playing.length - 1));
   }
   // A washer or dryer that's running, paused, finished (until it's emptied or switched off) or showing an error (3.0.0).
   for (const a of (m.laundry || []).filter(x => laundryBusy(x) && (!x.room || canReachRoom(p, x.room)))) {

@@ -31,7 +31,7 @@ import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
 import {watchingNow, watchClearPatch} from './core/watching.js';
 import {tileFits, suggestSwap, placeTiles, dropTile, tileDims} from './core/tiles.js';
-import {bellButtonsPart, airvacSheet, iconSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, houseSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {bellButtonsPart, airvacSheet, iconSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, houseSheet, houseListSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
 import {humidifierCalls, vacuumCalls} from './core/airvac.js';
 import {ptzPresetCalls, ptzPatrolCalls, ptzTrackCalls, presetProblem} from './core/ptz.js';
 import {camStatus, probeStream} from './core/camstatus.js';
@@ -2356,6 +2356,7 @@ class PgDash extends HTMLElement {
     else if (s.type === 'mic') { if (ctx.mic.status === 'none') { this._sheet = null; return this._renderSheet(ctx); } html = micSheet(ctx.mic); }
     else if (s.type === 'alerts') html = alertsSheet(ctx.issues);
     else if (s.type === 'house') html = houseSheet(ctx);
+    else if (s.type === 'house-list') html = houseListSheet(ctx, s.v);
     else if (s.type === 'issue') {
       html = issueMenuSheet(ctx, s.key);
       if (!html) { this._sheet = null; return this._renderSheet(ctx); }   // it cleared while the menu was open
@@ -3888,7 +3889,7 @@ class PgDash extends HTMLElement {
       }
       case 'volume-from-open': this._sheet = {type: 'volume-from', id, back: this._sheet?.type === 'player' ? this._sheet : null}; return this._render();
       // A player's card on Home or in a room: its full controls. From a room's panel, closing it goes back to the room.
-      case 'player-open': this._sheet = {type: 'player', id, back: this._sheet?.type === 'room' ? this._sheet : null}; return this._render();
+      case 'player-open': this._sheet = {type: 'player', id, back: ['room', 'house'].includes(this._sheet?.type) ? this._sheet : null}; return this._render();
       case 'volume-from': {
         const v = el.dataset.v, before = this._profile.volumeFrom, same = k => k === id || m.playerOf[k] === id;
         this._sheet = this._sheet?.back || null;
@@ -4668,6 +4669,7 @@ class PgDash extends HTMLElement {
       case 'room-offline': this._sheet = {...this._sheet, showOffline: !this._sheet?.showOffline}; return this._render();
       case 'alerts': this._sheet = {type: 'alerts'}; return this._render();
       case 'house-sheet': this._sheet = {type: 'house'}; return this._render();
+      case 'house-list': this._sheet = {type: 'house-list', v: el.dataset.v, back: this._sheet}; return this._render();
       case 'mic': return this._toggleMic();
       case 'ha-page': return this._haPage(el.dataset.path);
       case 'show-ignored': this._sheet = {type: 'ignored'}; return this._render();

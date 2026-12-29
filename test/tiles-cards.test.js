@@ -17,7 +17,7 @@ import {watchingNow, watchClearPatch} from '../src/core/watching.js';
 import {TILE_VIEWS, tileHtml, renderTiles, tilesNow, tilesSettings, tileAddSheet, classicAddSheet, tilePopSheet, upcomingAlarms} from '../src/ui/tiles.js';
 import {shownGames} from '../src/core/sports.js';
 import {homeTimers} from '../src/ui/timers.js';
-import {menuSheet, houseSheet} from '../src/ui/sheets.js';
+import {menuSheet, houseSheet, houseListSheet} from '../src/ui/sheets.js';
 
 const INDEX = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
 const T0 = new Date(2026, 11, 21, 18, 0);
@@ -283,11 +283,11 @@ test('the Around the house tile opens a popup with Classic’s lines', async () 
   const h = await demo();
   const html = houseSheet(ctxOf(h, prof()));
   assert.match(html, /data-act="lights-on"/);
-  assert.match(html, /data-act="nav" data-v="media"/);
+  assert.match(html, /data-act="(player-open|nav" data-v="media)"/);
 });
 
 test('Around the house counts alerts and security as their pages do, and gives each player its own line', async () => {
-  const h = await demo(), alerts = {count: 5};
+  const h = await demo(), alerts = {count: 5, safety: [], active: [{name: 'Hall lamp', type: 'offline', detail: 'Not responding', severity: 'bad'}]};
   const sensor = {id: 'binary_sensor.leak', fullName: 'Leak sensor', kind: 'safety', available: false};
   const player = (id, name) => ({id, name, kind: 'media', available: true, state: 'playing', title: `${name} song`, features: 0});
   const m = {...h.m, safety: [sensor.id], players: ['media_player.a', 'media_player.b'],
@@ -297,9 +297,11 @@ test('Around the house counts alerts and security as their pages do, and gives e
   assert.match(tile, /5 alerts[\s\S]*1 security alert/);
   assert.match(tile, /2 players playing/);
   assert.doesNotMatch(tile, /All secure|Nothing needs attention/);
-  assert.match(sheet, /data-v="alerts"[\s\S]*5 need attention/);
-  assert.match(sheet, /data-v="security"[\s\S]*1 security alert[\s\S]*Leak sensor/);
-  assert.match(sheet, /Ann song[\s\S]*Bob song/);
+  assert.match(sheet, /data-act="house-list" data-v="alerts"[\s\S]*5 need attention/);
+  assert.match(sheet, /data-act="house-list" data-v="security"[\s\S]*1 security alert[\s\S]*Leak sensor/);
+  assert.match(sheet, /data-act="player-open" data-id="media_player\.a"[\s\S]*Ann song[\s\S]*data-act="player-open" data-id="media_player\.b"[\s\S]*Bob song/);
+  assert.match(houseListSheet(ctx, 'alerts'), /data-act="nav" data-v="alerts"[\s\S]*Hall lamp/);
+  assert.match(houseListSheet(ctx, 'security'), /data-act="nav" data-v="security"[\s\S]*Leak sensor[\s\S]*Offline/);
   const calm = TILE_VIEWS.status(ctxOf({...h, m: {...m, safety: []}}, prof()), 'status', 'w').body;
   assert.match(calm, /Nothing needs attention[\s\S]*All secure/);
 });

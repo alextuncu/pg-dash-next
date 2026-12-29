@@ -6,6 +6,7 @@ import {roomTiles, roomDeviceIds, roomLaundry, laundryRoomTile, alertRow, sceneC
 import {homeKind} from '../core/homelayout.js';
 import {houseRows, houseRow, houseSummary, secureLine} from './house.js';
 import {lockSettling} from '../core/issues.js';
+import {issueLine} from './alerts.js';
 import {playerRow, volumeChoices} from './player.js';
 import {homePlayers, roomPlayersOn} from '../core/players.js';
 import {itemBits, sectionAttr, sectionLabel, itemName} from './arrange.js';
@@ -490,19 +491,31 @@ export function alertsSheet(issues) {
     <div class="status">${issues.map(alertRow).join('') || '<div class="empty">All clear.</div>'}</div>`;
 }
 
-/** Tiles' Around the house: a line each for alerts and security that opens its page, then Classic's lights, media and laundry, with a line per player. */
+/** Tiles' Around the house: a line each for alerts and security that opens its list, then Classic's lights, media and laundry, with a line per player. */
 export function houseSheet(ctx) {
   const {alerts, security} = houseSummary(ctx), rows = [];
-  if (alerts != null) rows.push(houseRow('alerts', alerts ? 'alert' : 'check', alerts ? `${alerts} need${alerts === 1 ? 's' : ''} attention` : 'Nothing needs attention', alerts ? 'Open Alerts' : 'No alerts', alerts ? 'warn' : 'ph-ok'));
+  const listRow = (page, ic, title, sub) => houseRow(page, ic, title, sub, 'warn').replace('data-act="nav"', 'data-act="house-list"');
+  if (alerts) rows.push(listRow('alerts', 'alert', `${alerts} need${alerts === 1 ? 's' : ''} attention`, 'See the list'));
+  else if (alerts === 0) rows.push(houseRow('alerts', 'check', 'Nothing needs attention', 'No alerts', 'ph-ok'));
   if (security) {
-    const {count, names, open} = security, line = secureLine(ctx);
-    if (count) rows.push(houseRow('security', 'shieldalert', `${count} security alert${count === 1 ? '' : 's'}`, names.join(', '), 'warn'));
+    const {count, items, open} = security, line = secureLine(ctx);
+    if (count) rows.push(listRow('security', 'shieldalert', `${count} security alert${count === 1 ? '' : 's'}`, items.map(i => i.title).join(', ')));
     else if (!open.length) rows.push(houseRow('security', 'shield', lockSettling(ctx.m) || 'All secure', 'Nothing needs attention', 'ph-ok'));
     if (line) rows.push(line);
   }
   const n = (alerts || 0) + (security ? security.count + security.open.length : 0);
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? 'Needs a look' : 'All good'}</span></div><span class="end">${closeX}</span></div>
     ${rows.length ? `<div class="ph-rows">${rows.join('')}</div>` : ''}${houseRows(ctx, {eachPlayer: true})}`;
+}
+
+/** The list behind Around the house's alerts or security line: what that page counts. A tap on one opens the page. */
+export function houseListSheet(ctx, page) {
+  const alerts = page === 'alerts';
+  const list = alerts ? [...ctx.alerts.safety, ...ctx.alerts.active.map(i => ({title: i.name, detail: issueLine(i, ctx.now), severity: i.severity}))]
+    : houseSummary(ctx).security?.items || [];
+  const rows = list.map(i => `<button class="alert ${i.severity}" data-act="nav" data-v="${page}"><span class="ic">${icon(alerts ? 'alert' : 'shieldalert')}</span><div><b>${esc(i.title)}</b><span>${esc(i.detail)}</span></div></button>`);
+  return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon(alerts ? 'alert' : 'shieldalert')}</span><div><h2>${alerts ? 'Alerts' : 'Security'}</h2><span>${list.length} item${list.length === 1 ? '' : 's'}</span></div><span class="end">${closeX}</span></div>
+    <div class="status">${rows.join('') || '<div class="empty">All clear.</div>'}</div>`;
 }
 
 export const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Buttons', 'Device buttons'];
