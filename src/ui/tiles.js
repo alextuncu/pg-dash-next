@@ -29,7 +29,7 @@ import {photoRows} from './photorows.js';
 import {roomPicLayer} from './roompic.js';
 import {daylight} from '../core/daylight.js';
 import {CARD_REG, cardOf, cardSizes, cardExists, addChoices, withHaNew, startScreens, isSingle, HELPER_WORDS} from '../core/cardreg.js';
-import {tilesOn, tileLayout, screensFor, cleanTiles, TILE_SIZE_NAMES, TILE_CLASS_NAMES} from '../core/tileset.js';
+import {clockWx, tilesOn, tileLayout, screensFor, cleanTiles, TILE_SIZE_NAMES, TILE_CLASS_NAMES} from '../core/tileset.js';
 import {analogFace} from './analog.js';
 import {shownTiles, suggestSwap, tileFits, placeTiles, tileDims, dimAxis, tilesFit, TILE_SCREENS_MAX} from '../core/tiles.js';
 import {dockOf} from '../core/profiles.js';
@@ -163,8 +163,8 @@ export const TILE_VIEWS = {
   clock: (ctx, id, z) => {
     const c = clockParts(ctx.now, ctx.use24), date = usDate(ctx.now, {weekday: 'long', month: 'long', day: 'numeric'});
     const alarm = z === 'l' || z === 'w' ? alarmLines(ctx, z === 'l' ? 3 : 1) : '';
-    const t = cleanTiles(ctx.p.tiles), look = t.clock, secs = t.clockSec && ctx.motion?.mode === 'on', label = `${c.time}${c.ampm ? ` ${c.ampm}` : ''}, ${date}${ctx.tileItem?.wx && ctx.weather?.entity ? `, ${weatherLabel(ctx.weather.entity.state)} ${tlR(ctx.weather.entity.temperature)}°` : ''}`;
-    const pills = watchPills(ctx, z === 'l' ? 3 : z === 'w' ? 1 : 0), w = ctx.tileItem?.wx ? ctx.weather?.entity : null;   // 201: Weather on the clock
+    const t = cleanTiles(ctx.p.tiles), look = t.clock, secs = t.clockSec && ctx.motion?.mode === 'on', label = `${c.time}${c.ampm ? ` ${c.ampm}` : ''}, ${date}${clockWx(t, ctx.tileItem) && ctx.weather?.entity ? `, ${weatherLabel(ctx.weather.entity.state)} ${tlR(ctx.weather.entity.temperature)}°` : ''}`;
+    const pills = watchPills(ctx, z === 'l' ? 3 : z === 'w' ? 1 : 0), w = clockWx(t, ctx.tileItem) ? ctx.weather?.entity : null;   // 201: Weather on the clock
     const sky = w ? {html: ctx.tileFx === 'off' ? '' : skyScene(w.state, skyNight(ctx.states, ctx.now)).replace('data-key="wxsky"', `data-key="wxsky-${esc(ctx.tileKey || 'tt')}"`), phase: 'wx'} : daySky(ctx), lit = sky.html ? ` sky-${sky.phase}` : '';
     const wxTag = w ? `<div class="tt-clk-wx" aria-hidden="true">${icon(weatherIcon(w.state))}<b class="num">${tlR(w.temperature)}°</b>${z !== 's' && ctx.weather.hi != null ? `<small class="num">H ${tlR(ctx.weather.hi)}° · L ${tlR(ctx.weather.lo)}°</small>` : ''}</div>` : '';
     const greet = `${alarm}<div><div class="tt-greet">${esc(greetingFor(zHour(ctx.now), primaryName(ctx)))}</div><div class="tt-s">${esc(date)}</div></div>`;
@@ -720,7 +720,7 @@ export function tileGroup(ctx, at) {
     ${screenPicture(ctx, now, si, i)}
     ${tilePicRows(ctx, c, it, at)}
     ${photoRows(ctx, it.card)}
-    ${c?.id === 'clock' && ctx.weather?.entity ? menuSwitch('tile-wx', 'sun', 'Weather on the clock', 'Its sky and the temperature, as the Outside tile shows them', !!it.wx, `data-v="${esc(at)}"`) : ''}
+    ${c?.id === 'clock' && ctx.weather?.entity ? menuSwitch('tile-wx', 'sun', 'Weather on the clock', 'Its sky and the temperature, as the Outside tile shows them', clockWx(cleanTiles(ctx.p.tiles), it), `data-v="${esc(at)}"`) : ''}
     ${c?.id === 'room' ? menuSwitch('tile-noread', 'thermo', 'Temperature & humidity', 'On this tile · off when a thermostat tile is beside it', !it.noRead, `data-v="${esc(at)}"`) : ''}
     ${menuSwitch('tile-keep', 'check', 'Always show', 'Nothing that comes forward covers it', !!it.keep, `data-v="${esc(at)}"`)}
     ${row(`data-act="tile-arrange"`, 'grid', 'Arrange this screen', 'Drag the tiles into order')}

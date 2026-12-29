@@ -25,7 +25,7 @@ import {homeRoomId, renderHome, homeCardSheet, addBoxSheet, sourceSheet, homeCar
 import {energyParts, energySeries, ENERGY_HOURS, ENERGY_REFRESH} from './core/energy.js';
 import {zoomPress, zoomOpen, zoomClose, zoomsHere, ZOOM_IN_MS, ZOOM_OUT_MS} from './ui/zoom.js';
 import {renderTiles, fitRoomChips, tilesNow, tileGroup, withTileGroup, tileCardSheet, tileAddSheet, tileAddList, tilePopSheet, classicAddSheet, cardName, paintBlurs, tileSpot} from './ui/tiles.js';
-import {tilesOn, TILE_EDITS, tilesPatch, cleanTiles, tileLayout, pinScreen} from './core/tileset.js';
+import {clockWx, tilesOn, TILE_EDITS, tilesPatch, cleanTiles, tileLayout, pinScreen} from './core/tileset.js';
 import {cardOf, startScreens, CARD_REG} from './core/cardreg.js';
 import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
@@ -4826,7 +4826,7 @@ class PgDash extends HTMLElement {
         return this._tileEdit('photo', {screen, i, photo: z === 'off' ? 'off' : null, focus: z === 'off' ? null : undefined});
       }
       case 'tile-pic-focus': { const [screen, i] = el.dataset.v.split(':').map(Number), f = el.dataset.f.split(',').map(Number); return this._tileEdit('photo', {screen, i, focus: f}); }
-      case 'tile-wx': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('wx', {screen, i, on: !it?.wx}); }   // 201
+      case 'tile-wx': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('wx', {screen, i, on: !clockWx(cleanTiles(this._profile.tiles), it)}); }   // 201
       case 'tile-noread': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('noRead', {screen, i, off: !it?.noRead}); }
       case 'tile-keep': { const [screen, i] = el.dataset.v.split(':').map(Number), it = tilesNow(this._ctx()).screens[screen]?.items[i]; return this._tileEdit('keep', {screen, i, keep: !it?.keep}); }
       case 'tile-remove': { const [screen, i] = el.dataset.v.split(':').map(Number), now = tilesNow(this._ctx()), it = now.screens[screen]?.items[i]; this._sheet = null;
