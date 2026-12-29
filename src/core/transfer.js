@@ -34,6 +34,8 @@ const PORTABLE = {
 const CLOCK_KINDS = {idle: aNumber, schedule: aFlag, from: aText, to: aText, date: aFlag, weather: aFlag, events: aFlag, shift: aFlag, dim: aFlag, tapClose: orNull(aFlag), tapV: orNull(aNumber), actions: orNull(aList)};
 // What the old device was. Its system, type and size are only shown; layout and motion are used if someone asks for them.
 const DEVICE_KINDS = {os: orNull(aText), deviceType: orNull(aText), deviceSize: orNull(aText), layout: aText, motion: aText, animations: aFlag};
+/** The settings that travel (item 180's Remove missing touches only these). */
+export const PORTABLE_KEYS = Object.keys(PORTABLE);
 /** The device settings an import can bring along when asked. */
 export const FIT_SETTINGS = ['layout', 'motion', 'animations'];
 const ACCENT_NAMES = ['blue', 'sky', 'mint', 'iris', 'coral', 'amber'];
@@ -126,6 +128,7 @@ export function planImport(file, current, has, {fit = false, keepName = false} =
   for (const k of ['hidden', 'order']) if (s[k]) s[k] = sections(s[k]);
   for (const k of ['alarm', 'timer', 'weather', 'inside', 'alarmPanel', 'person', 'pageHelper']) if (s[k] && s[k] !== 'off' && s[k] !== 'kiosk' && !there(s[k])) s[k] = null;
   if (s.ignored) s.ignored = s.ignored.filter(k => !/^(battery|offline)\|/.test(k) || has.device(k.slice(k.indexOf('|') + 1)));
+  if (s.doorbell) { const d = s.doorbell; s.doorbell = {...d, id: d.id && there(d.id) ? d.id : null, cam: d.cam && there(d.cam) ? d.cam : null, buttons: (d.buttons || []).filter(there)}; }   // 178, 179
   if (s.clock) s.clock = {...current.clock, ...s.clock, ...(s.clock.actions ? {actions: keep(s.clock.actions, null)} : {})};
 
   if (fit) for (const k of FIT_SETTINGS) if (file.device[k] !== undefined) s[k] = file.device[k];
@@ -136,5 +139,5 @@ export function planImport(file, current, has, {fit = false, keepName = false} =
     next[k] = current[k];
     unsupported.push(k);
   }
-  return {profile: {...next, os: current.os, deviceType: current.deviceType, deviceSize: current.deviceSize}, missing: gone.size, unsupported};
+  return {profile: {...next, os: current.os, deviceType: current.deviceType, deviceSize: current.deviceSize}, missing: gone.size, gone: [...gone].sort(), unsupported};
 }

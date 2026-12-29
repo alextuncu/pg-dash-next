@@ -38,8 +38,9 @@ import {camStatus, probeStream} from './core/camstatus.js';
 import {arrangeBar, hiddenSheet, itemName, sectionLabel} from './ui/arrange.js';
 import {arranged, hidePatch, isHidden, orderPatch, cameraSwapPatch, tapEndsArrange, HOME_CARDS} from './core/arrange.js';
 import {renderSettings, settingsSplit, settingsIndex, settingsResults, SETTINGS_PAGES, SKIN_INFO, LAYOUT_NAMES} from './ui/settings.js';
-import {resetSheet, exportSheet, importSheet} from './ui/backup.js';
-import {exportSettings, exportFileName, readSettings, planImport, EXPORT_MAX_BYTES, IMPORT_ACCEPT} from './core/transfer.js';
+import {resetSheet, exportSheet, importSheet, checkSheet} from './ui/backup.js';
+import {checkDisplay, missingPatch} from './core/checkup.js';
+import {exportSettings, exportFileName, readSettings, planImport, EXPORT_MAX_BYTES, IMPORT_ACCEPT, PORTABLE_KEYS} from './core/transfer.js';
 import {scriptUrlOf, freshenScript} from './core/refresh.js';
 import {offerBoard} from './ui/firstrun.js';
 import {installedVersion, pgDashResources, healPlan, healUrls, HEAL_KEY, compareVersions, updateOffer, updateStatus, pgDashRepo} from './core/selfupdate.js';
@@ -2298,6 +2299,7 @@ class PgDash extends HTMLElement {
     else if (s.type === 'update-ask') { html = updateAskSheet(ctx); if (!html) { this._sheet = null; return this._renderSheet(ctx); } }
     else if (s.type === 'update-notes') html = updateNotesSheet(ctx, s);
     else if (s.type === 'reset') html = resetSheet(s);
+    else if (s.type === 'check') html = checkSheet(this._checkLines());   // 180
     else if (s.type === 'export') html = exportSheet(s, {displays: this._store.all(), own: ctx.p.id, can: this._fileSupport()});
     else if (s.type === 'import') html = importSheet(s, {m: ctx.m, p: ctx.p, plan: s.file && this._importPlan(s), skins: SKIN_INFO, layouts: LAYOUT_NAMES});
     else if (s.type === 'camera') {
@@ -3659,6 +3661,17 @@ class PgDash extends HTMLElement {
     const {file, error} = readSettings(text);
     if (error) return this._importError(error);
     if (this._sheet?.type === 'import') { this._sheet = {type: 'import', file, fit: false}; this._render(); }
+  }
+
+  /** Item 180: this display's settings run through the import's pruning, as if exported and brought back here. */
+  _checkPlan() { return this._importPlan({file: JSON.parse(exportSettings(this._profile)), fit: false}); }
+  _checkLines() {
+    const p = this._profile, m = this._model, skin = this._skinNow().skin;
+    const cards = (p.haCards || []).map(c => { const cfg = haConfig(c.yaml).config, tag = cfg && haCustomTag(cfg); return {name: haCardName(c, cfg), tag}; })
+      .filter(c => c.tag && !customElements.get(c.tag));
+    const unasked = p.confirmSecurity ? [] : Object.values(m.entities).filter(e => e.kind === 'lock' || (e.kind === 'cover' && e.access)).map(e => ({name: e.fullName || e.name}));
+    return checkDisplay({gone: this._checkPlan().gone, cards, theme: this._themeFiles?.state(skin) === 'failed' ? SKIN_INFO[skin]?.[0] || skin : null,
+      synced: !!this._synced, leftovers: this._leftovers(), unasked});
   }
 
   /** What the chosen file would make of this display. Its name comes along unless this display was given one of its own. */
@@ -5200,7 +5213,13 @@ class PgDash extends HTMLElement {
         this._save({clock: {...this._profile.clock, [k]: v, ...(k === 'tapClose' ? {tapV: 1} : {})}});
         return this._syncNative();
       }
-      case 'set-open': return this._openSection(el.dataset.v || null);
+      case 'set-open': if (this._sheet?.type === 'check') this._sheet = null; return this._openSection(el.dataset.v || null);
+      case 'check-open': this._sheet = {type: 'check'}; return this._render();   // 180: run only when asked
+      case 'check-fix': {
+        const plan = this._checkPlan(), patch = missingPatch(this._profile, plan.profile, PORTABLE_KEYS.filter(k => k !== 'name'));
+        await this._save(patch);
+        return this._toast(`Removed ${plan.gone.length} missing ${plan.gone.length === 1 ? 'item' : 'items'}`, 'check');
+      }
       case 'ha-away': this._sheet = {type: 'hacards'}; return this._render();
       case 'set-find': {
         // A search result: open its section, then bring the setting into view and mark it for a moment.
