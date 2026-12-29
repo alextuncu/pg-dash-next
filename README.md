@@ -94,7 +94,13 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
-## What's new in 3.15.0
+## What's new in 4.0.0
+
+- 🔔 **Doorbell popup**: when someone rings, the doorbell's camera shows over any page, with who's there and up to four buttons you choose. Nothing to set up in Home Assistant.
+- 🩺 **Check this display** finds settings pointing at what's gone and cleans them up; **Manage displays** and **setup links** make adding a tablet easy.
+- 🪟 **Shutters** on the Security page and in Protect This House; ☀️ **weather on the clock** for Tile Home; **Rename in Home Assistant** for admins.
+- ⭐ **Shortcuts are now Favorites**, **scripts show in their rooms**, **Back** in popups, and **Ask before switching** for lights and fans.
+
 
 - ⭐ **Shortcuts are now Favorites**, and **scripts show in their rooms**: anything Home Assistant puts in a room, ready to tap.
 - ↩️ **Back in popups**: go back one step from Browse media and other popups opened from a popup; X closes them all.
