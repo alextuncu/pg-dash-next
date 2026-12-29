@@ -768,6 +768,9 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .pg[data-kb]:not([data-layout=phone]) #sheet-root .sheet{top:calc((100% - var(--kb,0px)) / 2);max-height:calc(100% - 40px - var(--kb,0px))}   /* 190: centered in what the keyboard leaves */
 /* GitHub #41: the popup's floating Close, once it's scrolled past its heading (sheetFloatX). Sticky with no height, so nothing moves. */
 #sheet-root .sheet-fx{position:sticky;top:10px;height:0;z-index:9;display:flex;justify-content:flex-end;pointer-events:none;opacity:0;transition:opacity .18s}
+#sheet-root .sheet-fx.has-back{justify-content:space-between}   /* 194: Back on the left, X on the right */
+.sheet-h.has-back>.sheet-back{flex:none}
+.sheet-h.sheet-h-bare{margin-bottom:6px}
 #sheet-root .sheet[data-scrolled] .sheet-fx{opacity:1}
 #sheet-root .sheet.s-artwork>.sheet-fx{display:none}
 #sheet-root .sheet[data-scrolled] .sheet-fx>button{pointer-events:auto}
