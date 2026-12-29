@@ -1,6 +1,7 @@
 // Settings for this display: an overview that lists every section with its current state, and one page per section (SETTINGS_PAGES).
 // Device holds what applies to the whole display; Pages & features has one section for each part of the dashboard with settings
 // of its own. Wide screens show the list and the open section side by side; the rest show one at a time, with Back.
+import {doorbells, BELL_SECS} from '../core/doorbell.js';
 import {CAP_ALERTS_URL} from '../core/wxalerts.js';
 import {tilesSettings} from './tiles.js';
 import {cleanTiles, tilesOn} from '../core/tileset.js';
@@ -765,6 +766,22 @@ function contactsCard({m}) {
 
 // Whether this display asks before sensitive actions, and Security's arm/disarm panel: off unless chosen, and
 // offered only for alarm_control_panel entities that can arm.
+/** Settings → Security → Doorbell (item 178): this display shows the doorbell's camera when someone rings. */
+function doorbellCard(ctx) {
+  const {m, p} = ctx, d = p.doorbell || {}, bells = doorbells(ctx.states || {}, ctx.registry || new Map());
+  if (!bells.length) return setCard('Doorbell', '<div class="empty">No doorbell in Home Assistant. A doorbell’s ring event or ring sensor shows up here.</div>', {key: 'bell-set'});
+  const cams = (m.cameras || []).map(id => m.entities[id]).filter(Boolean);
+  const opt = (v, label, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(label)}</option>`;
+  const on = `<div class="set-row inline"><div><b>Show the camera when someone rings</b><span>${d.on ? 'On this display, over whatever is showing · only while PG Dash is open here' : 'Off on this display'}</span></div>
+          <button class="set-switch" data-act="bell-on" role="switch" aria-checked="${!!d.on}" aria-label="Show the camera when someone rings"><span class="switch ${d.on ? 'on' : ''}"><i></i></span></button></div>`;
+  if (!d.on) return setCard('Doorbell', on, {key: 'bell-set'});
+  return setCard('Doorbell', `${on}
+    ${bells.length > 1 ? `<div class="set-row"><div><b>Doorbell</b><span>${d.id ? 'Only this one' : 'Any of them · the latest ring shows'}</span></div><select class="field" data-bell="id" aria-label="Doorbell">${opt('', 'Every doorbell', d.id || '')}${bells.map(b => opt(b.id, b.name, d.id)).join('')}</select></div>` : ''}
+    <div class="set-row"><div><b>Camera</b><span>${d.cam ? 'Chosen here' : 'Found by itself: the doorbell’s own, else one in its room'}</span></div><select class="field" data-bell="cam" aria-label="Doorbell camera">${opt('', 'Automatic', d.cam || '')}${cams.map(e => opt(e.id, e.fullName || e.name, d.cam)).join('')}</select></div>
+    <div class="set-row"><div><b>Stays open</b><span>Then the display goes back to where it was · a pin keeps it open</span></div><div class="seg">${BELL_SECS.map(s => `<button data-act="bell-secs" data-v="${s}" aria-pressed="${d.secs === s}">${s < 60 ? `${s} s` : `${s / 60} min`}</button>`).join('')}</div></div>
+    <div class="set-row inline"><div><b>Try it</b><span>Shows it now, as a ring would</span></div><button class="chip" data-act="bell-test">${icon('bell')}Try it</button></div>`, {key: 'bell-set'});
+}
+
 function securityPage(ctx) {
   const {m, p} = ctx;
   const panels = m.alarmPanels.map(id => m.entities[id]).filter(e => e && alarmModes(e).length > 1);
@@ -775,6 +792,7 @@ function securityPage(ctx) {
           <select class="field" data-set="alarmPanel" aria-label="Alarm panel"><option value="">Off</option>${panels.map(e => `<option value="${esc(e.id)}" ${e === cur ? 'selected' : ''}>${esc(e.fullName)}${e.available ? '' : ' (offline)'}</option>`).join('')}</select></div>` : ''}`)
     + protectCard(ctx)
     + secureMonCard(ctx)
+    + doorbellCard(ctx)
     + camerasCard(ctx)
     + contactsCard(ctx)
     + setCard('', `<div class="set-row inline"><div><b>Around the house on Home</b><span>Set in Home Page</span></div><button class="chip" data-act="set-open" data-v="home">${icon('home')}Home Page</button></div>`, {key: 'sec-status-link'})

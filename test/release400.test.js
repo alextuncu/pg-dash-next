@@ -1,0 +1,59 @@
+// 4.0.0: the doorbell popup (178, 179), Check this display (180), shared displays (181), managing displays (182), shutters (183).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {doorbells, bellCamera, rang, watchedBells, cleanDoorbell} from '../src/core/doorbell.js';
+import {defaultProfile, normalizeProfile, newDisplayPatch} from '../src/core/profiles.js';
+
+const ev = (state, type = 'ring', dc = 'doorbell') => ({state, attributes: {friendly_name: 'Front Doorbell', device_class: dc, event_type: type}});
+
+test('178: doorbells are events and sensors with the doorbell class; a motion event never is one', () => {
+  const states = {'event.front': ev('unknown'), 'binary_sensor.side_bell': {state: 'off', attributes: {device_class: 'doorbell', friendly_name: 'Side'}}, 'event.porch_motion': ev('unknown', 'motion', 'motion'), 'binary_sensor.door': {state: 'off', attributes: {device_class: 'door'}}};
+  const reg = new Map([['event.front', {device_id: 'd1', area_id: null}]]);
+  assert.deepEqual(doorbells(states, reg).map(b => [b.id, b.device]), [['binary_sensor.side_bell', null], ['event.front', 'd1']]);
+});
+
+test('178: pairing: chosen, else the same device, else the same room, else none', () => {
+  const cams = [{id: 'camera.yard', device: 'dy', room: 'garden', available: true}, {id: 'camera.bell_hi', device: 'd1', room: 'porch', available: false}, {id: 'camera.bell_lo', device: 'd1', room: 'porch', available: true}];
+  const bell = {id: 'event.front', device: 'd1', area: null};
+  assert.equal(bellCamera(bell, cams), 'camera.bell_lo', 'a working camera of the same device');
+  assert.equal(bellCamera(bell, cams, {chosen: 'camera.yard'}), 'camera.yard');
+  assert.equal(bellCamera({id: 'x', device: 'd9', area: null}, cams, {areaOf: () => 'garden'}), 'camera.yard', 'its room');
+  assert.equal(bellCamera({id: 'x', device: null, area: 'attic'}, cams), null);
+});
+
+test('178: a ring, a second ring, but not a restart, an old event, motion, or an unavailable one', () => {
+  const now = Date.parse('2026-12-28T12:00:30Z'), t1 = '2026-12-28T12:00:00Z', t2 = '2026-12-28T12:00:20Z';
+  const r = (a, b) => rang('event.front', {'event.front': a}, {'event.front': b}, now);
+  assert.equal(r(ev('unknown'), ev(t2)), true, 'the first ring ever');
+  assert.equal(r(ev(t1), ev(t2)), true, 'a second ring');
+  assert.equal(r(ev('unavailable'), ev(t2)), false, 'back after a restart');
+  assert.equal(r(ev(t1), ev('2026-12-28T11:00:00Z')), false, 'an old one');
+  assert.equal(r(ev(t1), ev(t2, 'motion')), false);
+  assert.equal(r(ev(t1), ev('unavailable')), false);
+  assert.equal(r(ev(t1), ev(t1)), false);
+  const b = (x, y) => rang('binary_sensor.s', {'binary_sensor.s': {state: x}}, {'binary_sensor.s': {state: y}});
+  assert.deepEqual([b('off', 'on'), b('on', 'off'), b('unavailable', 'on')], [true, false, false]);
+});
+
+test('178: per display, off by default, on for a new tablet only; one doorbell or all of them; 15 s to 2 min', () => {
+  assert.deepEqual(defaultProfile('x').doorbell, {on: false, id: null, cam: null, secs: 60});
+  assert.deepEqual(normalizeProfile({id: 'old'}).doorbell, {on: false, id: null, cam: null, secs: 60}, 'an update never turns it on');
+  assert.equal(newDisplayPatch({deviceType: 'tablet'}, defaultProfile('n')).doorbell.on, true);
+  assert.equal(newDisplayPatch({deviceType: 'phone'}, defaultProfile('n')).doorbell, undefined);
+  assert.deepEqual(cleanDoorbell({on: true, id: 'bad id', secs: 7}), {on: true, id: null, cam: null, secs: 60});
+  const bells = [{id: 'event.a'}, {id: 'event.b'}];
+  assert.equal(watchedBells({on: false}, bells).length, 0);
+  assert.equal(watchedBells({on: true, id: null}, bells).length, 2);
+  assert.deepEqual(watchedBells({on: true, id: 'event.b'}, bells).map(x => x.id), ['event.b']);
+});
+
+test('178: the popup closes by itself unless pinned, Clock Mode gives way, the kiosk wakes, and the settings lock', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(idx, /if \(this\._clock\) this\._closeClock\(false\);/);
+  assert.match(idx, /pauseScreensaver\?\.\(true\)/);
+  assert.match(idx, /if \(s\?\.bell\?\.pinned\) return;/);
+  assert.match(idx, /this\._checkBell\(before, hass\.states\)/);
+  const lock = fs.readFileSync(new URL('../src/core/lock.js', import.meta.url), 'utf8');
+  assert.match(lock, /'bell-on', 'bell-secs'/);
+});

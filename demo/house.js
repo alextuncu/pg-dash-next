@@ -226,10 +226,12 @@ export function demoHouse(now = new Date(), {cams = 3} = {}) {
     add(`binary_sensor.${id}`, open ? 'on' : 'off', {friendly_name: name, device_class: 'door'}, {area, changed: open ? -18 * 60e3 : -5 * 3600e3});
   add('binary_sensor.living_room_window', 'off', {friendly_name: 'Living Room Window', device_class: 'window'}, {area: 'living_room'});
   add('binary_sensor.kitchen_window', 'off', {friendly_name: 'Kitchen Window', device_class: 'window'}, {area: 'kitchen'});
-  add('camera.front_porch', 'idle', {friendly_name: 'Front Porch', entity_picture: CAM.porch}, {area: 'front_yard'});
+  add('camera.front_porch', 'idle', {friendly_name: 'Front Porch', entity_picture: CAM.porch}, {area: 'front_yard', device: 'dev_doorbell'});
+  add('event.front_doorbell', 'unknown', {friendly_name: 'Front Doorbell', device_class: 'doorbell', event_types: ['ring'], event_type: null}, {area: 'front_yard', device: 'dev_doorbell'});   // item 178
   add('camera.driveway', 'idle', {friendly_name: 'Driveway', entity_picture: CAM.driveway}, {area: 'front_yard'});
   add('camera.backyard', 'idle', {friendly_name: 'Backyard', entity_picture: CAM.backyard}, {area: 'backyard', platform: 'unifiprotect', device: 'dev_backyard_ptz'});
   // The backyard camera turns (PTZ, through UniFi Protect): its patrols and person tracking, as Protect gives them to Home Assistant.
+  devices.push({id: 'dev_doorbell', name: 'Front Doorbell', area_id: 'front_yard', manufacturer: 'Ubiquiti', model: 'G4 Doorbell'});   // item 178
   devices.push({id: 'dev_backyard_ptz', name: 'Backyard', area_id: 'backyard', manufacturer: 'Ubiquiti', model: 'G5 PTZ'});
   add('select.backyard_ptz_patrol', 'stop', {friendly_name: 'Backyard PTZ patrol', options: ['stop', 'Yard sweep', 'Fence line']}, {area: 'backyard', platform: 'unifiprotect', device: 'dev_backyard_ptz', category: 0});
   add('switch.backyard_tracking_person', 'off', {friendly_name: 'Backyard Tracking: person'}, {area: 'backyard', platform: 'unifiprotect', device: 'dev_backyard_ptz', category: 0});
