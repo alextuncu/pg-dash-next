@@ -198,7 +198,7 @@ export function buildModel(ha, opts = {}) {
     // A thermostat's name can come out empty or generic once the room is stripped ("Living Room Thermostat" in Living Room): keep the full one.
     if (domain === 'climate' && !aliases[id] && (!name || name === id || GENERIC_CLIMATE.test(name.trim()))) {
       // A zone placeholder the integration gives every thermostat ("NativeZone", left after "Living Room" is stripped): the room's name.
-      name = room?.name && /^(native\s*zone|zone\s*\d*|hvac)$/i.test((name || '').trim()) ? `${room.name} Thermostat` : climateFallbackName(a.friendly_name, device, room, id);
+      name = room?.name && /^(native\s*zone|zone\s*\d*)$/i.test((name || '').trim()) ? `${room.name} Thermostat` : climateFallbackName(a.friendly_name, device, room, id);   // "Gym HVAC" in the Gym stays "Gym HVAC" (item 188)
     }
     // Buttons and scenes that were never pressed are "unknown" — that's normal, not offline.
     const stateless = domain === 'scene' || domain === 'button' || domain === 'input_button';
