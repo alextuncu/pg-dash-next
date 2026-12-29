@@ -26,7 +26,7 @@ import {playerRow, addPlayerButton, homeMediaHeading} from './player.js';
 import {playerListRow} from './media.js';
 import {skyScene, skyNight} from './wxsky.js';
 import {homeSpace, roomOf, spaceKey, isSpaceId} from '../core/spaces.js';
-import {energyParts, energyNow, powerText, sparkPath, ENERGY_HOURS} from '../core/energy.js';
+import {energyParts, energyNow, batteryLevel, powerText, sparkPath, ENERGY_HOURS} from '../core/energy.js';
 import {laundryRoomText} from '../core/laundry.js';
 import {updateNotice} from './update.js';
 import {shortcutItem, isFxId, plainEffect} from '../core/lightfx.js';
@@ -616,7 +616,8 @@ export function energyCard(ctx) {
   const pts = h?.key === parts.map(r => r.id).join() ? h.points : null, g = pts && sparkPath(pts, 300, 56);
   const kinds = [...Object.keys(now.by), ...now.missing].filter(k => ENERGY_LABEL[k]), main = parts.find(r => r.kind === 'grid') || parts[0];
   // A kind that isn't reporting stays in the list as "–", so the missing part is plain to see.
-  const split = kinds.length > 1 ? `<div class="en-by">${kinds.map(k => `<span>${icon(ENERGY_LABEL[k][1])}${ENERGY_LABEL[k][0]} <b class="num">${now.missing.includes(k) ? '–' : powerText(now.by[k])}</b></span>`).join('')}</div>` : '';
+  const level = batteryLevel(ctx.energy?.rates, states);
+  const split = kinds.length > 1 ? `<div class="en-by">${kinds.map(k => `<span>${icon(ENERGY_LABEL[k][1])}${ENERGY_LABEL[k][0]}${k === 'battery' && level != null ? ` ${level}%` : ''} <b class="num">${now.missing.includes(k) ? '–' : powerText(now.by[k])}</b></span>`).join('')}</div>` : '';
   const gone = now.missing.filter(k => ENERGY_LABEL[k]).map(k => ENERGY_LABEL[k][0]);
   const [num, unit] = powerText(now.use).split(' ');
   const graph = g?.line ? `<div class="en-plot"><svg class="en-graph" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"><path class="en-area" d="${g.area}"/><path class="en-line" d="${g.line}"/></svg>
