@@ -349,7 +349,7 @@ function devicePage(ctx) {
     + formatsCard(ctx)
     + lockCard(p)
     + setCard('Device profile', deviceRow(p, detected) + syncRow(ctx.sync)
-      + `<div class="set-row inline"><div><b>Displays</b><span>Rename them, tidy up old ones, or copy a link that sets up a new browser with one</span></div><div class="row-chips"><button class="chip" data-act="disp-open">${icon('tablet')}Manage displays</button><button class="chip" data-act="disp-link">${icon('copy')}Copy setup link</button></div></div>`);
+      + `<div class="set-row inline dsp-row"><div><b>Displays</b><span>Rename them, tidy up old ones, or copy a link that sets up a new browser with one</span></div><div class="row-chips"><button class="chip" data-act="disp-open">${icon('tablet')}Manage displays</button><button class="chip" data-act="disp-link">${icon('copy')}Copy setup link</button></div></div>`);
 }
 
 /** Setup's Sync with another (punch list 50): the other devices this display is on, and on a synced one, Stop syncing. */

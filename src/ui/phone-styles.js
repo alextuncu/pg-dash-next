@@ -73,6 +73,7 @@ export const PHONE_CSS = `
 .pg[data-layout=phone] .layout-row .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
 .pg[data-layout=phone] .layout-row .seg button{justify-content:center;padding:0 6px}
 .pg[data-layout=phone] .set-row.inline>div:first-child{flex:1 1 0}
+.pg[data-layout=phone] .set-row.dsp-row{flex-wrap:wrap}.pg[data-layout=phone] .set-row.dsp-row>div:first-child{flex:1 1 100%}   /* two buttons: under the text */
 .pg[data-layout=phone] .gh-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}   /* all three on one line (item 152) */
 .pg[data-layout=phone] .gh-row{flex-wrap:wrap}
 .pg[data-layout=phone] .gh-links .chip{flex-direction:column;justify-content:center;gap:3px;height:54px;padding:0 4px;border-radius:14px;min-width:0;font-size:12px}.pg[data-layout=phone] .gh-links .chip>span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
