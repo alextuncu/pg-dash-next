@@ -381,6 +381,10 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [ ] 206. A Pool & Spa page: temperatures and setpoints, pumps, heaters, lights and other controls and sensors, plus favorites of your own (*research, stop for a decision*) · *Opus*
 - [ ] 207. Family page: *Managed by PG Dash* or *From another app*, the second a blank page for another family hub's cards, such as OpenSky on a tablet (*research, stop for a decision*) · *Opus*
 - [ ] 208. Skylight's chores, rewards and meals on the Family page (*research, stop for a decision*) · *Opus*
+- [ ] 209. Review alextuncu's PR #69 (GitHub #67): a single Home Assistant card on a custom page fills the page, and isn't enlarged with the rest on wide screens · *Opus*
+- [ ] 210. Review alextuncu's PR #68 (GitHub #66): the home battery's charge (%) beside its power in the Energy card, tile and panel, from the Energy settings' state-of-charge sensor · *Opus*
+- [ ] 211. Thermostat tile (GitHub #65, cinedrone): heating on looks clearly different (a warm tint in heat mode, a gentle animation while actively heating; blue for cooling), low-power friendly · *Opus, plan first*
+- [ ] 212. Room tile (GitHub #65): an option in *This tile* to hide its temperature and humidity, for when a thermostat tile sits beside it · *Sonnet*
 
 ## How to work through this list. Read this first.
 
@@ -1978,6 +1982,14 @@ Check each against today's defaults (`defaultProfile()` in src/core/profiles.js 
 **207.** A Family page choice: *Managed by PG Dash* (today) or *From another app*, a page for another family hub's cards (YAML), on the way Pages of Home Assistant cards work (item 119). Look at OpenSky (https://github.com/CosmoJM/OpenSky) on a tablet as the example: what it needs, how it looks inside PG Dash, and what Home's Family cards do then. Write up, then stop.
 
 **208.** Skylight: what Home Assistant integrations exist for it (chores, rewards, meals, calendars), what they report, and how they'd show on the Family page beside our own chores. Write up, then stop.
+
+**209.** PR #69 by alextuncu for #67 (a custom page with one card, such as Clan Radar's people-map-card: it stays in one grid column, and the --z enlargement on wide desktops makes it scroll). Read the diff, check it against the bundler rules and old WebView, test at 1920×1080 and phone, then merge or ask for changes; credit in the release.
+
+**210.** PR #68 by alextuncu for #66: `energy/get_prefs` battery source `stat_soc`, read in `energyRates()`, shown as *Battery 66% · 2.10 kW* wherever Battery appears. Review as 209; a battery with no charge sensor shows as today.
+
+**211.** #65 part 1: Off (as today), heat mode idle (warm tint), actively heating (`hvac_action: heating`, a soft animation plus the flame badge), cooling in blue. Transform and opacity only, small layers (low-power tablets); respects reduced motion. Screenshots before and after.
+
+**212.** #65 part 2: per tile, *Show temperature & humidity* On (default) / Off, on Tile Home's Room tile; nothing changes for existing tiles.
 
 ## Roadmap research notes
 
