@@ -237,7 +237,7 @@ function itemActions(ctx, id, section, tile = null) {
     if (off && e.features & MP.on) out.push(['mpower', 'power', 'Turn on', '', `${idA} data-v="on"`]);
     if (!off && e.features & MP.off) out.push(['mpower', 'power', 'Turn off', '', `${idA} data-v="off"`]);
     if (volumeChoices(m, e).length) out.push(['volume-from-open', 'vol', 'Volume from', e.volumeFrom ? m.entities[e.volumeFrom].name : 'Its own', idA]);
-    if (tile) { if (m.mediaAll.some(x => x.id !== id && m.entities[x.id])) out.push(['tile-change', 'swap', 'Change speaker or TV', 'Show another one in this tile', `data-v="${q(tile)}"`]); }
+    if (tile) { if (m.mediaAll.some(x => x.id !== id && m.entities[x.id])) out.push(['tile-change', 'swap', 'Change media player', 'Show another one in this tile', `data-v="${q(tile)}"`]); }
     else if (section !== 'home-media') {
       const onHome = homePlayers(ctx).ids.includes(id);
       out.push(['home-player-toggle', 'home', 'Show on Home', 'On this display’s Home', idA, onHome]);
