@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.0.0 (not released yet)
+
+**Added**
+- **Doorbell popup.** When the doorbell rings, its camera shows over whatever the display is on, with who rang and **Keep open**. It goes back after 15 seconds to 2 minutes, and another ring starts the time again. It finds the doorbell's camera by itself (its own, else one in its room), or you choose one. Up to 4 buttons under the camera, such as a lock, the gate or the porch light: a lock asks first, and a garage door or gate never moves on a tap. Clock Mode closes for it, and Kiosk Satellite's screen saver steps aside. Settings → Security → Doorbell, with **Try it**. It's on for tablets set up from now on and off on displays you already have. Nothing to add in Home Assistant. The idea came from Habib Home and Dwain's Dashboard.
+- **Check this display** (Settings → Backup & Reset) finds:
+  - settings that point at devices or rooms Home Assistant no longer has (**Remove missing**);
+  - cards whose custom card isn't installed;
+  - a theme that couldn't load;
+  - changes not reaching Home Assistant;
+  - old displays nobody uses;
+  - locks and garages that open with one tap.
+- **Manage displays and setup links** (This Device → Displays): rename your displays, delete old ones no device uses, or copy a link that offers a display to a new browser.
+- **Shutters** on the Security page, each with how far it's open, and in Protect This House, which only ever closes them and only the ones you tick ([#62](https://github.com/power-geek-tech/pg-dash-next/issues/62)).
+- **Weather on the clock** (Tile Home, hold the clock tile): the Outside tile's sky behind the time, with the temperature in its corner.
+- **Device tile size per room** on Classic Home (hold the room card): Auto, Compact or Standard.
+- **Rename in Home Assistant**, for administrators: the Rename popup can write the new name into Home Assistant, after asking.
+
+**Fixed**
+- A Tile Home screen drew its tiles without their own settings, so turning off a Room tile's temperature and humidity had no effect.
+
 ## 3.15.0
 
 **Added**
