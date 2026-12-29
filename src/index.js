@@ -524,7 +524,7 @@ class PgDash extends HTMLElement {
     this._stale = false;
     const {exclude} = this._config;
     const names = {...this._config.names, ...this._profile.aliases};   // this display's aliases win
-    const m = buildModel({states: this._hass.states, ...this._registries}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
+    const m = buildModel({states: this._hass.states, ...this._registries, wol: !!this._hass.services?.wake_on_lan?.send_magic_packet}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
       contactKinds: this._profile.contactKinds, laundryPicks: this._profile.laundryPicks, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
     if (this._store.household().hidden.length && !this._migrating) this._migrateHidden(m);
     const now = Date.now();

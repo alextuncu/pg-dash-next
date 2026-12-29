@@ -421,6 +421,16 @@ export function buildModel(ha, opts = {}) {
     const light = Object.values(entities).find(e => e.kind === 'light' && e.device === sel.device);
     if (light) light.presetSelect = {id: sel.id, options: sel.options, current: sel.options.includes(sel.state) ? sel.state : null};
   }
+  // Item 195: a TV that can't turn itself on (Samsung's own integration, without a turn-on automation, say): another way through
+  // Home Assistant, never from the browser. Another entity of the same device that can (a SmartThings player or switch), else
+  // Home Assistant's Wake on LAN action with the device's network address, where that integration is set up.
+  for (const e of Object.values(entities)) {
+    if (e.kind !== 'media' || e.features & MP.on || !e.device) continue;
+    const sib = Object.values(entities).find(x => x !== e && x.device === e.device && x.available && ((x.kind === 'media' && x.features & MP.on) || (x.domain === 'switch' && /power/i.test(`${x.id} ${x.name}`))));
+    const mac = devices.get(e.device)?.mac;
+    e.powerOn = sib ? {id: sib.id, domain: sib.domain} : mac && ha.wol ? {mac} : null;
+    if (e.powerOn) e.features |= MP.on;
+  }
   // A room renamed on this display ("area.<id>" alias). Entity names are still cleaned with the real names.
   for (const r of Object.values(rooms)) if (aliases[`area.${r.id}`]) r.name = aliases[`area.${r.id}`];
   nameClimatesApart(climates, entities, rooms, aliases);   // two thermostats both called NativeZone, say

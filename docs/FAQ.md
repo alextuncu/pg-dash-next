@@ -29,6 +29,15 @@ Search for it in **Settings → Find a Device** and choose **It's part of a car*
 ### A speaker or TV shows up twice.
 PG Dash merges copies it can recognize as the same hardware. If one still slips through, press and hold it and choose **Hide**, or add it to `exclude`.
 
+### My TV has no Turn on button while it's off.
+
+PG Dash shows **Turn on** only when Home Assistant can turn the TV on. Some TVs, Samsung's Frame and other Samsung models among them, can't turn themselves on over the network once they're off. Since 3.15.0 PG Dash also tries other ways through Home Assistant: another entity on the same device that can (a SmartThings player, or a switch with *power* in its name), or the TV's network address through the **Wake on LAN** integration. To make it work, do one of these in Home Assistant:
+
+- add the **Wake on LAN** integration (Settings → Devices & services → Add integration), and turn on *Wake on LAN* (or *Network standby*) in the TV's own settings, or
+- for Samsung TVs, add an automation that starts with the TV's *Device is requested to turn on* trigger and wakes it (with Wake on LAN, or SmartThings).
+
+PG Dash never sends anything to the TV from the browser itself.
+
 ### My displays don't share their profiles.
 Profiles are stored per Home Assistant user. Displays signed in as different users keep separate lists, which is fine: each display still has its own profile.
 

@@ -455,7 +455,11 @@ const MP = {pause: 1, seek: 2, volume: 4, mute: 8, prev: 16, next: 32, on: 128, 
 function volumeCalls(e, v) { return [call('media_player', 'volume_set', {entity_id: e.id, volume_level: Math.round(Math.min(1, Math.max(0, v)) * 100) / 100})]; }
 function volumeStepCalls(e, up) { return [call('media_player', up ? 'volume_up' : 'volume_down', {entity_id: e.id})]; }
 function muteCalls(e, mute) { return [call('media_player', 'volume_mute', {entity_id: e.id, is_volume_muted: !!mute})]; }
-function powerCalls(e, on) { return [call('media_player', on ? 'turn_on' : 'turn_off', {entity_id: e.id})]; }
+function powerCalls(e, on) {
+if (on && e.powerOn?.id) return [call(e.powerOn.domain, 'turn_on', {entity_id: e.powerOn.id})];
+if (on && e.powerOn?.mac) return [call('wake_on_lan', 'send_magic_packet', {mac: e.powerOn.mac})];
+return [call('media_player', on ? 'turn_on' : 'turn_off', {entity_id: e.id})];
+}
 function volumeControl(e) {
 const f = e?.features || 0;
 const kind = (f & MP.volume) && e.volume != null ? 'level' : (f & MP.step) ? 'step' : null;
@@ -1626,6 +1630,13 @@ if (!sel.options.length) continue;
 const light = Object.values(entities).find(e => e.kind === 'light' && e.device === sel.device);
 if (light) light.presetSelect = {id: sel.id, options: sel.options, current: sel.options.includes(sel.state) ? sel.state : null};
 }
+for (const e of Object.values(entities)) {
+if (e.kind !== 'media' || e.features & MP.on || !e.device) continue;
+const sib = Object.values(entities).find(x => x !== e && x.device === e.device && x.available && ((x.kind === 'media' && x.features & MP.on) || (x.domain === 'switch' && /power/i.test(`${x.id} ${x.name}`))));
+const mac = devices.get(e.device)?.mac;
+e.powerOn = sib ? {id: sib.id, domain: sib.domain} : mac && ha.wol ? {mac} : null;
+if (e.powerOn) e.features |= MP.on;
+}
 for (const r of Object.values(rooms)) if (aliases[`area.${r.id}`]) r.name = aliases[`area.${r.id}`];
 nameClimatesApart(climates, entities, rooms, aliases);
 const cams = pickCameras(cameras, entities, devices, ha.states || {}, registry);
@@ -1967,7 +1978,7 @@ ask('energy/get_prefs'),
 return {
 energy: energyRates(energy),
 areas: areas || [], floors: floors || [], labels: (labels || []).map(l => ({id: l.label_id, name: l.name || ''})),
-devices: (devices || []).map(d => ({id: d.id, name: d.name_by_user || d.name, rawName: d.name || null, area_id: d.area_id, manufacturer: d.manufacturer || null, model: d.model || null, entry_type: d.entry_type || null, created_at: +d.created_at || 0})),
+devices: (devices || []).map(d => ({id: d.id, mac: (d.connections || []).find(c => c?.[0] === 'mac')?.[1] || null, name: d.name_by_user || d.name, rawName: d.name || null, area_id: d.area_id, manufacturer: d.manufacturer || null, model: d.model || null, entry_type: d.entry_type || null, created_at: +d.created_at || 0})),
 entities: fromDisplayRegistry(display),
 };
 }
@@ -19219,7 +19230,7 @@ this._lastRefresh = Date.now();
 this._stale = false;
 const {exclude} = this._config;
 const names = {...this._config.names, ...this._profile.aliases};
-const m = buildModel({states: this._hass.states, ...this._registries}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
+const m = buildModel({states: this._hass.states, ...this._registries, wol: !!this._hass.services?.wake_on_lan?.send_magic_packet}, {exclude, names, icons: this._profile.icons, addPlayers: this._profile.mediaAdded, placed: this._profile.placed, roomSensors: this._profile.roomSensors,
 contactKinds: this._profile.contactKinds, laundryPicks: this._profile.laundryPicks, vehicleKinds: this._profile.vehicleKinds, volumeFrom: this._profile.volumeFrom, hiddenSensors: hiddenRoomSensors(this._profile), keep: [this._profile.inside], units: this._units(), ptzPresets: this._profile.ptzPresets, carPhotos: this._store.household().carPhotos, calColors: this._store.household().calColors});
 if (this._store.household().hidden.length && !this._migrating) this._migrateHidden(m);
 const now = Date.now();

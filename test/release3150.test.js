@@ -163,3 +163,21 @@ test('177: the bug report redactor takes out names, IDs, addresses and tokens, a
   assert.equal(redact('HeadlessChrome/159.0.0.0 Safari', []), 'HeadlessChrome/159.0.0.0 Safari', 'a version is not an address');
   assert.match(bugReport({ha: '2026.12.1', names: ['Home', 'Light'], states: {'light.a': {}}}), /Home Assistant: 2026\.12\.1[\s\S]*Entities: light 1/, 'its own words stay');
 });
+
+test('195: a TV that can’t turn itself on gets Turn on through its device’s other player or power switch, or Home Assistant’s Wake on LAN', async () => {
+  const {buildModel} = await import('../src/core/model.js');
+  const {powerCalls, MP} = await import('../src/core/actions.js');
+  const tv = (extra = {}) => ({state: 'off', attributes: {friendly_name: 'Frame', device_class: 'tv', supported_features: 256 | 4 | 8, ...extra}});
+  const base = extra => ({states: {'media_player.frame': tv(), ...extra.states}, areas: [{area_id: 'den', name: 'Den'}], devices: [{id: 'd1', name: 'Frame', area_id: 'den', mac: 'aa:bb:cc:dd:ee:ff'}],
+    entities: [{entity_id: 'media_player.frame', device_id: 'd1'}, ...(extra.entities || [])], wol: extra.wol});
+  let m = buildModel(base({}), {});
+  assert.ok(!(m.entities['media_player.frame'].features & MP.on), 'no way to turn it on: no button');
+  m = buildModel(base({wol: true}), {});
+  assert.ok(m.entities['media_player.frame'].features & MP.on);
+  assert.deepEqual(powerCalls(m.entities['media_player.frame'], true), [{domain: 'wake_on_lan', service: 'send_magic_packet', data: {mac: 'aa:bb:cc:dd:ee:ff'}}]);
+  m = buildModel(base({wol: true, states: {'switch.frame_power': {state: 'off', attributes: {friendly_name: 'Frame Power'}}}, entities: [{entity_id: 'switch.frame_power', device_id: 'd1'}]}), {});
+  assert.deepEqual(powerCalls(m.entities['media_player.frame'], true)[0], {domain: 'switch', service: 'turn_on', data: {entity_id: 'switch.frame_power'}});
+  m = buildModel(base({states: {'switch.frame_picture_mode': {state: 'off', attributes: {friendly_name: 'Picture mode'}}}, entities: [{entity_id: 'switch.frame_picture_mode', device_id: 'd1'}]}), {});
+  assert.ok(!m.entities['media_player.frame'].powerOn, 'a switch that isn’t its power never turns it on');
+  assert.deepEqual(powerCalls(m.entities['media_player.frame'], false)[0].service, 'turn_off');
+});
