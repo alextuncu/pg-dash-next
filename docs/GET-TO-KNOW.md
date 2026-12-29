@@ -52,6 +52,8 @@ The first time PG Dash opens on a screen, it asks a few questions: what the devi
 
 **Already set up another screen?** Choose **Sync with another** and pick it. The device you're setting up takes that screen's dashboard, and that screen isn't changed. From then on they share one set of settings. So to put a wall panel's dashboard on your computer, start the sync on the computer, not on the panel. The last button names the screen, such as **Sync with Wall Panel**, so you can see which way it goes *(3.8.1)*. Sync works between devices signed in to Home Assistant as the same user.
 
+**Setting up a new tablet?** *(4.0.0)* On a display you already have, **Settings → This Device → Copy setup link** gives an address. Open it on the new device, signed in as you, and it offers that display straight away. **Manage displays**, in the same place, renames your displays and clears out old ones no device uses.
+
 > **Why is my phone asking to be set up again?** PG Dash recognizes a display by the browser it's open in. A new browser, or the same phone reaching Home Assistant at a different address (at home, then through Nabu Casa or Tailscale), looks like a new screen at first. Your settings aren't lost: setup asks **Is this the … display?** when it recognizes one, and **Yes, use its settings** brings everything back.
 
 > **Why is the clock an hour off when I'm away?** It shows the time where the device is. To see the house's time instead, set *Use server time zone* in your Home Assistant profile, or choose **Home Assistant** in **Settings → This Device → Time zone** *(3.5.0)*.
@@ -68,7 +70,7 @@ Home is the page a display opens on. It's built around **this display's room**, 
 
 - **The clock card**: the time, a greeting, and a pill for each thing going: the next alarm, a timer, the stopwatch, a washer or dryer. Tap it for Timer, Alarm and Stopwatch. *(3.14.0)* Under Alarm, **Tablet alarms** lists each Kiosk Satellite tablet's own alarms: woke up before one? **Skip next** skips just that ring.
 - **Outside and Inside**: tap *Outside* for the forecast, *Inside* for Climate.
-- **This room**: the room this display is in, with its lights, fans, scenes and speakers, and since 3.15.0 the scripts, helper buttons and toggles Home Assistant puts in it. **All off** turns off this room's lights.
+- **This room**: the room this display is in, with its lights, fans, scenes and speakers, and since 4.0.0 the scripts, helper buttons and toggles Home Assistant puts in it. **All off** turns off this room's lights.
 - **Around the house**: only what needs you, such as a door left open, lights on elsewhere or something playing. When nothing does, it just says *All secure*.
 - **Shades**, **Energy**, **Favorites**, **Calendar** and **Family**: cards you can move, collapse or hide.
 - **Home Assistant cards**: any Lovelace card, written in YAML or copied from one of your dashboards, can sit on Home beside PG Dash's own (press and hold an empty part of Home, then **Add a card**). To change their order, hold a card's name: **Move up**, **Move down**, or **Move Home Assistant cards** to drag them, then **Done**. Compact and Mini have no place for them on Home: *(3.14.0)* the button at the foot of Favorites shows them in a popup, and a Compact screen at least 850 px tall puts them under the room card.
@@ -111,7 +113,7 @@ Home is the page a display opens on. It's built around **this display's room**, 
 - **Room activity** *(3.7.0)*: the clock button in a room's popup shows what happened there today, yesterday or this week, and who did it when Home Assistant knows. *(3.12.0)* Search it for a device, what happened or who did it; show only **Controls** or **Sensors**; pick a person or automation; and **Group repeats** folds a sensor's back-and-forth readings into one line. *(3.12.2)* Tap a folded line to see each reading in it.
 - **Washers and dryers** *(3.13.0)*: **Settings → Rooms → Washers & dryers** lists the ones PG Dash found. Tap one to choose what it is and which sensors give its status and time left. **Add** finds one PG Dash missed: pick its device, then its status sensor. **Use what PG Dash finds** goes back to automatic. These choices are for that display only.
 - **Dehumidifiers and robot vacuums** *(3.12.0)*: they're under **Appliances** in their room's popup. Tap one for its controls: a dehumidifier's target humidity and modes, or a vacuum's **Start**, **Pause** and **Dock**. All off leaves them alone.
-- **Back in popups** *(3.15.0)*: a popup opened from another one, such as Browse media from a player, has a Back button at the top left. The X, or a tap outside, closes them all.
+- **Back in popups** *(4.0.0)*: a popup opened from another one, such as Browse media from a player, has a Back button at the top left. The X, or a tap outside, closes them all.
 - **Change icon** *(3.12.0)*: hold any device, or open a light's, fan's or shade's popup, and choose **Change icon**. Pick a line icon, or inside Home Assistant type one of its own, such as `mdi:lamp`. **Default** puts the usual one back.
 - **A room's camera** *(3.7.0)*: in a room with a camera, the camera button opens its live view; closing it goes back to the room. With several *(3.7.1)*, it shows each one's snapshot: tap one for its live view, or hold it for its menu.
 - **All off in a room** *(3.7.1)*: turns off its lights, fans and switches. A refrigerator, freezer, ice maker or other kitchen appliance is left on; hold it and choose **Include in All off** to change that. Hold anything else and choose **Exclude from All off** to keep it on.
@@ -153,6 +155,10 @@ Each card's chevron collapses or expands it, Security status at the top included
 Tap a lock, door or sensor's row (not its button) to see its history: when it was opened or unlocked, for how long, and by whom when Home Assistant knows. The history popup has Lock / Unlock or Open / Close too. In *Needs attention*, **Tap to lock** and **Tap to close** do just that.
 
 **Protect This House**, on the status card, locks the doors, closes the garage doors and gates, and can arm the alarm and lock the cars, all at once. It shows what it will do, and what it will leave alone and why, before you confirm. It only ever locks, closes or arms. **Settings → Security** chooses what it includes on each display.
+
+**Shutters** *(4.0.0)* have their own list beside Locks & garage, each with how far it's open. Protect This House closes the ones you tick in Settings → Security, and only ever closes them.
+
+**The doorbell** *(4.0.0)*: when someone rings, the doorbell's camera shows over whatever this display is on, with who's there, **Keep open**, and up to four buttons you choose (a lock asks first; a garage or gate only opens its panel). It goes back by itself after the time you set. Turn it on in **Settings → Security → Doorbell** and press **Try it**. Only a display with PG Dash open reacts; nothing is added to Home Assistant.
 
 > **Can an automation show a camera?** Yes. Choose a helper in **Settings → Layout & Pages → Follow a helper**, then have the automation set it to a page's name (`security`) to open that page, or to a camera's ID (`camera.garage`) to open its live view. Adding `?page=security` or `?camera=camera.garage` to the dashboard's address does the same when it loads.
 
@@ -275,6 +281,8 @@ Everything in **Settings** is for **this display**. The most useful places to st
 > **How do I find what I just added?** Under the search in **Settings → Find a Device**, tap **New devices** for what Home Assistant added in the last 30 days (or since **Mark all as seen**). **On only** and the kinds, such as **Lights**, narrow the list too *(3.7.0)*.
 
 > **How do I add several sensors at once?** In **Settings → Find a Device**, tap **Select several**, tick each one (search again to pick from other devices; the ticks stay), then **Add to a room**. Number entities, such as a probe's alarm setting, can go in a room too, as a line in its panel *(3.6.0)*.
+
+> **Something stopped showing after I changed Home Assistant?** *(4.0.0)* **Settings → Backup & Reset → Check this display** lists the settings that point at devices or rooms Home Assistant no longer has, and **Remove missing** takes them out. It also spots cards whose custom card isn't installed and changes that aren't reaching Home Assistant.
 
 ---
 
