@@ -94,6 +94,12 @@ If you selected **Set up** after installing, only step 3 is left. Otherwise, or 
 
 Most homes need no other configuration. If you do, see the [card options](docs/SETTINGS.md#card-options).
 
+## What's new in 3.15.0
+
+- ⭐ **Shortcuts are now Favorites**, and **scripts show in their rooms**: anything Home Assistant puts in a room, ready to tap.
+- ↩️ **Back in popups**: go back one step from Browse media and other popups opened from a popup; X closes them all.
+- 🔎 **Find a Device** fills the screen with compact rows; hold one to copy its full entity ID.
+
 ## What's new in 3.14.0
 
 - ⏰ **Skip a tablet's alarm**: woke up early? The Alarms popup skips the next ring of any Kiosk Satellite tablet's alarm, one alarm at a time.
