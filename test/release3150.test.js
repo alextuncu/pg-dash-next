@@ -43,3 +43,28 @@ test('190: with the keyboard open, popups move above it (phone: on top of it; el
   const idx = (await import('node:fs')).readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(idx, /pg\.style\.setProperty\('--kb', `\$\{kbH\}px`\)/, 'set from the height the keyboard takes, only while it is open');
 });
+
+test('191: Find a Device rows are two lines, the ID beside the name, held for the full ID to copy; the section fills the pane', async () => {
+  const {buildModel} = await import('../src/core/model.js');
+  const {normalizeProfile} = await import('../src/core/profiles.js');
+  const {fromDisplayRegistry} = await import('../src/core/hass.js');
+  const {findList, findIdSheet} = await import('../src/ui/finder.js');
+  const {demoHouse} = await import('../demo/house.js');
+  const h = demoHouse(new Date(2026, 4, 12, 9, 41)), ents = fromDisplayRegistry(h.display);
+  const ha = {states: h.states, areas: h.areas, floors: h.floors, devices: h.devices, entities: ents};
+  const p = normalizeProfile({id: 'c', showIds: true}), m = buildModel(ha, {placed: p.placed});
+  const ctx = {m, p, states: ha.states, registry: new Map(ents.map(e => [e.entity_id, e])), devices: ha.devices, areas: ha.areas, findSel: null, usage: null};
+  ctx.find = ctx;
+  const html = findList(ctx, 'light');
+  const row = html.match(/<button class="pick find-row[^>]*>[\s\S]*?<\/button>/)?.[0] || '';
+  assert.match(row, /data-hold="light\.[\w]+" data-sec="find"/);
+  assert.match(row, /<span class="find-l1"><b>[^<]+<\/b><small class="row-id">light\./, 'the ID on the name line');
+  assert.match(row, /<\/span><small>[^<]+ · /, 'kind and where on the second line');
+  const sheet = findIdSheet(ctx, 'light.ceiling');
+  assert.match(sheet, /class="menu-id find-fullid" data-act="copy-id" data-v="light\.ceiling"/);
+  const fs = await import('node:fs');
+  const set = fs.readFileSync(new URL('../src/ui/settings.js', import.meta.url), 'utf8');
+  assert.match(set, /open === 'find' \? ' set-wide' : ''/);
+  const css = fs.readFileSync(new URL('../src/ui/styles.js', import.meta.url), 'utf8');
+  assert.match(css, /\.set-pane \.set-col\.set-wide\{max-width:none;columns:auto\}/);
+});

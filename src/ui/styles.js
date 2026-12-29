@@ -657,6 +657,17 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .place-ha{margin-bottom:12px}.find-dev{margin-top:10px}.find-dev .players-pick{max-height:none;overflow:visible}
 .find-list .pick .st{background:none;color:var(--ink3)}.find-list .find-on .st{color:var(--good)}.find-list .find-add .st{color:var(--accent)}
 .find-why{margin-top:0}.find-often{margin:2px 0 4px}
+/* 191: Find a Device fills the pane, and its results are one- or two-line rows, several across on a wide screen */
+.set-pane .set-col.set-wide{max-width:none;columns:auto}
+.find-list .players-pick{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));max-height:none;overflow:visible;gap:6px}
+.find-list .pick.find-row{min-height:0;padding:8px 10px;gap:10px;border-radius:14px}
+.find-list .find-row .ic{width:30px;height:30px;flex:none}
+.find-list .find-row .t{min-width:0}
+.find-list .find-row .find-l1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.find-list .find-row .find-l1 b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-list .find-row .find-l1 .row-id{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-list .find-row .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.find-fullid{display:block;width:100%;margin:14px 0 6px;padding:14px;font-size:15px;background:var(--track);border-radius:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);text-align:left;word-break:break-all;white-space:normal}
 .find-by{margin:0 0 10px}.find-by>[data-v=""]{flex:0 0 44px}.find-bh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:40px;padding:0}.find-bh .n{margin-left:auto}.find-bh svg{width:16px;height:16px;flex:none}.find-minor{margin-top:14px}
 .find-filters{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 0 10px;padding-bottom:2px}.find-filters::-webkit-scrollbar{display:none}.find-filters>.chip{flex:none;white-space:nowrap}.find-filters .chip[aria-pressed=true]{background:rgba(var(--glow),.2);border-color:rgba(var(--glow),.6);color:var(--accent)}.find-filters .n{margin-left:6px;opacity:.7;font-variant-numeric:tabular-nums}.find-fsep{flex:none;width:1px;align-self:stretch;margin:6px 2px;background:var(--track)}.find-newnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.find-newnote small{color:var(--ink3);flex:1 1 220px}
 .find-seltools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.find-seltools small{color:var(--ink3);flex:1 1 220px}.find-seltools .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.find-list .find-pick .st{border:1.5px solid var(--ink3);border-radius:6px;width:22px;height:22px}.find-list .find-pick.sel .st{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.find-cant{opacity:.5}.find-list .find-cant .st{visibility:hidden}

@@ -50,7 +50,7 @@ import {roomOf, homeSpace, spaceNamePatch, spaceTogglePatch} from './core/spaces
 import {spaceAddSheet, spaceAddList, spaceNameSheet} from './ui/spaces.js';
 import {haConfig, haCustomTag, haKey, haCardOf, haCardName, newHaId, MAX_HA_CARDS, haDashboards, haDashMessage, haDashCards, haCopyYaml, homeHaCards, pageHaCards, haPageOf, haPageKey, MAX_HA_PAGES} from './core/hacards.js';
 import {haEditSheet, haMenuSheet, haCopySheet, cardPageView, ownPageSheet, haCardsSheet} from './ui/hacards.js';
-import {findList, BROWSE_PAGE, foundSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
+import {findList, BROWSE_PAGE, foundSheet, findIdSheet, pickRoomSheet, roomSensorSheet, contactSheet, moveInfo, laundrySheet, laundryAddSheet, laundryAddList} from './ui/finder.js';
 import {laundryDevices, laundryCandidates} from './core/laundry.js';
 import {displayUnits, shows24, weatherIn, convertTemp, shownClimate} from './core/units.js';
 import {isLockedAct, isLockedHold} from './core/lock.js';
@@ -1578,6 +1578,7 @@ class PgDash extends HTMLElement {
   /** The shared press-and-hold menu for an item, as held in `section`. A light or fan held in a room opens its own panel. */
   _openMenu(id, section) {
     if (section?.startsWith('tiles:')) return this._tileMenu(id, section.slice(6));
+    if (section === 'find') { this._sheet = {type: 'find-id', id, back: null}; return this._render(); }   // held in Find a Device: its full ID to copy (item 191)
     if (id.startsWith('issue:')) { this._sheet = {type: 'issue', key: id.slice(6)}; return this._render(); }   // an issue on the Alerts page
     if (id.startsWith('card.')) { this._sheet = {type: 'homecard', id: id.slice(5)}; return this._render(); }   // one of Home's own cards
     if (section === 'home-ha' || section === 'page-ha') { this._sheet = {type: 'hacard-menu', id}; return this._render(); }   // a Home Assistant card on Classic's or a phone's Home
@@ -2268,8 +2269,8 @@ class PgDash extends HTMLElement {
       const e = ctx.m.entities[s.id];
       if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
       html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id), asks: ctx.p.confirmSecurity ? 'security' : (ctx.p.askFirst || []).includes(s.id)});
-    } else if (s.type === 'found' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
-      html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
+    } else if (s.type === 'found' || s.type === 'find-id' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
+      html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'find-id' ? findIdSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
       if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }   // gone from Home Assistant while it was open
     } else if (s.type === 'laundry' || s.type === 'laundry-add') {
       html = s.type === 'laundry' ? laundrySheet(ctx, s.id, this._laundryInfo(s.id)) : laundryAddSheet(this._laundryCands(), s);

@@ -13448,6 +13448,17 @@ button.alarm{width:100%;text-align:left;color:inherit;font:inherit;transition:tr
 .place-ha{margin-bottom:12px}.find-dev{margin-top:10px}.find-dev .players-pick{max-height:none;overflow:visible}
 .find-list .pick .st{background:none;color:var(--ink3)}.find-list .find-on .st{color:var(--good)}.find-list .find-add .st{color:var(--accent)}
 .find-why{margin-top:0}.find-often{margin:2px 0 4px}
+/* 191: Find a Device fills the pane, and its results are one- or two-line rows, several across on a wide screen */
+.set-pane .set-col.set-wide{max-width:none;columns:auto}
+.find-list .players-pick{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));max-height:none;overflow:visible;gap:6px}
+.find-list .pick.find-row{min-height:0;padding:8px 10px;gap:10px;border-radius:14px}
+.find-list .find-row .ic{width:30px;height:30px;flex:none}
+.find-list .find-row .t{min-width:0}
+.find-list .find-row .find-l1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.find-list .find-row .find-l1 b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-list .find-row .find-l1 .row-id{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-list .find-row .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.find-fullid{display:block;width:100%;margin:14px 0 6px;padding:14px;font-size:15px;background:var(--track);border-radius:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);text-align:left;word-break:break-all;white-space:normal}
 .find-by{margin:0 0 10px}.find-by>[data-v=""]{flex:0 0 44px}.find-bh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:40px;padding:0}.find-bh .n{margin-left:auto}.find-bh svg{width:16px;height:16px;flex:none}.find-minor{margin-top:14px}
 .find-filters{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 0 10px;padding-bottom:2px}.find-filters::-webkit-scrollbar{display:none}.find-filters>.chip{flex:none;white-space:nowrap}.find-filters .chip[aria-pressed=true]{background:rgba(var(--glow),.2);border-color:rgba(var(--glow),.6);color:var(--accent)}.find-filters .n{margin-left:6px;opacity:.7;font-variant-numeric:tabular-nums}.find-fsep{flex:none;width:1px;align-self:stretch;margin:6px 2px;background:var(--track)}.find-newnote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.find-newnote small{color:var(--ink3);flex:1 1 220px}
 .find-seltools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.find-seltools small{color:var(--ink3);flex:1 1 220px}.find-seltools .primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.find-list .find-pick .st{border:1.5px solid var(--ink3);border-radius:6px;width:22px;height:22px}.find-list .find-pick.sel .st{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.find-cant{opacity:.5}.find-list .find-cant .st{visibility:hidden}
@@ -16422,7 +16433,7 @@ return `${seg}${groups.map(group).join('')}
 }
 function findList(ctx, query) {
 const q = (query || '').trim(), usage = ctx.usage, sel = ctx.findSel;
-const row = i => { const w = whereIs(ctx.find, i.id); if (sel) return pickedRow(ctx, i, w, sel); return `<button class="pick find-${w.state}${i.uses ? ' say' : ''}" data-act="find-open" data-id="${esc(i.id)}" data-key="fd-${esc(i.id)}"><span class="ic">${icon(iconFor(i.id, i.name))}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(i.kind)} \u00b7 ${esc(w.text)}${i.uses ? ` \u00b7 used ${i.uses} times in ${USAGE_DAYS} days` : ''}</small></span>${rowId(i.id, ctx.p.showIds)}<span class="st">${icon(w.state === 'on' ? 'check' : w.state === 'no' ? 'info' : w.state === 'off' ? 'eyeoff' : 'plus')}</span></button>`; };
+const row = i => { const w = whereIs(ctx.find, i.id); if (sel) return pickedRow(ctx, i, w, sel); return `<button class="pick find-row find-${w.state}" data-act="find-open" data-id="${esc(i.id)}" data-hold="${esc(i.id)}" data-sec="find" data-key="fd-${esc(i.id)}"><span class="ic">${icon(iconFor(i.id, i.name))}</span><span class="t"><span class="find-l1"><b>${esc(i.name)}</b>${rowId(i.id, ctx.p.showIds)}</span><small>${esc(i.kind)} \u00b7 ${esc(w.text)}${i.uses ? ` \u00b7 used ${i.uses} times in ${USAGE_DAYS} days` : ''}</small></span><span class="st">${icon(w.state === 'on' ? 'check' : w.state === 'no' ? 'info' : w.state === 'off' ? 'eyeoff' : 'plus')}</span></button>`; };
 const f = filterOn(ctx.findF) ? ctx.findF : null, tools = `${selectTools(sel)}${findFilters(ctx)}`;
 if (!q && ctx.findBrowse?.by) return `${tools}${browseList(ctx, ctx.findBrowse, row)}${selectBar(sel)}`;
 const browse = q ? '' : '<div class="seg find-by" role="group" aria-label="Browse everything"><button data-act="find-browse" data-v="room">Browse by room</button><button data-act="find-browse" data-v="kind">Browse by kind</button></div>';
@@ -16446,6 +16457,12 @@ return `<div class="find-selbar" data-key="find-selbar"><span>${n ? `${n} select
 function pickedRow(ctx, i, w, sel) {
 const ok = PLACEABLE.has(i.domain || i.id.split('.')[0]) && w.state !== 'no', on = ok && sel.includes(i.id);
 return `<button class="pick find-pick${on ? ' sel' : ''}${ok ? '' : ' find-cant'}" ${ok ? `data-act="find-pick" data-id="${esc(i.id)}" aria-pressed="${on}"` : 'disabled'} data-key="fp-${esc(i.id)}"><span class="ic">${icon(iconFor(i.id, i.name))}</span><span class="t"><b>${esc(i.name)}</b><small>${esc(i.kind)} \u00b7 ${esc(ok ? w.text : 'Can\u2019t go in a room')}</small></span>${rowId(i.id, ctx.p.showIds)}<span class="st">${on ? icon('check') : ''}</span></button>`;
+}
+function findIdSheet(ctx, id) {
+const name = ctx.find?.items?.find?.(i => i.id === id)?.name || ctx.m.entities[id]?.name || id;
+return `${headOf('copy', name, 'Entity ID')}
+    <button class="menu-id find-fullid" data-act="copy-id" data-v="${esc(id)}" aria-label="Copy ${esc(id)}">${esc(id)}</button>
+    <p class="set-note">Tap the ID to copy it.</p>`;
 }
 function foundSheet(ctx, id) {
 const {m, p, find} = ctx, s = find.states[id];
@@ -17364,7 +17381,7 @@ function renderSettings(ctx) {
 if (ctx.p.locked) return lockedSettings(ctx);
 const {p, layout, synced} = ctx, split = settingsSplit(layout), open = SETTINGS_PAGES[ctx.section] ? ctx.section : split ? 'device' : null;
 const note = synced ? 'Saved to Home Assistant' : 'Saved on this display \u00b7 will sync when Home Assistant is reachable';
-const page = open && `<div class="set-col">${SETTINGS_PAGES[open][2](ctx)}</div>`, title = open && (open === 'covers' ? pageName('covers', p) : SETTINGS_PAGES[open][0]);
+const page = open && `<div class="set-col${open === 'find' ? ' set-wide' : ''}">${SETTINGS_PAGES[open][2](ctx)}</div>`, title = open && (open === 'covers' ? pageName('covers', p) : SETTINGS_PAGES[open][0]);
 if (open && !split) return `<div class="settings-v view" data-key="settings-${open}">
     <div class="page-h set-h"><button class="iconbtn" data-act="set-open" data-v="" aria-label="Back to Settings">${icon('back')}</button><h1 tabindex="-1">${title}</h1>${open === 'clock' ? clockHeadAction(ctx) : ''}${synced ? '' : `<span class="syncnote">${note}</span>`}</div>
     ${page}
@@ -19966,6 +19983,7 @@ if (pg) box.scrollTo({left: pg.offsetLeft - box.offsetLeft, behavior: smooth && 
 }
 _openMenu(id, section) {
 if (section?.startsWith('tiles:')) return this._tileMenu(id, section.slice(6));
+if (section === 'find') { this._sheet = {type: 'find-id', id, back: null}; return this._render(); }
 if (id.startsWith('issue:')) { this._sheet = {type: 'issue', key: id.slice(6)}; return this._render(); }
 if (id.startsWith('card.')) { this._sheet = {type: 'homecard', id: id.slice(5)}; return this._render(); }
 if (section === 'home-ha' || section === 'page-ha') { this._sheet = {type: 'hacard-menu', id}; return this._render(); }
@@ -20506,8 +20524,8 @@ html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, id
 const e = ctx.m.entities[s.id];
 if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
 html = coverSheet(e, ctx.m, s.section, {locked: ctx.p.locked, ids: ctx.p.showIds, skip: heldOutIds(ctx.p, ctx.m), pics: photoChips(ctx, s.id), asks: ctx.p.confirmSecurity ? 'security' : (ctx.p.askFirst || []).includes(s.id)});
-} else if (s.type === 'found' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
-html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
+} else if (s.type === 'found' || s.type === 'find-id' || s.type === 'room-pick' || s.type === 'room-sensor' || s.type === 'contact') {
+html = s.type === 'found' ? foundSheet(ctx, s.id) : s.type === 'find-id' ? findIdSheet(ctx, s.id) : s.type === 'room-pick' ? pickRoomSheet({...ctx, admin: !!this._hass.user?.is_admin, move: s.ask ? this._moveInfo(s.id) : null}, s) : s.type === 'room-sensor' ? roomSensorSheet(ctx, s) : contactSheet(ctx, s.id);
 if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
 } else if (s.type === 'laundry' || s.type === 'laundry-add') {
 html = s.type === 'laundry' ? laundrySheet(ctx, s.id, this._laundryInfo(s.id)) : laundryAddSheet(this._laundryCands(), s);
