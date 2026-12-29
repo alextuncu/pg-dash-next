@@ -223,6 +223,16 @@ export function leftovers(displays, id, mark) {
 export const leftoversFor = s => (s.mine || []).filter(o => o.id !== s.syncWith);
 
 /** Starts setup, with what's already known filled in. `rooms` is the model's rooms; `phone` says the phone layout is showing. */
+/**
+ * Item 182: a setup link (`?display=<id>`) on a new browser: Sync with another, that display already chosen (`linked`, its name),
+ * when it's one this login can sync with; a link to one that's gone is ignored and says so (`linkGone`).
+ */
+export function linkedSetup(s, id) {
+  if (!id || !s || s.edit) return s;
+  const o = (s.others || []).find(x => x.id === id);
+  return o ? {...s, start: 'sync', syncWith: id, linked: o.name || 'Display'} : {...s, linkGone: true};
+}
+
 export function startSetup(profile, {rooms = {}, edit = false, phone = false, others = []} = {}) {
   const upgrade = !edit && isConfigured(profile);
   // A phone without a Home room already chose None; on any other display it's an open question.

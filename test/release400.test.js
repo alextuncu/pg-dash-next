@@ -88,3 +88,24 @@ test('180: its lines: fixes, then notes; nothing when all is well; never offline
   assert.deepEqual(lines.map(l => [l.id, l.kind, l.section]), [['gone', 'fix', null], ['cards', 'fix', 'home'], ['theme', 'fix', 'look'], ['sync', 'fix', 'device'], ['leftovers', 'warn', 'device'], ['unasked', 'warn', 'security']]);
   assert.equal(lines[0].title, '1 item Home Assistant no longer has');
 });
+
+import {displayRows, canDelete, setupLink} from '../src/ui/displays.js';
+import {linkedSetup} from '../src/core/device.js';
+
+test('182: Manage displays: this one first, never deletable; only a display no device uses can go', () => {
+  const dev = {os: 'android', deviceType: 'tablet', deviceSize: 'android-10'};
+  const all = {me: {id: 'me', name: 'Kitchen', ...dev, devices: {b1: {usedAt: 5}}}, fam: {id: 'fam', name: 'Family', ...dev, devices: {b2: {usedAt: 9}}},
+    old: {id: 'old', name: 'Old hall', ...dev, devices: {b3: {gone: true}}}, gone: {id: 'gone', name: 'Deleted display', devices: {}}};
+  const rows = displayRows(all, 'me');
+  assert.deepEqual(rows.map(r => [r.id, r.own, r.live, canDelete(r)]), [['me', true, 1, false], ['fam', false, 1, false], ['old', false, 0, true]]);
+  assert.equal(setupLink({origin: 'http://ha.local:8123', pathname: '/dashboard-pg/0'}, 'display-ab c'), 'http://ha.local:8123/dashboard-pg/0?display=display-ab%20c');
+});
+
+test('182: a setup link chooses its display in Sync with another; one that’s gone is ignored with a note', () => {
+  const s = {step: 'start', others: [{id: 'fam', name: 'Family'}], start: null, syncWith: null};
+  assert.deepEqual(linkedSetup(s, 'fam'), {...s, start: 'sync', syncWith: 'fam', linked: 'Family'});
+  assert.equal(linkedSetup(s, 'nope').linkGone, true);
+  assert.equal(linkedSetup(s, 'nope').syncWith, null);
+  assert.equal(linkedSetup(s, null), s);
+  assert.equal(linkedSetup({...s, edit: true}, 'fam').syncWith, null, 'never while editing');
+});
