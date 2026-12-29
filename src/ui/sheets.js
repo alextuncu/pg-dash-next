@@ -4,7 +4,8 @@ import {icon, guessIcon} from './icons.js';
 import {esc, entityIcon, glowOf, rgbToHs, menuIdLine, rowId, menuSwitch} from './html.js';
 import {roomTiles, roomDeviceIds, roomLaundry, laundryRoomTile, alertRow, sceneChips, fanStatus, coverStatus, speedLabel, presetLabel, micClass, showsCard, homeCamId} from './home.js';
 import {homeKind} from '../core/homelayout.js';
-import {houseRows} from './house.js';
+import {houseRows, houseRow, houseSummary, secureLine} from './house.js';
+import {lockSettling} from '../core/issues.js';
 import {playerRow, volumeChoices} from './player.js';
 import {homePlayers, roomPlayersOn} from '../core/players.js';
 import {itemBits, sectionAttr, sectionLabel, itemName} from './arrange.js';
@@ -489,11 +490,19 @@ export function alertsSheet(issues) {
     <div class="status">${issues.map(alertRow).join('') || '<div class="empty">All clear.</div>'}</div>`;
 }
 
-/** Tiles' Around the house: what needs attention, then Classic's own lines, each doing what it does there. */
+/** Tiles' Around the house: a line each for alerts and security that opens its page, then Classic's lights, media and laundry, with a line per player. */
 export function houseSheet(ctx) {
-  const n = ctx.issues.length;
-  return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? `${n} need${n === 1 ? 's' : ''} attention` : 'Nothing needs attention'}</span></div><span class="end">${closeX}</span></div>
-    ${n ? `<div class="status">${ctx.issues.map(alertRow).join('')}</div>` : ''}${houseRows(ctx)}`;
+  const {alerts, security} = houseSummary(ctx), rows = [];
+  if (alerts != null) rows.push(houseRow('alerts', alerts ? 'alert' : 'check', alerts ? `${alerts} need${alerts === 1 ? 's' : ''} attention` : 'Nothing needs attention', alerts ? 'Open Alerts' : 'No alerts', alerts ? 'warn' : 'ph-ok'));
+  if (security) {
+    const {count, names, open} = security, line = secureLine(ctx);
+    if (count) rows.push(houseRow('security', 'shieldalert', `${count} security alert${count === 1 ? '' : 's'}`, names.join(', '), 'warn'));
+    else if (!open.length) rows.push(houseRow('security', 'shield', lockSettling(ctx.m) || 'All secure', 'Nothing needs attention', 'ph-ok'));
+    if (line) rows.push(line);
+  }
+  const n = (alerts || 0) + (security ? security.count + security.open.length : 0);
+  return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? 'Needs a look' : 'All good'}</span></div><span class="end">${closeX}</span></div>
+    ${rows.length ? `<div class="ph-rows">${rows.join('')}</div>` : ''}${houseRows(ctx, {eachPlayer: true})}`;
 }
 
 export const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Buttons', 'Device buttons'];

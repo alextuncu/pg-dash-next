@@ -3912,7 +3912,7 @@ class PgDash extends HTMLElement {
       // Lights on (3.0.6): Around the house's lights line opens it; a tap on a light turns it off, and nothing else.
       case 'lights-on': this._sheet = {type: 'lights-on', ids: lightsOn(m, this._profile).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
       // Locks & garage (3.1.0): Around the house's line opens it; a tap locks or closes one (the same 'lock' and 'garage-close' as Security), the top button all.
-      case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id)}; return this._render();
+      case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
       case 'son-all': {
         const list = secureOn(this._ctx()), locks = list.filter(x => x.kind === 'lock'), gars = list.filter(x => x.kind !== 'lock');
         if (!list.length) return this._toast('Everything is already locked and closed', 'shield');

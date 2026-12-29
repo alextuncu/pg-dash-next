@@ -1,19 +1,37 @@
 // Around the house: the lines of the whole-house summary on Home. The card itself is statusCard in home.js.
 import {icon} from './icons.js';
 import {esc, entityIcon, menuIdLine} from './html.js';
-import {floorRooms} from '../core/quick.js';
+import {floorRooms, securityLists} from '../core/quick.js';
 import {settingsLink} from './arrange.js';
 import {hasService, canReachRoom} from '../core/profiles.js';
-import {isHidden} from '../core/arrange.js';
+import {isHidden, arranged} from '../core/arrange.js';
 import {playersOn} from '../core/players.js';
 import {laundryBusy} from '../core/laundry.js';
 import {timeText} from '../core/time.js';
 
+/** The players playing now that this display reaches. */
+export const housePlaying = ({m, p}) => (hasService(p, 'media') ? playersOn(p, m).map(id => m.entities[id]).filter(e => e.available && e.state === 'playing') : []);
+
+/**
+ * What Tiles' Around the house counts, matching the pages it opens: `alerts` as the Alerts page and bell count them,
+ * and `security` as the Security page shows it (unlocked or open, smoke, CO and leak sensors, other house problems).
+ * Either is null when the display doesn't have that page.
+ */
+export function houseSummary(ctx) {
+  const {m, p} = ctx;
+  const alerts = hasService(p, 'alerts') ? ctx.alerts.count : null;
+  if (!hasService(p, 'security')) return {alerts, security: null};
+  const open = secureOn(ctx);
+  const sensors = arranged(p, 'safety', securityLists(m).safety).map(id => m.entities[id]).filter(e => !e.available || e.alarm);
+  const other = (ctx.issues || []).filter(i => !/^(common|safety:)/.test(i.key) && i.action !== 'lock' && i.action !== 'close');
+  return {alerts, security: {open, count: sensors.length + other.length, names: [...sensors.map(e => e.fullName), ...other.map(i => i.title)]}};
+}
+
 /**
  * Around the house: one line each for the lights and what's playing. Lights opens the Lights on popup (3.0.6), Media its page.
- * Lines for pages this display doesn't show are left out.
+ * Lines for pages this display doesn't show are left out. `eachPlayer` gives every player that's playing its own line.
  */
-export function houseRows(ctx) {
+export function houseRows(ctx, {eachPlayer = false} = {}) {
   const {m, p} = ctx, rows = [];
   if (hasService(p, 'rooms')) {
     const on = lightsOn(m, p);
@@ -22,10 +40,11 @@ export function houseRows(ctx) {
     rows.push(houseRow('lights', 'bulb', on.length ? `${on.length} light${on.length === 1 ? '' : 's'} on` : 'All lights off', on.length ? where : 'Every room', on.length ? 'lit' : ''));
   }
   if (hasService(p, 'media')) {
-    const playing = playersOn(p, m).map(id => m.entities[id]).filter(e => e.available && e.state === 'playing');
-    const first = playing[0], room = first && m.rooms[first.room]?.name;
-    rows.push(houseRow('media', 'music', first ? (first.title || first.app || 'Playing') : 'Nothing playing',
-      first ? [room ? `${room} · ${first.name}` : first.name, playing.length > 1 ? `+${playing.length - 1} more` : ''].filter(Boolean).join(' · ') : 'Speakers and TVs', first ? 'lit' : ''));
+    const playing = housePlaying(ctx), room = e => m.rooms[e.room]?.name;
+    const row = (e, more) => houseRow('media', 'music', e ? (e.title || e.app || 'Playing') : 'Nothing playing',
+      e ? [room(e) ? `${room(e)} · ${e.name}` : e.name, more ? `+${more} more` : ''].filter(Boolean).join(' · ') : 'Speakers and TVs', e ? 'lit' : '');
+    if (eachPlayer && playing.length) rows.push(...playing.map(e => row(e, 0).replace('data-key="ph-row-media"', `data-key="ph-row-media-${esc(e.id)}"`)));
+    else rows.push(row(playing[0], playing.length - 1));
   }
   // A washer or dryer that's running, paused, finished (until it's emptied or switched off) or showing an error (3.0.0).
   for (const a of (m.laundry || []).filter(x => laundryBusy(x) && (!x.room || canReachRoom(p, x.room)))) {

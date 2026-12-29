@@ -8815,7 +8815,17 @@ return floorRooms(m).map(([id, name, rs]) => [id, name, arranged(p, `rooms:${id}
 .filter(([, , rs]) => rs.length);
 }
 // \u2500\u2500 src/ui/house.js
-function houseRows(ctx) {
+const housePlaying = ({m, p}) => (hasService(p, 'media') ? playersOn(p, m).map(id => m.entities[id]).filter(e => e.available && e.state === 'playing') : []);
+function houseSummary(ctx) {
+const {m, p} = ctx;
+const alerts = hasService(p, 'alerts') ? ctx.alerts.count : null;
+if (!hasService(p, 'security')) return {alerts, security: null};
+const open = secureOn(ctx);
+const sensors = arranged(p, 'safety', securityLists(m).safety).map(id => m.entities[id]).filter(e => !e.available || e.alarm);
+const other = (ctx.issues || []).filter(i => !/^(common|safety:)/.test(i.key) && i.action !== 'lock' && i.action !== 'close');
+return {alerts, security: {open, count: sensors.length + other.length, names: [...sensors.map(e => e.fullName), ...other.map(i => i.title)]}};
+}
+function houseRows(ctx, {eachPlayer = false} = {}) {
 const {m, p} = ctx, rows = [];
 if (hasService(p, 'rooms')) {
 const on = lightsOn(m, p);
@@ -8824,10 +8834,11 @@ const where = rooms.length > 2 ? `${rooms.slice(0, 2).join(', ')} +${rooms.lengt
 rows.push(houseRow('lights', 'bulb', on.length ? `${on.length} light${on.length === 1 ? '' : 's'} on` : 'All lights off', on.length ? where : 'Every room', on.length ? 'lit' : ''));
 }
 if (hasService(p, 'media')) {
-const playing = playersOn(p, m).map(id => m.entities[id]).filter(e => e.available && e.state === 'playing');
-const first = playing[0], room = first && m.rooms[first.room]?.name;
-rows.push(houseRow('media', 'music', first ? (first.title || first.app || 'Playing') : 'Nothing playing',
-first ? [room ? `${room} \u00b7 ${first.name}` : first.name, playing.length > 1 ? `+${playing.length - 1} more` : ''].filter(Boolean).join(' \u00b7 ') : 'Speakers and TVs', first ? 'lit' : ''));
+const playing = housePlaying(ctx), room = e => m.rooms[e.room]?.name;
+const row = (e, more) => houseRow('media', 'music', e ? (e.title || e.app || 'Playing') : 'Nothing playing',
+e ? [room(e) ? `${room(e)} \u00b7 ${e.name}` : e.name, more ? `+${more} more` : ''].filter(Boolean).join(' \u00b7 ') : 'Speakers and TVs', e ? 'lit' : '');
+if (eachPlayer && playing.length) rows.push(...playing.map(e => row(e, 0).replace('data-key="ph-row-media"', `data-key="ph-row-media-${esc(e.id)}"`)));
+else rows.push(row(playing[0], playing.length - 1));
 }
 for (const a of (m.laundry || []).filter(x => laundryBusy(x) && (!x.room || canReachRoom(p, x.room)))) {
 const fmt = t => timeText(new Date(t), ctx.use24), room = m.rooms[a.room]?.name;
@@ -10736,9 +10747,17 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(i
     <div class="status">${issues.map(alertRow).join('') || '<div class="empty">All clear.</div>'}</div>`;
 }
 function houseSheet(ctx) {
-const n = ctx.issues.length;
-return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? `${n} need${n === 1 ? 's' : ''} attention` : 'Nothing needs attention'}</span></div><span class="end">${closeX}</span></div>
-    ${n ? `<div class="status">${ctx.issues.map(alertRow).join('')}</div>` : ''}${houseRows(ctx)}`;
+const {alerts, security} = houseSummary(ctx), rows = [];
+if (alerts != null) rows.push(houseRow('alerts', alerts ? 'alert' : 'check', alerts ? `${alerts} need${alerts === 1 ? 's' : ''} attention` : 'Nothing needs attention', alerts ? 'Open Alerts' : 'No alerts', alerts ? 'warn' : 'ph-ok'));
+if (security) {
+const {count, names, open} = security, line = secureLine(ctx);
+if (count) rows.push(houseRow('security', 'shieldalert', `${count} security alert${count === 1 ? '' : 's'}`, names.join(', '), 'warn'));
+else if (!open.length) rows.push(houseRow('security', 'shield', lockSettling(ctx.m) || 'All secure', 'Nothing needs attention', 'ph-ok'));
+if (line) rows.push(line);
+}
+const n = (alerts || 0) + (security ? security.count + security.open.length : 0);
+return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? 'Needs a look' : 'All good'}</span></div><span class="end">${closeX}</span></div>
+    ${rows.length ? `<div class="ph-rows">${rows.join('')}</div>` : ''}${houseRows(ctx, {eachPlayer: true})}`;
 }
 const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Buttons', 'Device buttons'];
 function pickerSheet(m, chosen, group, query, pick = null, ids = false) {
@@ -14939,19 +14958,20 @@ return {cls: `clk${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock 
       ${pills}`};
 },
 status: (ctx, id, z) => {
-const iss = ctx.issues || [], lights = lightsOn(ctx.m, ctx.p).length;
-const playing = ctx.m.players.map(x => ctx.m.entities[x]).filter(e => e?.state === 'playing');
-const secure = hasService(ctx.p, 'security'), open = secure ? secureOn(ctx) : [], ignored = new Set(ctx.p.secureIgnored || []);
-const alerts = secure ? iss.filter(i => !((i.action === 'lock' || i.action === 'close') && (ignored.has(i.entities[0]) || open.some(e => e.id === i.entities[0])))) : iss;
-const sec = open.length ? [[open.some(e => e.kind === 'lock') ? 'unlock' : 'garage', secureTitle(open), 'warn']]
-: secure && !alerts.length ? [['shield', lockSettling(ctx.m) || 'All secure', 'good']] : [];
-const rest = [...sec, ...(lights ? [['bulb', `${lights} light${lights === 1 ? '' : 's'} on`, '']] : []), ...playing.slice(0, 1).map(e => ['music', `${e.title || 'Playing'} \u00b7 ${e.name}`, ''])];
-const max = z === 'l' ? 6 : 4;
-const top = alerts.length ? alerts.slice(0, Math.max(1, max - rest.length)).map(i => ['alert', i.title, i.severity])
-: secure && !open.length ? [['check', 'Nothing needs attention', 'good']] : [];
-const lines = [...top, ...rest];
-return {cls: iss.length ? 'tt-attn' : '', label: `Around the house: ${iss.length ? `${iss.length} need attention` : 'all clear'}`,
-body: `${tlHd('home', 'Around the house')}<div class="tt-lines">${(lines.length ? lines : [['check', 'All clear', 'good']]).slice(0, max).map(([ic, t, sev]) => `<div class="tt-li ${sev}">${icon(ic)}<span>${esc(t)}</span></div>`).join('')}</div>`};
+const lights = lightsOn(ctx.m, ctx.p).length, playing = housePlaying(ctx), {alerts, security} = houseSummary(ctx);
+const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+const lines = [];
+if (alerts != null) lines.push(alerts ? ['alert', n(alerts, 'alert', 'alerts'), 'warn'] : ['check', 'Nothing needs attention', 'good']);
+if (security) {
+const {open, count} = security, found = count ? n(count, 'security alert', 'security alerts') : '';
+lines.push(open.length ? [open.some(e => e.kind === 'lock') ? 'unlock' : 'garage', [secureTitle(open), found].filter(Boolean).join(' \u00b7 '), 'warn']
+: found ? ['shieldalert', found, 'warn'] : ['shield', lockSettling(ctx.m) || 'All secure', 'good']);
+}
+if (lights) lines.push(['bulb', `${lights} light${lights === 1 ? '' : 's'} on`, '']);
+if (playing.length) lines.push(['music', playing.length > 1 ? `${playing.length} players playing` : `${playing[0].title || playing[0].app || 'Playing'} \u00b7 ${playing[0].name}`, '']);
+const look = !!alerts || !!(security && (security.count || security.open.length));
+return {cls: look ? 'tt-attn' : '', label: `Around the house: ${lines.map(l => l[1]).join(', ') || 'all clear'}`,
+body: `${tlHd('home', 'Around the house')}<div class="tt-lines">${(lines.length ? lines : [['check', 'All clear', 'good']]).map(([ic, t, sev]) => `<div class="tt-li ${sev}">${icon(ic)}<span>${esc(t)}</span></div>`).join('')}</div>`};
 },
 announce: (ctx, id, z) => {
 const sets = ctx.annSets || [], last = ctx.p.announceLast, hid = ctx.p.hidden?.ann || [];
@@ -22273,7 +22293,7 @@ return this._render();
 }
 case 'open-room': this._sheet = {type: 'room', room: el.dataset.room}; return this._render();
 case 'lights-on': this._sheet = {type: 'lights-on', ids: lightsOn(m, this._profile).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
-case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id)}; return this._render();
+case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
 case 'son-all': {
 const list = secureOn(this._ctx()), locks = list.filter(x => x.kind === 'lock'), gars = list.filter(x => x.kind !== 'lock');
 if (!list.length) return this._toast('Everything is already locked and closed', 'shield');

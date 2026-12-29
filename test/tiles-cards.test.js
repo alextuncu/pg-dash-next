@@ -280,19 +280,26 @@ test('a speaker’s tile: a slide turns the volume, its cover soft behind it on 
 
 test('the Around the house tile opens a popup with Classic’s lines', async () => {
   assert.equal(cardById('status').open, 'house-sheet');
-  const h = await demo(), issue = {key: 'x', title: 'Smoke!', detail: '', severity: 'bad', entities: []};
-  const html = houseSheet(ctxOf(h, prof(), LAYOUTS.m, {issues: [issue]}));
-  assert.match(html, /1 needs attention/);
-  assert.match(html, /Smoke!/);
+  const h = await demo();
+  const html = houseSheet(ctxOf(h, prof()));
   assert.match(html, /data-act="lights-on"/);
   assert.match(html, /data-act="nav" data-v="media"/);
-  assert.match(houseSheet(ctxOf(h, prof())), /Nothing needs attention/);
 });
 
-test('the Around the house tile says when nothing needs attention and all is secure, and never both with an alert', async () => {
-  const h = await demo(), body = issues => TILE_VIEWS.status(ctxOf(h, prof(), LAYOUTS.m, {issues}), 'status', 'w').body;
-  assert.match(body([]), /Nothing needs attention[\s\S]*All secure/);
-  const alarm = body([{key: 'x', title: 'Smoke!', severity: 'bad', entities: []}]);
-  assert.match(alarm, /Smoke!/);
-  assert.doesNotMatch(alarm, /All secure|Nothing needs attention/);
+test('Around the house counts alerts and security as their pages do, and gives each player its own line', async () => {
+  const h = await demo(), alerts = {count: 5};
+  const sensor = {id: 'binary_sensor.leak', fullName: 'Leak sensor', kind: 'safety', available: false};
+  const player = (id, name) => ({id, name, kind: 'media', available: true, state: 'playing', title: `${name} song`, features: 0});
+  const m = {...h.m, safety: [sensor.id], players: ['media_player.a', 'media_player.b'],
+    entities: {...h.m.entities, [sensor.id]: sensor, 'media_player.a': player('media_player.a', 'Ann'), 'media_player.b': player('media_player.b', 'Bob')}};
+  const ctx = ctxOf({...h, m}, prof(), LAYOUTS.m, {alerts});
+  const tile = TILE_VIEWS.status(ctx, 'status', 'w').body, sheet = houseSheet(ctx);
+  assert.match(tile, /5 alerts[\s\S]*1 security alert/);
+  assert.match(tile, /2 players playing/);
+  assert.doesNotMatch(tile, /All secure|Nothing needs attention/);
+  assert.match(sheet, /data-v="alerts"[\s\S]*5 need attention/);
+  assert.match(sheet, /data-v="security"[\s\S]*1 security alert[\s\S]*Leak sensor/);
+  assert.match(sheet, /Ann song[\s\S]*Bob song/);
+  const calm = TILE_VIEWS.status(ctxOf({...h, m: {...m, safety: []}}, prof()), 'status', 'w').body;
+  assert.match(calm, /Nothing needs attention[\s\S]*All secure/);
 });
