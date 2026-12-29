@@ -13562,6 +13562,9 @@ select.field option,select.field optgroup{background:var(--glass-solid);color:va
 .pg[data-kb]:not([data-layout=phone]) #sheet-root .sheet{top:calc((100% - var(--kb,0px)) / 2);max-height:calc(100% - 40px - var(--kb,0px))}   /* 190: centered in what the keyboard leaves */
 /* GitHub #41: the popup's floating Close, once it's scrolled past its heading (sheetFloatX). Sticky with no height, so nothing moves. */
 #sheet-root .sheet-fx{position:sticky;top:10px;height:0;z-index:9;display:flex;justify-content:flex-end;pointer-events:none;opacity:0;transition:opacity .18s}
+#sheet-root .sheet-fx.has-back{justify-content:space-between}   /* 194: Back on the left, X on the right */
+.sheet-h.has-back>.sheet-back{flex:none}
+.sheet-h.sheet-h-bare{margin-bottom:6px}
 #sheet-root .sheet[data-scrolled] .sheet-fx{opacity:1}
 #sheet-root .sheet.s-artwork>.sheet-fx{display:none}
 #sheet-root .sheet[data-scrolled] .sheet-fx>button{pointer-events:auto}
@@ -20715,7 +20718,12 @@ if (s.tile) html = withTileGroup(html, tileGroup(ctx, s.tile));
 const fresh = !root.querySelector('.sheet');
 if (fresh) root.innerHTML = '<div class="scrim" data-act="close-sheet"></div><div class="sheet" role="dialog"></div>';
 const sheet = root.querySelector('.sheet');
-html = sheetFloatX + html;
+const ownBack = /data-act="bback"/.test(html);
+if (s.back && !ownBack) {
+const bk = `<button class="iconbtn sheet-back" data-act="sheet-back" aria-label="Back">${icon('back')}</button>`;
+html = html.includes('<div class="sheet-h">') ? html.replace('<div class="sheet-h">', `<div class="sheet-h has-back">${bk}`) : `<div class="sheet-h has-back sheet-h-bare">${bk}</div>${html}`;
+}
+html = (s.back || ownBack ? sheetFloatX.replace('<div class="sheet-fx">', `<div class="sheet-fx has-back"><button class="iconbtn" data-act="${ownBack ? 'bback' : 'sheet-back'}" aria-label="Back" tabindex="-1">${icon('back')}</button>`) : sheetFloatX) + html;
 if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
 sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
 if (s.type === 'player' && sheet.style.getPropertyValue('--sp-art')) sheet.classList.add('sp-fit');
@@ -22126,7 +22134,8 @@ case 'close-sheet':
 if (this._sheet?.type === 'tile-add' && !this._profile.locked && (cleanTiles(this._profile.tiles).seen || []).length < CARD_REG.length) { const t = cleanTiles(this._profile.tiles); this._sheet = null; return this._save({tiles: {...t, seen: CARD_REG.map(c => c.id)}}); }
 if (this._sheet?.type === 'hapage') { this._healthCache = null; this._loadRepairs(); }
 if (this._sheet?.type === 'ann-pick' && this._arrange?.startsWith('ann:')) { this._arrange = null; this._html = null; }
-this._sheet = this._sheet?.back || null; return this._render();
+this._sheet = el?.matches?.('.scrim') || el?.closest?.('.sheet-h, .sheet-fx') ? null : this._sheet?.back || null; return this._render();
+case 'sheet-back': this._sheet = this._sheet?.back || null; return this._render();
 case 'more': return this._moreInfo(id);
 case 'ptz-go': case 'ptz-patrol': {
 const pz = m.ptzItems?.[id], cam = pz && m.entities[pz.cam];

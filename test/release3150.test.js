@@ -106,3 +106,12 @@ test('193: Find a Device offers a room for a script without one; placed, it is o
   assert.ok(placed.m.rooms.kid.scenes.includes('script.story_time'));
   assert.equal(whereIs(placed, 'script.story_time').state, 'on');
 });
+
+test('194: a popup over another has Back; X and a tap outside close all, Cancel inside still steps back; the browser’s own Back wins', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(idx, /case 'sheet-back': this\._sheet = this\._sheet\?\.back \|\| null;/);
+  assert.match(idx, /this\._sheet = el\?\.matches\?\.\('\.scrim'\) \|\| el\?\.closest\?\.\('\.sheet-h, \.sheet-fx'\) \? null : this\._sheet\?\.back \|\| null;/);
+  assert.match(idx, /if \(s\.back && !ownBack\)/, 'no second Back beside the media browser’s folder Back');
+  assert.match(idx, /data-act="\$\{ownBack \? 'bback' : 'sheet-back'\}"/);
+});

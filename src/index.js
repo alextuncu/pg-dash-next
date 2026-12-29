@@ -2458,7 +2458,13 @@ class PgDash extends HTMLElement {
     const fresh = !root.querySelector('.sheet');
     if (fresh) root.innerHTML = '<div class="scrim" data-act="close-sheet"></div><div class="sheet" role="dialog"></div>';
     const sheet = root.querySelector('.sheet');
-    html = sheetFloatX + html;   // GitHub #41
+    // 194: a popup opened from another one gets a Back button at the top left, to the one before; X and a tap outside close them all.
+    const ownBack = /data-act="bback"/.test(html);   // the media browser's own Back, a folder up, comes first
+    if (s.back && !ownBack) {
+      const bk = `<button class="iconbtn sheet-back" data-act="sheet-back" aria-label="Back">${icon('back')}</button>`;
+      html = html.includes('<div class="sheet-h">') ? html.replace('<div class="sheet-h">', `<div class="sheet-h has-back">${bk}`) : `<div class="sheet-h has-back sheet-h-bare">${bk}</div>${html}`;
+    }
+    html = (s.back || ownBack ? sheetFloatX.replace('<div class="sheet-fx">', `<div class="sheet-fx has-back"><button class="iconbtn" data-act="${ownBack ? 'bback' : 'sheet-back'}" aria-label="Back" tabindex="-1">${icon('back')}</button>`) : sheetFloatX) + html;   // GitHub #41
     if (fresh) sheet.addEventListener('scroll', () => sheetScrolled(sheet), {passive: true});
     sheet.className = `sheet s-${s.type} ${s.type === 'room' ? 'room-sheet' : s.type === 'browse' ? 'browse-sheet' : s.type === 'weather' ? `wx-sheet${hasService(this._profile, 'weather') ? ' wx-lite' : ''}` : s.type === 'person' || s.type === 'car-map' ? 'person-sheet' : s.type === 'hapage' ? 'hapage-sheet' : s.type === 'mic' ? 'mic-sheet' : s.type === 'more' ? 'more-sheet' : s.type === 'history' || s.type === 'car-hist' ? 'hist-sheet' : ''}`;
     if (s.type === 'player' && sheet.style.getPropertyValue('--sp-art')) sheet.classList.add('sp-fit');   // 3.10.1: keep the fitted artwork between redraws
@@ -4068,7 +4074,9 @@ class PgDash extends HTMLElement {
         if (this._sheet?.type === 'tile-add' && !this._profile.locked && (cleanTiles(this._profile.tiles).seen || []).length < CARD_REG.length) { const t = cleanTiles(this._profile.tiles); this._sheet = null; return this._save({tiles: {...t, seen: CARD_REG.map(c => c.id)}}); }   // the Add panel has been seen: nothing in it is New any more
         if (this._sheet?.type === 'hapage') { this._healthCache = null; this._loadRepairs(); }   // a repair or backup may have been dealt with
         if (this._sheet?.type === 'ann-pick' && this._arrange?.startsWith('ann:')) { this._arrange = null; this._html = null; }   // moving speakers in the picker ends with it
-        this._sheet = this._sheet?.back || null; return this._render();
+        // 194: the X at the top and a tap outside close every popup; a Cancel or Done inside one still goes back a step.
+        this._sheet = el?.matches?.('.scrim') || el?.closest?.('.sheet-h, .sheet-fx') ? null : this._sheet?.back || null; return this._render();
+      case 'sheet-back': this._sheet = this._sheet?.back || null; return this._render();   // 194: one step back
       case 'more': return this._moreInfo(id);
       // A PTZ camera (ptz.js): go to a position, start or stop a patrol, person tracking, and adding a position by its name.
       case 'ptz-go': case 'ptz-patrol': {
