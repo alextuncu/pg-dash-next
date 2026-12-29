@@ -9,10 +9,10 @@ export function bellBar(b) {
 }
 
 /** A doorbell with no camera found: its name, and that there's no picture. */
-export function bellSheet(b) {
+export function bellSheet(b, buttons = '') {
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('bell')}</span><div><h2>${esc(b.name)}</h2><span>Someone’s at the door</span></div>
     <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
-    ${bellBar(b)}<div class="empty">${icon('camera')}<div>No picture · choose its camera in Settings → Security → Doorbell</div></div>
+    ${bellBar(b)}${buttons}<div class="empty">${icon('camera')}<div>No picture · choose its camera in Settings → Security → Doorbell</div></div>
     <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
 }
 
@@ -22,4 +22,5 @@ export const BELL_CSS = `
 #sheet-root .bell-bar>div{display:flex;flex-direction:column;min-width:0;flex:1}
 #sheet-root .bell-bar b{font-size:16px}#sheet-root .bell-bar span{color:var(--ink2);font-size:13px}
 #sheet-root .bell-bar .chip{flex:none}
+#sheet-root .bell-sc{margin:0 0 12px}#sheet-root .bell-sc .csc-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 `;

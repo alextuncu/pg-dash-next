@@ -1,7 +1,7 @@
 // Settings for this display: an overview that lists every section with its current state, and one page per section (SETTINGS_PAGES).
 // Device holds what applies to the whole display; Pages & features has one section for each part of the dashboard with settings
 // of its own. Wide screens show the list and the open section side by side; the rest show one at a time, with Back.
-import {doorbells, BELL_SECS} from '../core/doorbell.js';
+import {doorbells, BELL_SECS, BELL_MAX} from '../core/doorbell.js';
 import {CAP_ALERTS_URL} from '../core/wxalerts.js';
 import {tilesSettings} from './tiles.js';
 import {cleanTiles, tilesOn} from '../core/tileset.js';
@@ -779,6 +779,7 @@ function doorbellCard(ctx) {
     ${bells.length > 1 ? `<div class="set-row"><div><b>Doorbell</b><span>${d.id ? 'Only this one' : 'Any of them · the latest ring shows'}</span></div><select class="field" data-bell="id" aria-label="Doorbell">${opt('', 'Every doorbell', d.id || '')}${bells.map(b => opt(b.id, b.name, d.id)).join('')}</select></div>` : ''}
     <div class="set-row"><div><b>Camera</b><span>${d.cam ? 'Chosen here' : 'Found by itself: the doorbell’s own, else one in its room'}</span></div><select class="field" data-bell="cam" aria-label="Doorbell camera">${opt('', 'Automatic', d.cam || '')}${cams.map(e => opt(e.id, e.fullName || e.name, d.cam)).join('')}</select></div>
     <div class="set-row"><div><b>Stays open</b><span>Then the display goes back to where it was · a pin keeps it open</span></div><div class="seg">${BELL_SECS.map(s => `<button data-act="bell-secs" data-v="${s}" aria-pressed="${d.secs === s}">${s < 60 ? `${s} s` : `${s / 60} min`}</button>`).join('')}</div></div>
+    <div class="set-row inline"><div><b>Buttons</b><span>${d.buttons?.length ? `${d.buttons.length} of ${BELL_MAX} under the camera · locks and garages ask first` : `Up to ${BELL_MAX} under the camera: a lock, the gate, the porch light`}</span></div><button class="chip" data-act="bell-buttons">${icon('plus')}Choose</button></div>
     <div class="set-row inline"><div><b>Try it</b><span>Shows it now, as a ring would</span></div><button class="chip" data-act="bell-test">${icon('bell')}Try it</button></div>`, {key: 'bell-set'});
 }
 

@@ -31,7 +31,7 @@ import {RR, roomReadings, rrSection} from './core/roomclimate.js';
 import {HOME_CARD_INFO} from './ui/cards.js';
 import {watchingNow, watchClearPatch} from './core/watching.js';
 import {tileFits, suggestSwap, placeTiles, dropTile, tileDims} from './core/tiles.js';
-import {airvacSheet, iconSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
+import {bellButtonsPart, airvacSheet, iconSheet, PG_LEAD, sheetFloatX, lightSheet, lightPaneTab, fanSheet, coverSheet, roomSheet, alertsSheet, pickerSheet, pickerList, menuSheet, confirmSheet, micSheet, cameraSheet, ptzAddSheet, camScIds, roomCams, roomCamsSheet} from './ui/sheets.js';
 import {humidifierCalls, vacuumCalls} from './core/airvac.js';
 import {ptzPresetCalls, ptzPatrolCalls, ptzTrackCalls, presetProblem} from './core/ptz.js';
 import {camStatus, probeStream} from './core/camstatus.js';
@@ -77,7 +77,7 @@ import {addPlayersSheet, addPlayersList, playerInfoSheet, homeRoomSheet, cameraP
 import {playerPickerSheet, mediaPickSheet, groupSheet, browseSheet, volumeFromSheet, BROWSE_LIMIT} from './ui/player.js';
 import {browserInfo} from './core/browser.js';
 import {noteError, caughtErrors, bugReport, houseNames} from './core/bugreport.js';
-import {doorbells, bellCamera, rang, watchedBells, cleanDoorbell} from './core/doorbell.js';
+import {doorbells, bellCamera, rang, watchedBells, cleanDoorbell, BELL_MAX} from './core/doorbell.js';
 import {bellBar, bellSheet} from './ui/doorbell.js';
 import {weatherSheet, renderWeather, wxDaySheet} from './ui/weather.js';
 import {hasAlertSource} from './core/wxalerts.js';
@@ -2303,9 +2303,10 @@ class PgDash extends HTMLElement {
     else if (s.type === 'camera') {
       html = cameraSheet(ctx, s.id, this._camNow(ctx.m), this._ptzMoving?.until > Date.now() ? this._ptzMoving.id : null);
       if (!html) { this._sheet = null; return this._renderSheet(ctx); }
-      if (s.bell) html = html.replace('<div class="cv-body', `${bellBar(s.bell)}<div class="cv-body`);   // 178: someone rang
+      if (s.bell) html = html.replace('<div class="cv-body', `${bellBar(s.bell)}${bellButtonsPart(ctx)}<div class="cv-body`);   // 178: someone rang; 179: its buttons
     }
-    else if (s.type === 'bell') html = bellSheet(s.bell);   // 178: a doorbell without a camera
+    else if (s.type === 'bell') html = bellSheet(s.bell, bellButtonsPart(ctx));   // 178: a doorbell without a camera
+    else if (s.type === 'picker' && s.target === 'bell') html = pickerSheet(ctx.m, ctx.p.doorbell.buttons.filter(id => ctx.m.entities[id]), s.group, s.q, {title: 'Doorbell buttons', note: `Under the doorbell’s camera · <b>${ctx.p.doorbell.buttons.length}</b> of up to ${BELL_MAX} · this display`, source: 'camera'}, ctx.p.showIds);
     else if (s.type === 'alarms') html = alarmsSheet(ctx, s);
     else if (s.type === 'hacards') html = haCardsSheet(ctx);
     else if (s.type === 'fam-item') html = famItemSheet(ctx, s);
@@ -4164,6 +4165,7 @@ class PgDash extends HTMLElement {
         this._sheet = el?.matches?.('.scrim') || el?.closest?.('.sheet-h, .sheet-fx') ? null : this._sheet?.back || null; return this._render();
       case 'sheet-back': if (this._sheet?.bell) this._bellRelease(); this._sheet = this._sheet?.back || null; return this._render();   // 194: one step back
       case 'bell-on': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, on: !this._profile.doorbell?.on})});   // 178: Settings → Security → Doorbell
+      case 'bell-buttons': this._sheet = {type: 'picker', target: 'bell', group: 'Lights', q: ''}; return this._render();   // 179
       case 'bell-secs': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, secs: +el.dataset.v})});
       case 'bell-test': { const set = this._profile.doorbell, b = doorbells(this._hass.states, this._finder().registry).find(x => !set.id || x.id === set.id);
         if (!b) return this._toast('No doorbell in Home Assistant', 'alert');
@@ -4688,6 +4690,11 @@ class PgDash extends HTMLElement {
           const acts = clockActionItems(this._ctx()).map(x => x.id), had = acts.includes(id);
           if (!had && acts.length >= CLOCK_MAX_ACTIONS) return this._toast(`Up to ${CLOCK_MAX_ACTIONS} quick actions · remove one first`, 'alert');
           return this._save({clock: {...this._profile.clock, actions: had ? acts.filter(x => x !== id) : [...acts, id]}});
+        }
+        if (this._sheet?.target === 'bell') {   // 179
+          const d = this._profile.doorbell, list = d.buttons.filter(x => this._model.entities[x]), had = list.includes(id);
+          if (!had && list.length >= BELL_MAX) return this._toast(`Up to ${BELL_MAX} doorbell buttons · remove one first`, 'alert');
+          return this._save({doorbell: cleanDoorbell({...d, buttons: had ? list.filter(x => x !== id) : [...list, id]})});
         }
         if (this._sheet?.target === 'camera') {
           const cam = this._sheet.cam, list = camScIds(this._ctx(), cam), had = list.includes(id);

@@ -2751,11 +2751,13 @@ return [i % 3 - 1, Math.floor(i / 3) - 1];
 }
 // \u2500\u2500 src/core/doorbell.js
 const BELL_SECS = [15, 30, 60, 120];
-const BELL_DEFAULT = {on: false, id: null, cam: null, secs: 60};
+const BELL_DEFAULT = {on: false, id: null, cam: null, secs: 60, buttons: []};
+const BELL_MAX = 4;
 function cleanDoorbell(v) {
 const d = v && typeof v === 'object' ? v : {};
 const id = s => (typeof s === 'string' && /^[a-z_]+\.[\w]+$/.test(s) ? s : null);
-return {on: d.on === true, id: id(d.id), cam: id(d.cam), secs: BELL_SECS.includes(d.secs) ? d.secs : 60};
+const buttons = [...new Set((Array.isArray(d.buttons) ? d.buttons : []).filter(x => id(x)))].slice(0, BELL_MAX);
+return {on: d.on === true, id: id(d.id), cam: id(d.cam), secs: BELL_SECS.includes(d.secs) ? d.secs : 60, buttons};
 }
 const isBell = (id, s) => s?.attributes?.device_class === 'doorbell' && (id.startsWith('event.') || id.startsWith('binary_sensor.'));
 function doorbells(states = {}, registry = new Map()) {
@@ -10138,7 +10140,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -10822,6 +10824,10 @@ const {m, p} = ctx, ids = camScIds(ctx, cam.id), admin = !!ctx.admin && !p.locke
 if (!ids.length && !admin) return '';
 const add = admin && ids.length < CAM_SC_MAX && ctx.arrange !== sec ? `<button class="chip ghost" data-act="cam-sc-add" data-id="${esc(cam.id)}">${icon('plus')}Add favorite</button>` : '';
 return `<div class="cv-sc csc" data-key="cv-sc">${ids.length ? `<div class="sect-t">Favorites</div><div class="shortcuts csc-list" ${sectionAttr(sec)}>${ids.map(id => camShortcut(ctx, sec, m.entities[id])).join('')}</div>` : ''}${add ? `<div class="cv-more">${add}</div>` : ''}</div>`;
+}
+function bellButtonsPart(ctx) {
+const ids = (ctx.p.doorbell?.buttons || []).filter(id => ctx.m.entities[id]);
+return ids.length ? `<div class="cv-sc csc bell-sc" data-key="bell-sc"><div class="csc-list shortcuts">${ids.map(id => camShortcut(ctx, 'bell-sc', ctx.m.entities[id])).join('')}</div></div>` : '';
 }
 const CAM_SC_STATE = {locked: 'Locked', unlocked: 'Unlocked', locking: 'Locking\u2026', unlocking: 'Unlocking\u2026', jammed: 'Jammed', open: 'Open', closed: 'Closed', opening: 'Opening\u2026', closing: 'Closing\u2026'};
 function camShortcut(ctx, sec, e) {
@@ -12232,10 +12238,10 @@ function bellBar(b) {
 return `<div class="bell-bar" role="alert">${icon('bell')}<div><b>${esc(b.name)}</b><span>Someone\u2019s at the door</span></div>
     <button class="chip${b.pinned ? ' on' : ''}" data-act="bell-pin" aria-pressed="${!!b.pinned}">${icon('pin')}${b.pinned ? 'Stays open' : 'Keep open'}</button></div>`;
 }
-function bellSheet(b) {
+function bellSheet(b, buttons = '') {
 return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('bell')}</span><div><h2>${esc(b.name)}</h2><span>Someone\u2019s at the door</span></div>
     <span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
-    ${bellBar(b)}<div class="empty">${icon('camera')}<div>No picture \u00b7 choose its camera in Settings \u2192 Security \u2192 Doorbell</div></div>
+    ${bellBar(b)}${buttons}<div class="empty">${icon('camera')}<div>No picture \u00b7 choose its camera in Settings \u2192 Security \u2192 Doorbell</div></div>
     <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
 }
 const BELL_CSS = `
@@ -12244,6 +12250,7 @@ const BELL_CSS = `
 #sheet-root .bell-bar>div{display:flex;flex-direction:column;min-width:0;flex:1}
 #sheet-root .bell-bar b{font-size:16px}#sheet-root .bell-bar span{color:var(--ink2);font-size:13px}
 #sheet-root .bell-bar .chip{flex:none}
+#sheet-root .bell-sc{margin:0 0 12px}#sheet-root .bell-sc .csc-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 `;
 // \u2500\u2500 src/core/ksalarms.js
 const KS_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -17282,6 +17289,7 @@ return setCard('Doorbell', `${on}
     ${bells.length > 1 ? `<div class="set-row"><div><b>Doorbell</b><span>${d.id ? 'Only this one' : 'Any of them \u00b7 the latest ring shows'}</span></div><select class="field" data-bell="id" aria-label="Doorbell">${opt('', 'Every doorbell', d.id || '')}${bells.map(b => opt(b.id, b.name, d.id)).join('')}</select></div>` : ''}
     <div class="set-row"><div><b>Camera</b><span>${d.cam ? 'Chosen here' : 'Found by itself: the doorbell\u2019s own, else one in its room'}</span></div><select class="field" data-bell="cam" aria-label="Doorbell camera">${opt('', 'Automatic', d.cam || '')}${cams.map(e => opt(e.id, e.fullName || e.name, d.cam)).join('')}</select></div>
     <div class="set-row"><div><b>Stays open</b><span>Then the display goes back to where it was \u00b7 a pin keeps it open</span></div><div class="seg">${BELL_SECS.map(s => `<button data-act="bell-secs" data-v="${s}" aria-pressed="${d.secs === s}">${s < 60 ? `${s} s` : `${s / 60} min`}</button>`).join('')}</div></div>
+    <div class="set-row inline"><div><b>Buttons</b><span>${d.buttons?.length ? `${d.buttons.length} of ${BELL_MAX} under the camera \u00b7 locks and garages ask first` : `Up to ${BELL_MAX} under the camera: a lock, the gate, the porch light`}</span></div><button class="chip" data-act="bell-buttons">${icon('plus')}Choose</button></div>
     <div class="set-row inline"><div><b>Try it</b><span>Shows it now, as a ring would</span></div><button class="chip" data-act="bell-test">${icon('bell')}Try it</button></div>`, {key: 'bell-set'});
 }
 function securityPage(ctx) {
@@ -20743,9 +20751,10 @@ else if (s.type === 'import') html = importSheet(s, {m: ctx.m, p: ctx.p, plan: s
 else if (s.type === 'camera') {
 html = cameraSheet(ctx, s.id, this._camNow(ctx.m), this._ptzMoving?.until > Date.now() ? this._ptzMoving.id : null);
 if (!html) { this._sheet = null; return this._renderSheet(ctx); }
-if (s.bell) html = html.replace('<div class="cv-body', `${bellBar(s.bell)}<div class="cv-body`);
+if (s.bell) html = html.replace('<div class="cv-body', `${bellBar(s.bell)}${bellButtonsPart(ctx)}<div class="cv-body`);
 }
-else if (s.type === 'bell') html = bellSheet(s.bell);
+else if (s.type === 'bell') html = bellSheet(s.bell, bellButtonsPart(ctx));
+else if (s.type === 'picker' && s.target === 'bell') html = pickerSheet(ctx.m, ctx.p.doorbell.buttons.filter(id => ctx.m.entities[id]), s.group, s.q, {title: 'Doorbell buttons', note: `Under the doorbell\u2019s camera \u00b7 <b>${ctx.p.doorbell.buttons.length}</b> of up to ${BELL_MAX} \u00b7 this display`, source: 'camera'}, ctx.p.showIds);
 else if (s.type === 'alarms') html = alarmsSheet(ctx, s);
 else if (s.type === 'hacards') html = haCardsSheet(ctx);
 else if (s.type === 'fam-item') html = famItemSheet(ctx, s);
@@ -22391,6 +22400,7 @@ if (this._sheet?.bell) this._bellRelease();
 this._sheet = el?.matches?.('.scrim') || el?.closest?.('.sheet-h, .sheet-fx') ? null : this._sheet?.back || null; return this._render();
 case 'sheet-back': if (this._sheet?.bell) this._bellRelease(); this._sheet = this._sheet?.back || null; return this._render();
 case 'bell-on': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, on: !this._profile.doorbell?.on})});
+case 'bell-buttons': this._sheet = {type: 'picker', target: 'bell', group: 'Lights', q: ''}; return this._render();
 case 'bell-secs': return this._save({doorbell: cleanDoorbell({...this._profile.doorbell, secs: +el.dataset.v})});
 case 'bell-test': { const set = this._profile.doorbell, b = doorbells(this._hass.states, this._finder().registry).find(x => !set.id || x.id === set.id);
 if (!b) return this._toast('No doorbell in Home Assistant', 'alert');
@@ -22899,6 +22909,11 @@ if (this._sheet?.target === 'clock') {
 const acts = clockActionItems(this._ctx()).map(x => x.id), had = acts.includes(id);
 if (!had && acts.length >= CLOCK_MAX_ACTIONS) return this._toast(`Up to ${CLOCK_MAX_ACTIONS} quick actions \u00b7 remove one first`, 'alert');
 return this._save({clock: {...this._profile.clock, actions: had ? acts.filter(x => x !== id) : [...acts, id]}});
+}
+if (this._sheet?.target === 'bell') {
+const d = this._profile.doorbell, list = d.buttons.filter(x => this._model.entities[x]), had = list.includes(id);
+if (!had && list.length >= BELL_MAX) return this._toast(`Up to ${BELL_MAX} doorbell buttons \u00b7 remove one first`, 'alert');
+return this._save({doorbell: cleanDoorbell({...d, buttons: had ? list.filter(x => x !== id) : [...list, id]})});
 }
 if (this._sheet?.target === 'camera') {
 const cam = this._sheet.cam, list = camScIds(this._ctx(), cam), had = list.includes(id);
