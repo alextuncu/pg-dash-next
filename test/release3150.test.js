@@ -22,3 +22,15 @@ test('187: a lock still guesses as a lock, a clock does not', () => {
   assert.notEqual(guessIcon({kind: 'action', domain: 'script', name: 'Alarm clock', id: 'script.alarm_clock'}), 'lock');
   assert.equal(guessIcon({kind: 'action', domain: 'script', name: 'Open door', id: 'script.open'}), 'lock');
 });
+
+test('188: a Cielo-style "Gym HVAC" in the Gym keeps its full name; zone placeholders still take the room', async () => {
+  const {buildModel} = await import('../src/core/model.js');
+  const t = name => ({state: 'cool', attributes: {friendly_name: name, current_temperature: 22, temperature: 21, hvac_modes: ['cool', 'off']}});
+  const ha = {states: {'climate.gym_hvac': t('Gym HVAC'), 'climate.z': t('Den NativeZone'), 'climate.lr': t('Living Room Thermostat')},
+    areas: [{area_id: 'gym', name: 'Gym'}, {area_id: 'den', name: 'Den'}, {area_id: 'living', name: 'Living Room'}],
+    entities: [{entity_id: 'climate.gym_hvac', area_id: 'gym'}, {entity_id: 'climate.z', area_id: 'den'}, {entity_id: 'climate.lr', area_id: 'living'}], devices: []};
+  const m = buildModel(ha, {names: {}});
+  assert.equal(m.entities['climate.gym_hvac'].name, 'Gym HVAC');
+  assert.equal(m.entities['climate.z'].name, 'Den Thermostat');
+  assert.equal(m.entities['climate.lr'].name, 'Living Room Thermostat');
+});
