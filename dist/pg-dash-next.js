@@ -10735,6 +10735,11 @@ function alertsSheet(issues) {
 return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon('alert')}</span><div><h2>Needs attention</h2><span>${issues.length} item${issues.length === 1 ? '' : 's'}</span></div><span class="end">${closeX}</span></div>
     <div class="status">${issues.map(alertRow).join('') || '<div class="empty">All clear.</div>'}</div>`;
 }
+function houseSheet(ctx) {
+const n = ctx.issues.length;
+return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? `${n} need${n === 1 ? 's' : ''} attention` : 'Nothing needs attention'}</span></div><span class="end">${closeX}</span></div>
+    ${n ? `<div class="status">${ctx.issues.map(alertRow).join('')}</div>` : ''}${houseRows(ctx)}`;
+}
 const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Buttons', 'Device buttons'];
 function pickerSheet(m, chosen, group, query, pick = null, ids = false) {
 const src = pick ? pick.source || null : 'shortcuts', GROUPS = src === 'climate' ? CLIMATE_PICKS : src === 'camera' ? CAM_PICKS : src === 'pgbutton' ? PG_PICKS : src === 'lightmon' ? ['Lights'] : src === 'shortcuts' ? SC_PICKS : PICKER_GROUPS;
@@ -14618,7 +14623,7 @@ const runItem = (m, what) => e => ({id: e.id, name: e.fullName || e.name, sub: [
 const shade = e => e.kind === 'cover' && !e.access, gate = e => e.kind === 'cover' && !!e.access;
 const CARD_REG = [
 {id: 'clock', name: 'Clock', icon: 'clock', sizes: 'swl', kind: 'House', open: 'clock-tools', menu: 'tile-card', match: id => id === 'clock', items: () => one('clock', 'Clock', 'Time, timers and what\u2019s running')},
-{id: 'status', name: 'Around the house', icon: 'home', sizes: 'wl', kind: 'House', open: 'alerts', menu: 'tile-card', match: id => id === 'status', items: () => one('status', 'Around the house', 'What needs attention, lights on, what\u2019s playing')},
+{id: 'status', name: 'Around the house', icon: 'home', sizes: 'wl', kind: 'House', open: 'house-sheet', menu: 'tile-card', match: id => id === 'status', items: () => one('status', 'Around the house', 'What needs attention, lights on, what\u2019s playing')},
 {id: 'sc', name: 'Favorites', icon: 'grid', sizes: 'wl', kind: 'House', open: 'tiles-open', menu: 'tile-card', match: id => id === 'sc', available: ({p}) => p.shortcuts.length > 0, items: () => one('sc', 'Shortcuts', 'Scripts, scenes and more')},
 {id: 'energy', name: 'Energy', icon: 'bolt', sizes: 'swl', kind: 'House', open: 'tiles-open', menu: 'tile-card', match: id => id === 'energy', available: ({p, energy, states}) => !!energyParts(p.energy ? p : {...p, energy: 'auto'}, energy?.rates, states), items: () => one('energy', 'Energy', 'Power now and the last six hours')},
 {id: 'announce', name: 'Announcements', icon: 'megaphone', sizes: 'swl', kind: 'House', open: 'nav', page: 'announce', menu: 'tile-card', match: id => id === 'announce', available: ({p, annInstalled}) => !!annInstalled && hasService(p, 'announce'), items: () => one('announce', 'Announcements', 'Speaker groups and Announce')},
@@ -20913,6 +20918,7 @@ if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
 }
 else if (s.type === 'mic') { if (ctx.mic.status === 'none') { this._sheet = null; return this._renderSheet(ctx); } html = micSheet(ctx.mic); }
 else if (s.type === 'alerts') html = alertsSheet(ctx.issues);
+else if (s.type === 'house') html = houseSheet(ctx);
 else if (s.type === 'issue') {
 html = issueMenuSheet(ctx, s.key);
 if (!html) { this._sheet = null; return this._renderSheet(ctx); }
@@ -22219,7 +22225,7 @@ const sec = `sensors:${room}`, hidden = this._profile.hidden[sec]?.includes(id);
 return this._setChoice('roomSensors', `${room}|${kind}`, id || null, id === 'none' ? `${name} shows no ${kind} here` : id ? `${name}\u2019s ${kind} comes from ${this._haName(id)}` : `${name}\u2019s ${kind} is automatic`, hidden ? hidePatch(this._profile, sec, id, false) : {});
 }
 case 'laundry-add': this._sheet = {type: 'laundry-add', q: ''}; return this._render();
-case 'laundry-open': this._sheet = {type: 'laundry', id, back: this._sheet?.type === 'laundry-add' ? this._sheet : null}; return this._render();
+case 'laundry-open': this._sheet = {type: 'laundry', id, back: ['laundry-add', 'house'].includes(this._sheet?.type) ? this._sheet : null}; return this._render();
 case 'laundry-set': {
 const k = el.dataset.k, v = el.dataset.v || null, cur = {...this._profile.laundryPicks[id]}, name = this._laundryInfo(id)?.name || 'It';
 if (v) cur[k] = v; else delete cur[k];
@@ -22259,7 +22265,7 @@ if (s?.patch) this._optimistic(s.eid, s.patch);
 return this._render();
 }
 case 'open-room': this._sheet = {type: 'room', room: el.dataset.room}; return this._render();
-case 'lights-on': this._sheet = {type: 'lights-on', ids: lightsOn(m, this._profile).map(x => x.id)}; return this._render();
+case 'lights-on': this._sheet = {type: 'lights-on', ids: lightsOn(m, this._profile).map(x => x.id), back: this._sheet?.type === 'house' ? this._sheet : null}; return this._render();
 case 'secure-on': this._sheet = {type: 'secure-on', ids: secureOn(this._ctx()).map(x => x.id)}; return this._render();
 case 'son-all': {
 const list = secureOn(this._ctx()), locks = list.filter(x => x.kind === 'lock'), gars = list.filter(x => x.kind !== 'lock');
@@ -22991,6 +22997,7 @@ case 'hist-retry': if (this._sheet?.type === 'history') this._loadHistory(true);
 case 'room-players': this._sheet = {...this._sheet, showPlayers: !this._sheet?.showPlayers}; return this._render();
 case 'room-offline': this._sheet = {...this._sheet, showOffline: !this._sheet?.showOffline}; return this._render();
 case 'alerts': this._sheet = {type: 'alerts'}; return this._render();
+case 'house-sheet': this._sheet = {type: 'house'}; return this._render();
 case 'mic': return this._toggleMic();
 case 'ha-page': return this._haPage(el.dataset.path);
 case 'show-ignored': this._sheet = {type: 'ignored'}; return this._render();

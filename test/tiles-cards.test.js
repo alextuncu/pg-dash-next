@@ -17,7 +17,7 @@ import {watchingNow, watchClearPatch} from '../src/core/watching.js';
 import {TILE_VIEWS, tileHtml, renderTiles, tilesNow, tilesSettings, tileAddSheet, classicAddSheet, tilePopSheet, upcomingAlarms} from '../src/ui/tiles.js';
 import {shownGames} from '../src/core/sports.js';
 import {homeTimers} from '../src/ui/timers.js';
-import {menuSheet} from '../src/ui/sheets.js';
+import {menuSheet, houseSheet} from '../src/ui/sheets.js';
 
 const INDEX = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
 const T0 = new Date(2026, 11, 21, 18, 0);
@@ -276,4 +276,15 @@ test('a speaker’s tile: a slide turns the volume, its cover soft behind it on 
   const {TILE_CSS} = await import('../src/ui/tile-styles.js'), {CSS} = await import('../src/ui/styles.js');
   assert.match(TILE_CSS, /\.tt\.wiggle\{[^}]*animation:wig-s/, 'tiles being arranged wiggle');
   assert.match(CSS, /\.wiggle\.by-grip\{animation-name:wig-s\}/, 'and so do rows moved by their grip');
+});
+
+test('the Around the house tile opens a popup with Classic’s lines', async () => {
+  assert.equal(cardById('status').open, 'house-sheet');
+  const h = await demo(), issue = {key: 'x', title: 'Smoke!', detail: '', severity: 'bad', entities: []};
+  const html = houseSheet(ctxOf(h, prof(), LAYOUTS.m, {issues: [issue]}));
+  assert.match(html, /1 needs attention/);
+  assert.match(html, /Smoke!/);
+  assert.match(html, /data-act="lights-on"/);
+  assert.match(html, /data-act="nav" data-v="media"/);
+  assert.match(houseSheet(ctxOf(h, prof())), /Nothing needs attention/);
 });

@@ -4,6 +4,7 @@ import {icon, guessIcon} from './icons.js';
 import {esc, entityIcon, glowOf, rgbToHs, menuIdLine, rowId, menuSwitch} from './html.js';
 import {roomTiles, roomDeviceIds, roomLaundry, laundryRoomTile, alertRow, sceneChips, fanStatus, coverStatus, speedLabel, presetLabel, micClass, showsCard, homeCamId} from './home.js';
 import {homeKind} from '../core/homelayout.js';
+import {houseRows} from './house.js';
 import {playerRow, volumeChoices} from './player.js';
 import {homePlayers, roomPlayersOn} from '../core/players.js';
 import {itemBits, sectionAttr, sectionLabel, itemName} from './arrange.js';
@@ -486,6 +487,13 @@ export function micSheet(mic) {
 export function alertsSheet(issues) {
   return `<div class="sheet-h"><span class="iconbtn" style="background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)">${icon('alert')}</span><div><h2>Needs attention</h2><span>${issues.length} item${issues.length === 1 ? '' : 's'}</span></div><span class="end">${closeX}</span></div>
     <div class="status">${issues.map(alertRow).join('') || '<div class="empty">All clear.</div>'}</div>`;
+}
+
+/** Tiles' Around the house: what needs attention, then Classic's own lines, each doing what it does there. */
+export function houseSheet(ctx) {
+  const n = ctx.issues.length;
+  return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon('home')}</span><div><h2>Around the house</h2><span>${n ? `${n} need${n === 1 ? 's' : ''} attention` : 'Nothing needs attention'}</span></div><span class="end">${closeX}</span></div>
+    ${n ? `<div class="status">${ctx.issues.map(alertRow).join('')}</div>` : ''}${houseRows(ctx)}`;
 }
 
 export const PICKER_GROUPS = ['Scripts', 'Scenes', 'Toggles', 'Lights', 'Switches', 'Buttons', 'Device buttons'];
