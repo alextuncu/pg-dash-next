@@ -10271,12 +10271,13 @@ const closeX = `<button class="iconbtn" data-act="close-sheet" aria-label="Close
 const sheetFloatX = `<div class="sheet-fx"><button class="iconbtn" data-act="close-sheet" aria-label="Close" tabindex="-1">${icon('x')}</button></div>`;
 const WHITES = [2200, 2700, 3500, 4500, 6000];
 const HUE_MODE_RE = /^(hs|xy|rgb|rgbw|rgbww)$/;
-function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = null, pics = '') {
+function sharedChips(m, id, section, inShortcuts = null, locked = false, skip = null, pics = '', asks = null) {
 if (locked) return '';
 const e = m.entities[id], shade = e?.kind === 'cover', out = skip?.includes(id);
 const allOff = skip && e ? `<button class="chip ghost" data-act="alloff-toggle" data-id="${esc(id)}" title="${esc(shade ? 'Open every one and Close every one leave it where it is' : 'All off, All lights off and the screen saver\u2019s Lights off leave it on')}">${icon(out ? 'power' : 'hand')}${out ? (shade ? 'Include in Open all and Close all' : 'Include in All off') : (shade ? 'Exclude from Open all and Close all' : 'Exclude from All off')}</button>` : '';
+const ask = asks == null ? '' : `<button class="chip ghost${asks ? ' on' : ''}" data-act="ask-first" data-id="${esc(id)}" aria-pressed="${asks}" title="Are you sure? before a tap or a slider changes it, on this display">${icon('shield')}${asks ? 'Asks before switching' : 'Ask before switching'}</button>`;
 return `<div class="tools">${inShortcuts == null ? '' : `<button class="chip ghost" data-act="shortcut-toggle" data-id="${esc(id)}">${icon(inShortcuts ? 'check' : 'plus')}${inShortcuts ? 'In favorites' : 'Add to favorites'}</button>`}<button class="chip ghost" data-act="rename" data-id="${esc(id)}">${icon('pencil')}Rename</button>${e ? `<button class="chip ghost" data-act="icon-open" data-id="${esc(id)}">${icon('brush')}Change icon</button>` : ''}
-    ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${pics}</div>`;
+    ${section ? `<button class="chip ghost" data-act="move" data-sec="${esc(section)}">${icon('grip')}Reorder</button><button class="chip ghost" data-act="hide-item" data-sec="${esc(section)}" data-id="${esc(id)}">${icon('eyeoff')}Hide from ${esc(sectionLabel(m, section))}</button>` : ''}${allOff}${ask}${pics}</div>`;
 }
 function lightTabs(e) {
 return [e.kelvinRange ? 'white' : null, e.hue ? 'color' : null, e.effects?.length || e.presetSelect ? 'effects' : null].filter(Boolean);
@@ -10290,7 +10291,7 @@ function lightPaneTab(e, tab) {
 const tabs = lightTabs(e), usingColor = e.on && HUE_MODE_RE.test(e.colorMode || '');
 return tabs.includes(tab) ? tab : (!plainEffect(e.effect) && tabs.includes('effects')) ? 'effects' : usingColor && tabs.includes('color') ? 'color' : tabs[0];
 }
-function lightSheet(e, m, section, {tab, inShortcuts = null, locked = false, ids = false, skip = null, pics = ''} = {}) {
+function lightSheet(e, m, section, {tab, inShortcuts = null, locked = false, ids = false, skip = null, pics = '', asks = null} = {}) {
 const pct = e.on ? (e.dimmable ? e.brightness || 100 : 100) : 0;
 const room = m.rooms[e.room]?.name || '';
 const tabs = lightTabs(e), cur = lightPaneTab(e, tab);
@@ -10310,7 +10311,7 @@ return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(${glow
           <button class="btn ${e.on ? '' : 'primary'}" data-act="toggle" data-id="${esc(e.id)}">${icon('power')}${e.on ? 'Turn off' : 'Turn on'}</button>
           <button class="btn" data-act="more" data-id="${esc(e.id)}">More settings</button>
         </div>
-        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics)}
+        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics, asks)}
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
@@ -10332,7 +10333,7 @@ const presets = ps ? `<div class="sect-t">Presets</div><div class="fx">${ps.opti
 const fx = e.effects?.length ? `${ps ? `<div class="sect-t">Effects <span class="n">${e.effects.length}</span></div>` : ''}<div class="fx scroll ${e.effects.length > 18 ? 'long' : ''}">${e.effects.map(f => `<button class="chip tog ${f === e.effect ? 'on' : ''}" data-act="effect" data-id="${id}" data-hold="${esc(fxId(e.id, 'effect', f))}" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : '';
 return presets + fx;
 }
-function fanSheet(e, m, section, {inShortcuts = null, locked = false, ids = false, skip = null, pics = ''} = {}) {
+function fanSheet(e, m, section, {inShortcuts = null, locked = false, ids = false, skip = null, pics = '', asks = null} = {}) {
 const room = m.rooms[e.room]?.name || '', n = e.speeds, id = esc(e.id), step = fanStep(e);
 const frac = e.on ? (n ? step / n : 1) : 0;
 const steps = !n ? [] : n <= 6 ? [...Array(n)].map((_, i) => [i + 1, speedLabel(e, i + 1)]) : [25, 50, 75, 100].map(p => [Math.max(1, Math.round(p * n / 100)), `${p}%`]);
@@ -10351,7 +10352,7 @@ return `<div class="sheet-h"><span class="iconbtn fanic ${e.on ? 'on' : ''}" sty
           <button class="btn ${e.on ? '' : 'primary'}" data-act="toggle" data-id="${id}">${icon('power')}${e.on ? 'Turn off' : 'Turn on'}</button>
           <button class="btn" data-act="more" data-id="${id}">More settings</button>
         </div>
-        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics)}
+        ${sharedChips(m, e.id, section, inShortcuts, locked, skip, pics, asks)}
       </div>
     </div>${ids ? menuIdLine(e.id) : ''}`;
 }
@@ -10458,6 +10459,7 @@ if (section === 'cameras' && m.cameras.some(c => c !== id && m.entities[c]?.avai
 if (section === 'home-camera' && m.cameras.filter(c => m.entities[c]).length > 1) out.push(['home-cam-open', 'swap', 'Change camera', 'Show another one on Home', '']);
 if (section === 'cameras' && homeKind(ctx.layout?.name)) out.push(['home-cam-toggle', 'home', 'Show on Home', 'A card of its own on this display\u2019s Home', idA, showsCard(ctx.p, 'camera') && homeCamId(ctx) === id]);
 }
+if (e.kind === 'light' || e.kind === 'fan') out.push(['ask-first', 'shield', 'Ask before switching', 'Are you sure? before a tap or a slider changes it, on this display', idA, (ctx.p.askFirst || []).includes(id)]);
 if (sc) out.push(sc);
 if (rm) out.push(rm);
 return out;
@@ -20526,7 +20528,8 @@ const inShortcuts = ctx.p.shortcuts.includes(s.id);
 const locked = ctx.p.locked, ids = ctx.p.showIds;
 const pics = e.laundry ? '' : photoChips(ctx, s.id);
 if (s.type === 'light' && !s.tab) { const t = lightPaneTab(e); if (t) s.tab = t; }
-html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, ids, skip: heldOutIds(ctx.p, ctx.m), pics}) : lightSheet(e, ctx.m, s.section, {tab: s.tab, inShortcuts, locked, ids, pics, skip: heldOutIds(ctx.p, ctx.m)});
+const asks = (ctx.p.askFirst || []).includes(e.id);
+html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, ids, skip: heldOutIds(ctx.p, ctx.m), pics, asks}) : lightSheet(e, ctx.m, s.section, {tab: s.tab, inShortcuts, locked, ids, pics, skip: heldOutIds(ctx.p, ctx.m), asks});
 } else if (s.type === 'cover') {
 const e = ctx.m.entities[s.id];
 if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
@@ -21372,8 +21375,18 @@ if (id?.startsWith('pga:')) return this._alarmOpen();
 if (window.kioskSatellite) { window.open('ks://alarms', '_blank'); return; }
 if (id) this._moreInfo(id);
 }
+_askChange(e, calls, patch) {
+if (!e || !['light', 'fan'].includes(e.kind) || !(this._profile.askFirst || []).includes(e.id)) return false;
+const pop = this._sheet;
+if (pop?.id === e.id && pop.asked) return false;
+const name = e.fullName || e.name;
+this._sheet = {type: 'confirm', title: `Change ${name}?`, detail: 'Are you sure? This display asks first for this one.', ok: 'Change', ic: 'shield', calls, patch, eid: e.id, done: `Changing ${name}\u2026`, back: pop && pop.type !== 'menu' ? pop : null};
+this._render();
+return true;
+}
 _setColor(e, h, s) {
 if (!e) return;
+if (this._askChange(e, colorCalls(e, h, s), {on: true, hs: [h, s], rgb: hsToRgb(h, s), kelvin: null, colorMode: 'hs'})) return;
 this._call(colorCalls(e, h, s));
 this._haptic();
 this._optimistic(e.id, {on: true, hs: [h, s], rgb: hsToRgb(h, s), kelvin: null, colorMode: 'hs'});
@@ -21389,7 +21402,7 @@ if ((e.state === 'open' || e.state === 'opening') && f & 2) return this._act({da
 if (e.kind === 'cover' && !tapCalls(e).length) return this._openCover(e);
 const calls = tapCalls(e);
 if (!calls.length) return;
-if (e.kind !== 'cover' && (this._profile.askFirst || []).includes(e.id)) {
+if (e.kind !== 'cover' && (this._profile.askFirst || []).includes(e.id) && !(this._sheet?.id === e.id && this._sheet.asked)) {
 const verb = e.domain === 'script' || e.domain === 'scene' || e.domain === 'button' ? 'Run' : e.on ? 'Turn off' : 'Turn on', name = e.fullName || e.name;
 const back = this._sheet && this._sheet.type !== 'menu' ? this._sheet : null;
 this._sheet = {type: 'confirm', title: `${verb} ${name}?`, detail: 'Are you sure? This display asks first for this one.', ok: verb, ic: 'shield', calls, done: `${verb === 'Run' ? 'Running' : verb === 'Turn off' ? 'Turning off' : 'Turning on'} ${name}\u2026`, back};
@@ -21853,7 +21866,9 @@ case 'nav-more': this._sheet = this._sheet?.type === 'more' ? null : {type: 'mor
 case 'confirm': {
 const s = this._sheet;
 this._sheet = s?.back || null;
+if (s?.eid && this._sheet?.id === s.eid) this._sheet.asked = true;
 if (s?.calls) this._runSensitive(s);
+if (s?.patch) this._optimistic(s.eid, s.patch);
 return this._render();
 }
 case 'open-room': this._sheet = {type: 'room', room: el.dataset.room}; return this._render();
@@ -22365,8 +22380,10 @@ if (this._sheet?.type === 'confirm') return;
 if (e.domain !== 'input_boolean') this._toast(e.domain === 'scene' ? `${e.name} on` : `${e.name}`, 'sparkle');
 return;
 }
-case 'level': this._call(brightnessCalls(e, +el.dataset.v)); return this._optimistic(id, {on: true, brightness: +el.dataset.v});
-case 'kelvin': this._call(kelvinCalls(e, +el.dataset.k)); return this._optimistic(id, {on: true, kelvin: +el.dataset.k});
+case 'level': if (this._askChange(e, brightnessCalls(e, +el.dataset.v), {on: true, brightness: +el.dataset.v})) return;
+this._call(brightnessCalls(e, +el.dataset.v)); return this._optimistic(id, {on: true, brightness: +el.dataset.v});
+case 'kelvin': if (this._askChange(e, kelvinCalls(e, +el.dataset.k), {on: true, kelvin: +el.dataset.k})) return;
+this._call(kelvinCalls(e, +el.dataset.k)); return this._optimistic(id, {on: true, kelvin: +el.dataset.k});
 case 'media': this._keepPlayer(); return this._call(mediaCalls(e, el.dataset.cmd));
 case 'media-shuffle': {
 const c = e?.ctl?.shuffle;
@@ -22966,19 +22983,25 @@ return;
 }
 case 'fan-sheet': this._sheet = {type: 'fan', id, section: null, back: this._sheet?.back || null}; return this._render();
 case 'fan-speed': {
-const v = +el.dataset.v;
+const v = +el.dataset.v, pv = v ? {on: true, preset: null, percentage: e.speeds ? Math.round(v * 100 / e.speeds) : e.percentage} : {on: false};
+if (this._askChange(e, fanSpeedCalls(e, v), pv)) return;
 this._call(fanSpeedCalls(e, v));
 this._haptic();
 return this._optimistic(id, v ? {on: true, preset: null, percentage: e.speeds ? Math.round(v * 100 / e.speeds) : e.percentage} : {on: false});
 }
-case 'fan-preset': this._call(fanPresetCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {on: true, preset: el.dataset.v});
-case 'fan-osc': this._call(fanOscillateCalls(e, !e.oscillating)); this._haptic(); return this._optimistic(id, {oscillating: !e.oscillating});
-case 'fan-dir': this._call(fanDirectionCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {direction: el.dataset.v});
+case 'fan-preset': if (this._askChange(e, fanPresetCalls(e, el.dataset.v), {on: true, preset: el.dataset.v})) return;
+this._call(fanPresetCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {on: true, preset: el.dataset.v});
+case 'fan-osc': if (this._askChange(e, fanOscillateCalls(e, !e.oscillating), {oscillating: !e.oscillating})) return;
+this._call(fanOscillateCalls(e, !e.oscillating)); this._haptic(); return this._optimistic(id, {oscillating: !e.oscillating});
+case 'fan-dir': if (this._askChange(e, fanDirectionCalls(e, el.dataset.v), {direction: el.dataset.v})) return;
+this._call(fanDirectionCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {direction: el.dataset.v});
 case 'ask-first': {
 if (!e) return;
 const before = this._profile.askFirst || [], on = !before.includes(id);
 await this._save({askFirst: on ? [...before, id] : before.filter(x => x !== id)});
 if (e.kind === 'cover') return this._toast(on ? `${e.name} asks before it opens` : `${e.name} opens without asking`, on ? 'shield' : 'check');
+if (on && this._sheet?.id === id) this._sheet.asked = true;
+if (e.kind === 'light' || e.kind === 'fan' || e.kind === 'switch') return this._toast(on ? `${e.name} asks before switching` : `${e.name} switches at a tap again`, on ? 'shield' : 'check');
 return this._toast(on ? `${e.name} asks before it runs` : `${e.name} runs at a tap again`, on ? 'shield' : 'check');
 }
 case 'shortcut-toggle': {
@@ -23786,10 +23809,11 @@ if (g.vs) {
 this._drag = false;
 const e = this._model.entities[g.id];
 if (e?.kind === 'fan' && g.step != null) {
+if (this._askChange(e, fanSpeedCalls(e, g.step), g.step ? {on: true, preset: null, percentage: Math.round(g.step * 100 / e.speeds)} : {on: false})) return;
 this._call(fanSpeedCalls(e, g.step));
 this._optimistic(e.id, g.step ? {on: true, preset: null, percentage: Math.round(g.step * 100 / e.speeds)} : {on: false});
 } else if (e?.kind === 'cover') { if (g.val != null) this._setCover(e, g.val); }
-else if (e && g.val != null) { this._call(brightnessCalls(e, g.val)); this._optimistic(e.id, g.val ? {on: true, brightness: g.val} : {on: false}); }
+else if (e && g.val != null) { if (this._askChange(e, brightnessCalls(e, g.val), g.val ? {on: true, brightness: g.val} : {on: false})) return; this._call(brightnessCalls(e, g.val)); this._optimistic(e.id, g.val ? {on: true, brightness: g.val} : {on: false}); }
 return this._haptic();
 }
 if (g.cp) {
@@ -23807,6 +23831,7 @@ if (g.drag) {
 this._drag = false;
 g.tile.classList.remove('dragging');
 if (g.e.kind === 'cover') this._setCover(g.e, g.val);
+else if (this._askChange(g.e, g.e.kind === 'light' ? brightnessCalls(g.e, g.val) : fanSpeedCalls(g.e, g.val), g.e.kind === 'light' ? {on: true, brightness: g.val} : {on: true, percentage: Math.round(g.val * 100 / g.e.speeds)})) return;
 else if (g.e.kind === 'light') { this._call(brightnessCalls(g.e, g.val)); this._optimistic(g.e.id, {on: true, brightness: g.val}); }
 else { this._call(fanSpeedCalls(g.e, g.val)); this._optimistic(g.e.id, {on: true, percentage: Math.round(g.val * 100 / g.e.speeds)}); }
 return this._haptic();

@@ -85,7 +85,7 @@ test('Ask before running: per display, from the hold menu, kept by the interface
   const menu = p => menuSheet(ctxOf(h, p), {id: 'script.good_night', section: 'shortcuts'});
   assert.match(menu(prof({})), /data-act="ask-first"[\s\S]*?Ask before running/);
   assert.ok(isLockedAct('ask-first'));
-  assert.match(src('index.js'), /\(this\._profile\.askFirst \|\| \[\]\)\.includes\(e\.id\)\) \{/);
+  assert.match(src('index.js'), /\(this\._profile\.askFirst \|\| \[\]\)\.includes\(e\.id\) && !\(this\._sheet\?\.id === e\.id && this\._sheet\.asked\)\) \{/);   // 176: free after a yes in its popup
 });
 
 test('Home redraws when a resize changes Tiles to Classic or the tile grid', () => {

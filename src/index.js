@@ -2264,7 +2264,8 @@ class PgDash extends HTMLElement {
       const locked = ctx.p.locked, ids = ctx.p.showIds;
       const pics = e.laundry ? '' : photoChips(ctx, s.id);   // 3.7.1: a device's photo from its panel too
       if (s.type === 'light' && !s.tab) { const t = lightPaneTab(e); if (t) s.tab = t; }   // item 140: keep the tab it opened on
-      html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, ids, skip: heldOutIds(ctx.p, ctx.m), pics}) : lightSheet(e, ctx.m, s.section, {tab: s.tab, inShortcuts, locked, ids, pics, skip: heldOutIds(ctx.p, ctx.m)});
+      const asks = (ctx.p.askFirst || []).includes(e.id);   // 176
+      html = s.type === 'fan' ? fanSheet(e, ctx.m, s.section, {inShortcuts, locked, ids, skip: heldOutIds(ctx.p, ctx.m), pics, asks}) : lightSheet(e, ctx.m, s.section, {tab: s.tab, inShortcuts, locked, ids, pics, skip: heldOutIds(ctx.p, ctx.m), asks});
     } else if (s.type === 'cover') {
       const e = ctx.m.entities[s.id];
       if (e?.kind !== 'cover') { this._sheet = s.back || null; return this._renderSheet(ctx); }
@@ -3215,8 +3216,23 @@ class PgDash extends HTMLElement {
     if (id) this._moreInfo(id);
   }
 
+  /**
+   * Item 176: a light or fan set to Ask before switching asks before a slider, a level, a color or a speed changes it too. After a
+   * yes its popup works freely until it closes. True when it asked (the change waits for the answer, then `patch` shows at once).
+   */
+  _askChange(e, calls, patch) {
+    if (!e || !['light', 'fan'].includes(e.kind) || !(this._profile.askFirst || []).includes(e.id)) return false;
+    const pop = this._sheet;
+    if (pop?.id === e.id && pop.asked) return false;
+    const name = e.fullName || e.name;
+    this._sheet = {type: 'confirm', title: `Change ${name}?`, detail: 'Are you sure? This display asks first for this one.', ok: 'Change', ic: 'shield', calls, patch, eid: e.id, done: `Changing ${name}…`, back: pop && pop.type !== 'menu' ? pop : null};
+    this._render();
+    return true;
+  }
+
   _setColor(e, h, s) {
     if (!e) return;
+    if (this._askChange(e, colorCalls(e, h, s), {on: true, hs: [h, s], rgb: hsToRgb(h, s), kelvin: null, colorMode: 'hs'})) return;
     this._call(colorCalls(e, h, s));
     this._haptic();
     this._optimistic(e.id, {on: true, hs: [h, s], rgb: hsToRgb(h, s), kelvin: null, colorMode: 'hs'});
@@ -3233,7 +3249,7 @@ class PgDash extends HTMLElement {
     if (e.kind === 'cover' && !tapCalls(e).length) return this._openCover(e);   // nothing safe to do at a tap: its panel has the buttons
     const calls = tapCalls(e);
     if (!calls.length) return;
-    if (e.kind !== 'cover' && (this._profile.askFirst || []).includes(e.id)) {   // Ask before running (3.1.0): from its hold menu, per display
+    if (e.kind !== 'cover' && (this._profile.askFirst || []).includes(e.id) && !(this._sheet?.id === e.id && this._sheet.asked)) {   // Ask before running (3.1.0): from its hold menu, per display
       const verb = e.domain === 'script' || e.domain === 'scene' || e.domain === 'button' ? 'Run' : e.on ? 'Turn off' : 'Turn on', name = e.fullName || e.name;
       const back = this._sheet && this._sheet.type !== 'menu' ? this._sheet : null;
       this._sheet = {type: 'confirm', title: `${verb} ${name}?`, detail: 'Are you sure? This display asks first for this one.', ok: verb, ic: 'shield', calls, done: `${verb === 'Run' ? 'Running' : verb === 'Turn off' ? 'Turning off' : 'Turning on'} ${name}…`, back};
@@ -3783,7 +3799,9 @@ class PgDash extends HTMLElement {
       case 'confirm': {
         const s = this._sheet;
         this._sheet = s?.back || null;   // asked from a camera's shortcut: back to its live view
+        if (s?.eid && this._sheet?.id === s.eid) this._sheet.asked = true;   // 176: its popup is free now, until it closes
         if (s?.calls) this._runSensitive(s);
+        if (s?.patch) this._optimistic(s.eid, s.patch);
         return this._render();
       }
       case 'open-room': this._sheet = {type: 'room', room: el.dataset.room}; return this._render();
@@ -4310,8 +4328,10 @@ class PgDash extends HTMLElement {
         if (e.domain !== 'input_boolean') this._toast(e.domain === 'scene' ? `${e.name} on` : `${e.name}`, 'sparkle');
         return;
       }
-      case 'level': this._call(brightnessCalls(e, +el.dataset.v)); return this._optimistic(id, {on: true, brightness: +el.dataset.v});
-      case 'kelvin': this._call(kelvinCalls(e, +el.dataset.k)); return this._optimistic(id, {on: true, kelvin: +el.dataset.k});
+      case 'level': if (this._askChange(e, brightnessCalls(e, +el.dataset.v), {on: true, brightness: +el.dataset.v})) return;
+        this._call(brightnessCalls(e, +el.dataset.v)); return this._optimistic(id, {on: true, brightness: +el.dataset.v});
+      case 'kelvin': if (this._askChange(e, kelvinCalls(e, +el.dataset.k), {on: true, kelvin: +el.dataset.k})) return;
+        this._call(kelvinCalls(e, +el.dataset.k)); return this._optimistic(id, {on: true, kelvin: +el.dataset.k});
       case 'media': this._keepPlayer(); return this._call(mediaCalls(e, el.dataset.cmd));
       case 'media-shuffle': {
         const c = e?.ctl?.shuffle;
@@ -4930,19 +4950,25 @@ class PgDash extends HTMLElement {
       }
       case 'fan-sheet': this._sheet = {type: 'fan', id, section: null, back: this._sheet?.back || null}; return this._render();
       case 'fan-speed': {
-        const v = +el.dataset.v;
+        const v = +el.dataset.v, pv = v ? {on: true, preset: null, percentage: e.speeds ? Math.round(v * 100 / e.speeds) : e.percentage} : {on: false};
+        if (this._askChange(e, fanSpeedCalls(e, v), pv)) return;
         this._call(fanSpeedCalls(e, v));
         this._haptic();
         return this._optimistic(id, v ? {on: true, preset: null, percentage: e.speeds ? Math.round(v * 100 / e.speeds) : e.percentage} : {on: false});
       }
-      case 'fan-preset': this._call(fanPresetCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {on: true, preset: el.dataset.v});
-      case 'fan-osc': this._call(fanOscillateCalls(e, !e.oscillating)); this._haptic(); return this._optimistic(id, {oscillating: !e.oscillating});
-      case 'fan-dir': this._call(fanDirectionCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {direction: el.dataset.v});
+      case 'fan-preset': if (this._askChange(e, fanPresetCalls(e, el.dataset.v), {on: true, preset: el.dataset.v})) return;
+        this._call(fanPresetCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {on: true, preset: el.dataset.v});
+      case 'fan-osc': if (this._askChange(e, fanOscillateCalls(e, !e.oscillating), {oscillating: !e.oscillating})) return;
+        this._call(fanOscillateCalls(e, !e.oscillating)); this._haptic(); return this._optimistic(id, {oscillating: !e.oscillating});
+      case 'fan-dir': if (this._askChange(e, fanDirectionCalls(e, el.dataset.v), {direction: el.dataset.v})) return;
+        this._call(fanDirectionCalls(e, el.dataset.v)); this._haptic(); return this._optimistic(id, {direction: el.dataset.v});
       case 'ask-first': {   // the hold menu's Ask before running (3.1.0): the menu stays open, its tick flips
         if (!e) return;
         const before = this._profile.askFirst || [], on = !before.includes(id);
         await this._save({askFirst: on ? [...before, id] : before.filter(x => x !== id)});
         if (e.kind === 'cover') return this._toast(on ? `${e.name} asks before it opens` : `${e.name} opens without asking`, on ? 'shield' : 'check');
+        if (on && this._sheet?.id === id) this._sheet.asked = true;   // 176: turned on from its own popup, which stays free until it closes
+        if (e.kind === 'light' || e.kind === 'fan' || e.kind === 'switch') return this._toast(on ? `${e.name} asks before switching` : `${e.name} switches at a tap again`, on ? 'shield' : 'check');
         return this._toast(on ? `${e.name} asks before it runs` : `${e.name} runs at a tap again`, on ? 'shield' : 'check');
       }
       case 'shortcut-toggle': {
@@ -5824,10 +5850,11 @@ class PgDash extends HTMLElement {
       this._drag = false;
       const e = this._model.entities[g.id];
       if (e?.kind === 'fan' && g.step != null) {
+        if (this._askChange(e, fanSpeedCalls(e, g.step), g.step ? {on: true, preset: null, percentage: Math.round(g.step * 100 / e.speeds)} : {on: false})) return;
         this._call(fanSpeedCalls(e, g.step));
         this._optimistic(e.id, g.step ? {on: true, preset: null, percentage: Math.round(g.step * 100 / e.speeds)} : {on: false});
       } else if (e?.kind === 'cover') { if (g.val != null) this._setCover(e, g.val); }
-      else if (e && g.val != null) { this._call(brightnessCalls(e, g.val)); this._optimistic(e.id, g.val ? {on: true, brightness: g.val} : {on: false}); }
+      else if (e && g.val != null) { if (this._askChange(e, brightnessCalls(e, g.val), g.val ? {on: true, brightness: g.val} : {on: false})) return; this._call(brightnessCalls(e, g.val)); this._optimistic(e.id, g.val ? {on: true, brightness: g.val} : {on: false}); }
       return this._haptic();
     }
     if (g.cp) {
@@ -5845,6 +5872,7 @@ class PgDash extends HTMLElement {
       this._drag = false;
       g.tile.classList.remove('dragging');
       if (g.e.kind === 'cover') this._setCover(g.e, g.val);
+      else if (this._askChange(g.e, g.e.kind === 'light' ? brightnessCalls(g.e, g.val) : fanSpeedCalls(g.e, g.val), g.e.kind === 'light' ? {on: true, brightness: g.val} : {on: true, percentage: Math.round(g.val * 100 / g.e.speeds)})) return;
       else if (g.e.kind === 'light') { this._call(brightnessCalls(g.e, g.val)); this._optimistic(g.e.id, {on: true, brightness: g.val}); }
       else { this._call(fanSpeedCalls(g.e, g.val)); this._optimistic(g.e.id, {on: true, percentage: Math.round(g.val * 100 / g.e.speeds)}); }
       return this._haptic();
