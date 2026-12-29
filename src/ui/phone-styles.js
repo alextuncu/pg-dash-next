@@ -211,6 +211,8 @@ export const PHONE_CSS = `
 .more-list .page-row.warn .ic{color:var(--bad);background:color-mix(in srgb,var(--bad) 16%,transparent)}
 .more-list .page-row.warn small{color:var(--bad)}
 .pg[data-layout=phone][data-motion=static] #sheet-root .sheet{animation:none}
+/* 190: the keyboard is open: the popup sits on top of it, not under it */
+.pg[data-layout=phone][data-kb] #sheet-root .sheet{bottom:var(--kb,0px);max-height:calc(100% - 16px - var(--kb,0px))}
 /* Clock Mode events with whose calendar they're from: the short name goes under the title, so the title keeps the width */
 .pg[data-layout=phone] .ck-events>div{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 16px;align-items:baseline}
 .pg[data-layout=phone] .ck-events .cal-dot{margin-right:-8px}

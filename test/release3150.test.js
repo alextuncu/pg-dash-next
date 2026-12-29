@@ -34,3 +34,12 @@ test('188: a Cielo-style "Gym HVAC" in the Gym keeps its full name; zone placeho
   assert.equal(m.entities['climate.z'].name, 'Den Thermostat');
   assert.equal(m.entities['climate.lr'].name, 'Living Room Thermostat');
 });
+
+test('190: with the keyboard open, popups move above it (phone: on top of it; elsewhere: centered in what is left)', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/ui/phone-styles.js', import.meta.url), 'utf8');
+  assert.match(src, /\[data-layout=phone\]\[data-kb\] #sheet-root \.sheet\{bottom:var\(--kb,0px\)/);
+  const css = (await import('node:fs')).readFileSync(new URL('../src/ui/styles.js', import.meta.url), 'utf8');
+  assert.match(css, /\[data-kb\]:not\(\[data-layout=phone\]\) #sheet-root \.sheet\{top:calc\(\(100% - var\(--kb,0px\)\) \/ 2\)/);
+  const idx = (await import('node:fs')).readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(idx, /pg\.style\.setProperty\('--kb', `\$\{kbH\}px`\)/, 'set from the height the keyboard takes, only while it is open');
+});
