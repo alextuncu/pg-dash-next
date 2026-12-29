@@ -141,3 +141,11 @@ test('201: Weather on the clock is a per-tile choice, kept and switched; a scree
   assert.match(tiles, /tileHtml\(\{\.\.\.fxCtx, screenName: s\.name\}, \{\.\.\.\(s\.items\[idx\.get\(x\.id\)\] \|\| \{\}\)/, 'the screen keeps each tile’s own settings when it places them');
   assert.match(tiles, /menuSwitch\('tile-wx'/);
 });
+
+test('202: a Classic Home room’s device tile size, per display, exported; a room HA no longer has is dropped on import', () => {
+  assert.deepEqual(normalizeProfile({id: 'x', roomTileSize: {kitchen: 'compact', 'pg~1': 'standard', den: 'huge', 'bad key!': 'compact'}}).roomTileSize, {kitchen: 'compact', 'pg~1': 'standard'});
+  assert.deepEqual(defaultProfile('x').roomTileSize, {});
+  const cur = normalizeProfile({id: 'd', roomTileSize: {kitchen: 'compact', attic: 'standard', 'pg~1': 'compact'}});
+  const plan = planImport(JSON.parse(exportSettings(cur)), cur, {entity: () => true, area: id => id === 'kitchen', device: () => true});
+  assert.deepEqual(plan.profile.roomTileSize, {kitchen: 'compact', 'pg~1': 'compact'});
+});
