@@ -347,8 +347,39 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - [ ] 179. Doorbell popup, part 2: buttons you choose under the camera (unlock asks first, gate, porch light) · *Opus*
 - [ ] 180. *Check this display*: settings pointing at devices that are gone, missing custom cards, failed theme files, failing sync, leftover copies, locks and garages that no longer ask first; each with a link to fix it · *Opus, plan first*
 - [ ] 181. Share a display across Home Assistant users (roadmap *Later*, HA 2025.12+): a display marked Shared, changed only by administrators, followed by any user's devices · *Opus, plan first*
-- [ ] 182. A setup link for a display (`?display=`): asks *Use display "Kitchen"?* and joins it through Sync with another, never silently · *Sonnet*
+- [ ] 182. Manage displays, and a setup link: This Device lists the displays already made (as Sync with another does), to rename, delete old ones, and see which to sync to, so one display such as *Family* can be shared by every panel; plus `?display=` asking *Use display "Kitchen"?* · *Opus, plan first* (your notes 2026-12-28 added the manager)
 - [ ] 183. Shutters on the Security page and in Protect This House (GitHub #62, roadmap *Later*) · *Opus, plan first*
+
+**184 to 199: fixes, bugs and looks** (added 2026-12-28 from your notes; easiest first; details under *184 on* below. They come before 4.0, in 3.15.x releases with 175 to 177. Your note that Tile Home's Shortcuts tile lost its names is item 175, now seen on a real display. Normal rules: one item at a time, plan first, nothing pushed or released until you say)
+
+- [ ] 184. Tile Home, a media tile's hold menu: *Change speaker or TV* becomes **Change media player** · *Sonnet*
+- [ ] 185. HACS is now **Marketplace** (Settings → Marketplace) everywhere people read it: the dashboard, the guides, README, release notes · *Sonnet*
+- [ ] 186. *Shortcuts* (to scripts, scenes and the rest) become **Favorites** everywhere they're named · *Sonnet*
+- [ ] 187. Tile Home hold menus: the icon at the top left doesn't match the tile (a speaker shows a lock), and cameras show mixed icons; one icon per kind, the tile's own · *Sonnet*
+- [ ] 188. A Cielo Home HVAC shows as *HVAC* on Climate, not its name (*Gym HVAC*, on a friend's install) · *Sonnet*
+- [ ] 189. Ring from the Family page: the person's own devices from Home Assistant, and a choice when they have more than one (check first: `personRingDevices()` already reads the person's device trackers) · *Sonnet*
+- [ ] 190. Phones: the keyboard covers the Rename popup · *Opus*
+- [ ] 191. Settings → Find a Device: list rows instead of tiles (one or two lines, **+** at the end, nothing it shows now lost), a hold shows the full entity ID with tap to copy, and it fills the screen on a desktop · *Sonnet*
+- [ ] 192. Scripts, scenes and helpers assigned to a room in Home Assistant show in that room (your HA: 20 of 52 scripts have a room, none show) · *Opus*
+- [ ] 193. Find a Device: add a script (or anything) to its Home Assistant room, or pick a room when it has none, not only to Home · *Sonnet*
+- [ ] 194. Popups with more than one level go back a step (a player → Browse media → back to the player), instead of only closing · *Opus*
+- [ ] 195. A Samsung Frame TV that's off has no power button (it turns on by Wake-on-LAN): investigate and add one · *Opus*
+- [ ] 196. Settings → Announcements: text with nothing to choose (volume, chime, longest recording, quiet hours) becomes real choices, or goes; and hear a typed message's voice on this display, not only on a speaker · *Opus*
+- [ ] 197. Settings → Family on a laptop or tablet: messy and confusing; tidy it up · *Opus, plan first*
+- [ ] 198. The Family page looks wrong with Skylight in Home Assistant (reproduce first) · *Opus*
+- [ ] 199. This Device → Screen resolution: Small and Medium shrink the whole display, and at 2K and 4K everything is too big and crowded compared with 1080p · *Opus, plan first*
+
+**200 to 208: features** (added 2026-12-28 from your notes; easiest first; details under *184 on* below. The display manager you asked for is folded into item 182. Which of these join 4.0 is your call. Research items stop for a decision)
+
+- [ ] 200. New installs start Compact everywhere (Classic and Tile Home too), with your chosen defaults for rooms, photos and Tile Home; updates change nothing · *Sonnet*
+- [ ] 201. Tile Home: the weather in the time tile (the outdoor tile's animation and readings), as a choice, perhaps the default for new installs, with the outdoor tile still available · *Opus, plan first*
+- [ ] 202. Classic Home: a size for each room's device tiles (Compact fits more in a room with many lights) · *Opus, plan first*
+- [ ] 203. *Rename in Home Assistant* beside every rename, for administrators, so the name reaches every display · *Opus, plan first*
+- [ ] 204. Calendar: what Calendar Card Pro does that ours could learn from (*research, stop for a decision*) · *Opus*
+- [ ] 205. An Appliances page (washers, dryers, dishwashers, fridges, ovens and microwaves, grills, kettles, litter boxes, robot vacuums), tile-inspired; research popular integrations, HorizonView and other dashboards (*research, stop for a decision*) · *Opus*
+- [ ] 206. A Pool & Spa page: temperatures and setpoints, pumps, heaters, lights and other controls and sensors, plus favorites of your own (*research, stop for a decision*) · *Opus*
+- [ ] 207. Family page: *Managed by PG Dash* or *From another app*, the second a blank page for another family hub's cards, such as OpenSky on a tablet (*research, stop for a decision*) · *Opus*
+- [ ] 208. Skylight's chores, rewards and meals on the Family page (*research, stop for a decision*) · *Opus*
 
 ## How to work through this list. Read this first.
 
@@ -1882,9 +1913,70 @@ Everything is passed through one redactor first: no `domain.object` IDs, no name
 
 **181. Share a display across Home Assistant users.** The roadmap entry, as written there. Needs a plan first: HA 2025.12+'s storage for administrators, what happens on older HA (Sync as now), migration both ways, two devices changing it at once, a shared display deleted while in use. Test with a test HA user you make, never a family member's.
 
-**182. A setup link.** This Device → *Copy setup link* gives an address with `?display=<id>`. Opened on a new browser, the same HA user, it asks *Use display "Kitchen"?* and joins it through Sync with another (`syncChoices()`, `src/core/device.js`). Another user's display waits for 181. A link to a display that's gone is ignored, with a note.
+**182. Manage displays, and a setup link.** From your notes 2026-12-28: a new user doesn't get the idea of displays yet. This Device gets *Manage displays*: the displays already made for this HA user, as Sync with another lists them (`syncChoices()`, `leftovers()`), each with its name, device and when it was last used; rename one, delete old ones nobody uses (asks first; never the one in use), and see which to sync to. So a home that wants one look on every panel makes a display called *Family* and syncs every device to it. Other HA users' displays wait for 181.
+
+Then: This Device → *Copy setup link* gives an address with `?display=<id>`. Opened on a new browser, the same HA user, it asks *Use display "Kitchen"?* and joins it through Sync with another (`syncChoices()`, `src/core/device.js`). Another user's display waits for 181. A link to a display that's gone is ignored, with a note.
 
 **183. Shutters on Security and in Protect This House.** GitHub #62 and the roadmap entry, as written there: a *Shutters* group beside Locks & garage and Outside doors & windows, each with how far it's open; Protect This House only ever closes them, off by default for each shutter, skipping and naming any that are offline. Garage doors and gates never count as shutters.
+
+### 184 on: added 2026-12-28
+
+From your notes after the 4.0 plan. Sorted into fixes (184 to 199) and features (200 to 208). Checked 2026-12-28 before sorting, read-only.
+
+**184.** Text only, the label and its hold-menu twin: `tile-change` in src/index.js and `src/core/tileset.js` say *Change speaker or TV*. Keep *Change camera*.
+
+**185.** Home Assistant renamed HACS to Marketplace. Change what people read: dashboard text (src/index.js, src/core/announce.js, src/ui/announce.js, src/core/selfupdate.js), the guides, README and the release notes from now on. Keep the technical parts: `hacs.json`, `marketplace/repository/refresh`, the install path `/local/community/…`. Old CHANGELOG entries stay as written.
+
+**186.** *Shortcuts* → **Favorites** wherever they're shown: Home's card, the Tiles tile, Settings → Home Page, hold menus (*On Home's shortcuts*), Find a Device, the tutorial, the guides. Profile fields keep their names (`shortcuts`, `shortcutsOpen`). Camera shortcuts and keyboard shortcuts, if any, aren't these; check each use.
+
+**187.** For example, a speaker named like a clock shows a speaker on its tile and a lock in its hold menu; cameras' menus show different icons. Find where the hold menu picks its icon, and use the tile's own (`kind` / domain icon). One icon for every camera.
+
+**188.** Like 135 (`GENERIC_CLIMATE`, `climateFallbackName()` in src/core/model.js): the Cielo entity's name is probably just *HVAC*, with the device name holding *Gym HVAC*. Ask for the entity's `friendly_name` and the device's name before changing anything; never guess from your own HA.
+
+**189.** You asked that a person's devices from Home Assistant be the ones that ring, with a choice when there are several. `personRingDevices()` in src/core/ringdevice.js already does this: the person's `device_trackers` from the app, each to its notify service, a watch left out. On your HA, one person has 3 trackers. Reproduce first: which person, what the Ring screen shows, and why (a tracker not from the app, a notify service named differently, the person's user). Fix only what's found.
+
+**190.** On a phone, the Rename popup sits under the keyboard. Keep the popup above the keyboard (`visualViewport` resize, or scroll the field into view); check Safari 16.4 and Chrome 111. Every popup with a text field, not only Rename.
+
+**191.** Settings → Find a Device: rows instead of tiles: name, room and state on one or two lines, the entity ID when Show entity IDs is on, **+** at the end. A hold opens the full entity ID, tap to copy (as the hold menus do since item 10). The section fills the pane on a desktop (today a small window). Phones keep their layout if rows don't help there.
+
+**192.** Rooms show what Home Assistant puts in an area, but `PLACEABLE` (src/core/finder.js) has scene and no script or helper. Add scripts, and helpers that can be used (`input_boolean`, `input_button`, `input_select`, `input_number`; check each), to their area's room, in a group of their own (*Scripts & scenes*, *Helpers*). Tap runs a script as Home's do (asks first when set). Updates: rooms that would gain items get them, since they're the room's own in HA; say so in the changelog, or keep them hidden on existing displays (decide in the plan).
+
+**193.** Find a Device → a script: **Add to <its room>** (its HA room), or *Choose a room* when it has none, beside *Add to Home*. Uses 192's groups. Per display, as Move to another room is.
+
+**194.** Popups opened from another popup get a Back button (top left) to the one before: a player → Browse media → back to the player; also the other chains (artwork, Play together, room → device). Today only a few go back on close (`back` in the sheet). One rule for all, close still closes everything.
+
+**195.** Samsung's `samsungtv` integration turns a TV on only through a turn-on trigger (Wake-on-LAN automation) or SmartThings; while off, the player may not list `TURN_ON`. Find what HA reports for a Frame TV that's off, and show a power button whenever `media_player.turn_on` can work. Never send packets from the browser.
+
+**196.** Settings → Announcements (HA-nnounce): some rows are text with nothing to change. For each (volume, chime, longest recording, quiet hours…): make it a real choice where HA-nnounce lets PG Dash set it, otherwise remove it. And *Preview* for a typed message's voice plays on this display (TTS URL played in the browser), not a speaker.
+
+**197.** Settings → Family at laptop and tablet sizes: look at it at 1920×1080, 1366×768, 1024×768 and 768×1024, list what's messy, then propose a layout. Plan first with screenshots.
+
+**198.** You saw the Family page look strange with Skylight installed. Find which integration (there are custom ones) and what it adds (to-do lists, calendars), reproduce in the demo with made-up data, and fix the drawing. Skylight's chores, rewards and meals are item 208.
+
+**199.** This Device → Screen resolution: choosing Small or Medium makes the display smaller (it should only change what PG Dash assumes about the screen); at 2K and 4K everything is larger and crowded, compared with 1080p. Find how `uiScale()` / `densityFor()` (src/core/device.js) use the choice and the screen. Plan first: what each choice should do, and keep displays that look right now the same.
+
+**200.** New installs only (no change on update):
+- **Compact everywhere:** the layout and Classic and Tile Home.
+- **Rooms:** room tiles show photos; room line Text; *Gray when lights are off* off; names on photos on; device tiles Round; *Room photo in the popup* on; Room activity on; Airing tips on; the room's camera on.
+- **Tile Home:** starts with 3 screens; the tile effect Full; the clock Digital.
+
+Check each against today's defaults (`defaultProfile()` in src/core/profiles.js and first-run in src/core/firstrun.js) and list the ones that change.
+
+**201.** Tile Home: the time tile could carry the outdoor tile's weather animation and readings, freeing a tile. Look at what each draws and at the sizes, then propose: a *Weather on the clock* choice (default on for new installs?), with the outdoor tile still available for other screens.
+
+**202.** Classic Home: each room card gets a tile size (Compact, Standard), so a room with many lights fits more. Saved per display, exported; the hold menu or Arrange Home.
+
+**203.** Every rename (devices, rooms, people, players, cameras…): administrators also get *Rename in Home Assistant*, which writes the entity's name in HA (`config/entity_registry/update`, as Move to another room does for areas), asks first and reaches every display. Pairs with the roadmap's *Save a chosen icon in Home Assistant*.
+
+**204.** https://github.com/alexpfau/calendar-card-pro: check the license, then what it does that our Calendar doesn't (its looks, grouping, filters, progress bars, weather per day…) and what's worth taking as ideas, fitting our Day, Week and Month views and the browser floor. Write up, then stop.
+
+**205.** An Appliances page, tile-inspired, where the devices people open issues about live: washers and dryers (src/core/laundry.js), dishwashers, fridges, ovens and microwaves, grills, kettles, litter boxes, robot vacuums (`airvac.js`). Research what the popular integrations report (LG ThinQ, Samsung SmartThings, Home Connect, Miele, GE, Whirlpool, Litter-Robot, Weber, Traeger…), how HorizonView (https://github.com/Darkdevil2385/HorizonView) and other dashboards show them, and how it fits next to Rooms' Appliances group (item 164). Write up with a mockup, then stop.
+
+**206.** A Pool & Spa page, shown only when such devices exist: water and air temperatures, setpoints with adjust, pumps, heaters, lights, chlorinators, chemistry readings, modes, plus favorites of your own (lights, fans, scenes). Research the integrations (Pentair ScreenLogic and IntelliCenter, Hayward OmniLogic, iAquaLink, Balboa, Gecko and others) and what they share. Write up, then stop.
+
+**207.** A Family page choice: *Managed by PG Dash* (today) or *From another app*, a page for another family hub's cards (YAML), on the way Pages of Home Assistant cards work (item 119). Look at OpenSky (https://github.com/CosmoJM/OpenSky) on a tablet as the example: what it needs, how it looks inside PG Dash, and what Home's Family cards do then. Write up, then stop.
+
+**208.** Skylight: what Home Assistant integrations exist for it (chores, rewards, meals, calendars), what they report, and how they'd show on the Family page beside our own chores. Write up, then stop.
 
 ## Roadmap research notes
 
