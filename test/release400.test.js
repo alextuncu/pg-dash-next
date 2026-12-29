@@ -66,3 +66,25 @@ test('179: up to 4 doorbell buttons, per display, run with the camera favoritesâ
   const idx = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
   assert.match(idx, /target === 'bell'\)[\s\S]{0,300}BELL_MAX/);
 });
+
+import {checkDisplay, missingPatch} from '../src/core/checkup.js';
+import {planImport, exportSettings, PORTABLE_KEYS} from '../src/core/transfer.js';
+
+test('180: Check this display finds every setting that names what Home Assistant no longer has, and Remove missing changes only those', () => {
+  const has = new Set(['light.ok', 'lock.front', 'camera.porch', 'event.bell']), cur = normalizeProfile({id: 'd', name: 'Kitchen',
+    shortcuts: ['light.ok', 'light.gone'], aliases: {'light.ok': 'Lamp', 'switch.gone': 'X'}, askFirst: ['light.gone'], icons: {'fan.gone': 'fan'},
+    lightsIgnored: ['light.gone2'], alarm: 'sensor.gone', doorbell: {on: true, id: 'event.gone', cam: 'camera.porch', buttons: ['lock.front', 'lock.gone']}, theme: 'dark'});
+  const plan = planImport(JSON.parse(exportSettings(cur)), cur, {entity: id => has.has(id), area: () => true, device: () => true}, {keepName: true});
+  assert.deepEqual(plan.gone, ['event.gone', 'fan.gone', 'light.gone', 'light.gone2', 'lock.gone', 'sensor.gone', 'switch.gone']);
+  const patch = missingPatch(cur, plan.profile, PORTABLE_KEYS.filter(k => k !== 'name'));
+  assert.deepEqual(Object.keys(patch).sort(), ['alarm', 'aliases', 'askFirst', 'doorbell', 'icons', 'lightsIgnored', 'shortcuts']);
+  assert.deepEqual(patch.doorbell, {on: true, id: null, cam: 'camera.porch', secs: 60, buttons: ['lock.front']});
+  assert.deepEqual(patch.aliases, {'light.ok': 'Lamp'});
+});
+
+test('180: its lines: fixes, then notes; nothing when all is well; never offline devices or batteries', () => {
+  assert.deepEqual(checkDisplay({}), []);
+  const lines = checkDisplay({gone: ['light.x'], cards: [{name: 'A', tag: 'x-card'}], theme: 'Winter', synced: false, leftovers: [{name: 'Old'}], unasked: [{name: 'Front Door'}]});
+  assert.deepEqual(lines.map(l => [l.id, l.kind, l.section]), [['gone', 'fix', null], ['cards', 'fix', 'home'], ['theme', 'fix', 'look'], ['sync', 'fix', 'device'], ['leftovers', 'warn', 'device'], ['unasked', 'warn', 'security']]);
+  assert.equal(lines[0].title, '1 item Home Assistant no longer has');
+});

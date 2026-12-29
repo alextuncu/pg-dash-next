@@ -10140,7 +10140,7 @@ return `<button class="rc ${c.on ? 'lit' : c.total && !c.color ? 'unlit' : ''}${
     ${named ? `<b>${esc(R.name)}</b>` : ''}${line ? `<small class="rc-line${icons ? ' icons' : ''}">${line}</small>` : ''}</button>`;
 }
 // \u2500\u2500 src/core/lock.js
-const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
+const LOCKED_ACTS = new Set(['icon-open', 'icon-set', 'room-gray', 'find-seen', 'tile-photo-every', 'tile-photo-off', 'pg-change', 'ring-setup', 'ring-anyone', 'hacard-new', 'hacard-move', 'cpage-new', 'cpage-edit', 'cpage-icon', 'cpage-save', 'cpage-delete', 'saver-video-clear', 'hacard-edit', 'hacard-fill', 'hacard-scale', 'hacard-preview', 'hacard-save', 'hacard-delete', 'hacard-copy', 'hacard-copy-dash', 'hacard-copy-pick', 'cal-add', 'cal-edit', 'cal-edit-set', 'cal-edit-save', 'cal-delete', 'cal-page-cal', 'cal-extra', 'cal-person', 'protect-pick', 'protect-arm', 'ann-set-edit', 'ann-set-del', 'ann-default', 'ticker-on', 'ticker-cals', 'ticker-cal', 'tile-size', 'tile-move', 'tile-keep', 'tile-noread', 'bell-on', 'bell-secs', 'bell-buttons', 'check-fix', 'tile-remove', 'tile-arrange', 'tile-add', 'classic-add', 'tile-add-do', 'tiles-set', 'tiles-start', 'tiles-layouts', 'tile-pic', 'tile-pic-focus', 'tiles-screen-add', 'tiles-screen-remove', 'tiles-screen-move', 'tiles-screen-name', 'ptz-add', 'ptz-add-save', 'sync-del', 'space-add', 'space-kind', 'space-toggle', 'space-rename', 'space-name-save', 'home-add', 'home-change', 'pick-player', 'home-auto', 'home-room-open', 'home-room', 'player-add-open', 'player-add', 'home-player-toggle', 'home-arrange', 'home-reset', 'page-arrange', 'page-reset',
 'sc-arrange', 'add-sc', 'climate-sc-add', 'cam-sc-add', 'climate-sc-arrange', 'pick', 'rename', 'alias-save', 'alias-reset', 'move', 'hide-item', 'unhide-item', 'show-hidden', 'unhide', 'shortcut-toggle', 'room-name', 'room-names-all', 'rr-show', 'ask-first', 'cam-primary', 'cam-live', 'cam-change', 'cam-swap', 'home-cam-open', 'home-cam-pick', 'home-cam-toggle', 'sports-team', 'wr-show-card', 'team-rename', 'source', 'ignore-issue', 'restore-issue', 'show-ignored',
 'toggle-page', 'pages-reset', 'show-tap', 'toggle-cal', 'quick-preset', 'quick-adjust', 'quick-open', 'quick-tap', 'device-edit', 'clock-actions', 'clock-set', 'saver', 'clock-photo-clear', 'import-open', 'import-do', 'reset-ask', 'reset-next', 'reset-do',
 'find-open', 'find-select', 'find-pick', 'find-sel-clear', 'place-open-many', 'place-open', 'place', 'place-ha', 'place-ha-cancel', 'place-ha-do', 'place-undo', 'reading-rooms', 'reading-open', 'reading-set', 'contact-open', 'contact-set', 'car-photo-reset', 'vehicle-set', 'volume-from-open', 'volume-from', 'sched-resume', 'sched-add', 'sched-move', 'sched-on', 'sched-defaults', 'bday-add', 'bday-set', 'bday-del', 'bday-photo-del', 'topt']);
@@ -12252,6 +12252,85 @@ const BELL_CSS = `
 #sheet-root .bell-bar .chip{flex:none}
 #sheet-root .bell-sc{margin:0 0 12px}#sheet-root .bell-sc .csc-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 `;
+// \u2500\u2500 src/ui/backup.js
+const backupClose = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
+const backupHead = (ic, title, sub, warn = false) => `<div class="sheet-h"><span class="iconbtn" style="${warn ? 'background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)' : 'background:rgba(var(--glow),.2);color:var(--accent)'}">${icon(ic)}</span><div><h2>${title}</h2>${sub ? `<span>${sub}</span>` : ''}</div><span class="end">${backupClose}</span></div>`;
+const fileDate = t => (t ? usDate(new Date(t), {month: 'short', day: 'numeric', year: 'numeric'}) : '');
+const counted = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function backupCard() {
+const row = (act, ic, label, sub, cls = '') => `<button class="gn ${cls}" data-act="${act}"><span class="st" style="background:var(--track)">${icon(ic)}</span><span class="bk"><b>${label}</b><small>${sub}</small></span></button>`;
+const card = (title, rows) => `<section class="card">
+        <div class="card-h"><h3>${title}</h3></div>
+        <div class="actions-list backup-list">${rows}</div>
+      </section>`;
+return card('Refresh', row('refresh-page', 'refresh', 'Refresh the dashboard', 'Reloads the page with the latest version \u00b7 keeps your settings')
++ row('check-open', 'check', 'Check this display', 'Looks for settings that point at what\u2019s gone \u00b7 changes nothing by itself'))
++ card('Backup', row('export-open', 'download', 'Export settings', 'Saves this display\u2019s settings to a file')
++ row('import-open', 'upload', 'Import settings', 'Replaces this display\u2019s settings with a saved file'))
++ card('Reset', row('reset-ask', 'alert', 'Reset to factory settings', 'Erases this display\u2019s settings and starts setup again', 'danger'));
+}
+function checkSheet(lines) {
+const row = l => `<div class="chk-row" data-kind="${l.kind}"><span class="chk-ic">${icon(l.kind === 'fix' ? 'alert' : 'info')}</span><div class="chk-t"><b>${esc(l.title)}</b><small>${esc(l.detail)}</small>
+      ${l.items?.length ? `<ul class="chk-items">${l.items.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join('')}${l.items.length > 12 ? `<li>and ${l.items.length - 12} more</li>` : ''}</ul>` : ''}</div>
+      ${l.id === 'gone' ? '<button class="chip" data-act="check-fix">Remove missing</button>' : l.section ? `<button class="chip" data-act="set-open" data-v="${esc(l.section)}">Open</button>` : ''}</div>`;
+const fixes = lines.filter(l => l.kind === 'fix').length;
+return `${backupHead('check', 'Check this display', lines.length ? `${counted(fixes, 'thing')} to fix${lines.length > fixes ? ` \u00b7 ${counted(lines.length - fixes, 'note')}` : ''}` : 'All good')}
+    ${lines.length ? `<div class="chk-list">${lines.map(row).join('')}</div>` : `<div class="empty">${icon('check')}<div>Nothing to fix \u00b7 every setting points at something Home Assistant has</div></div>`}
+    <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
+}
+const CHECK_CSS = `
+#sheet-root .chk-list{display:flex;flex-direction:column;gap:8px}
+#sheet-root .chk-row{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:14px;background:var(--track)}
+#sheet-root .chk-ic svg.i{width:22px;height:22px;color:var(--warn)}#sheet-root .chk-row[data-kind=warn] .chk-ic svg.i{color:var(--ink2)}
+#sheet-root .chk-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#sheet-root .chk-t small{color:var(--ink2)}
+#sheet-root .chk-items{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13px;overflow-wrap:anywhere}
+#sheet-root .chk-row .chip{flex:none}
+`;
+function resetSheet(s) {
+return s.step === 2
+? `${backupHead('alert', 'Erase this device\u2019s settings?', '', true)}
+    <p class="fix">This permanently erases this device\u2019s PG Dash customizations, including its theme, favorites, names, order and hidden items. It can\u2019t be undone, and you\u2019ll need to go through first-run setup again. Home Assistant and your other displays aren\u2019t changed.</p>
+    <div class="sheet-actions" data-key="reset-2"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn danger" data-act="reset-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Resetting\u2026' : 'Reset Dashboard'}</button></div>`
+: `${backupHead('alert', 'Are you sure?', 'This resets PG Dash on this device to its factory settings.', true)}
+    <p class="fix">To keep a copy of how it\u2019s set up now, cancel and choose Export settings first.</p>
+    <div class="sheet-actions" data-key="reset-1"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="reset-next">Continue</button></div>`;
+}
+function exportSheet(s, {displays, own, can}) {
+const list = Object.values(displays).sort((a, b) => (b.id === own) - (a.id === own) || a.name.localeCompare(b.name));
+return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, favorites and pages')}
+    ${list.length > 1 ? `<div class="set-row"><div><b>Display</b><span>Any display that uses this Home Assistant account</span></div><select class="field" data-export-id aria-label="Display to export">${list.map(p => `<option value="${esc(p.id)}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.id === own ? ' (this one)' : ''}</option>`).join('')}</select></div>` : ''}
+    <p class="fix">The file lists names of your rooms, devices and people. It has no passwords, PINs or sign-in details.</p>
+    ${can.save ? '' : `<p class="fix"><b>This display\u2019s kiosk app can\u2019t save files from a page.</b> Open PG Dash on a phone or computer with the same Home Assistant account, and export this display from there. Or copy the settings as text here.</p>`}
+    ${s.tried && !can.secure ? `<p class="fix" data-key="export-http"><b>Nothing downloaded?</b> On an http:// address, Chrome can block files a page makes. Open the file in a new tab and save it from there, copy the settings as text, or open Home Assistant over https.</p><div class="sheet-actions"><button class="btn" data-act="export-tab">Open in a new tab</button></div>` : ''}
+    <div class="sheet-actions"><button class="btn" data-act="export-copy">Copy as text</button>${can.share ? '<button class="btn" data-act="export-share">Share</button>' : ''}${can.save ? `<button class="btn primary" data-act="export-save">${icon('download')}Save file</button>` : ''}</div>`;
+}
+const SETTING_WORDS = {dock: 'dock position (upright)', dockWide: 'dock position (landscape)', dockPhone: 'dock position (phone)', dockPhoneWide: 'dock position (phone, landscape)', defaultPage: 'default page', idleHome: 'return time', skin: 'theme', theme: 'mode', accent: 'accent', tint: 'background', alarm: 'alarm clock', alarmPanel: 'alarm panel', person: 'primary user', layout: 'layout', motion: 'background motion'};
+function importSheet(s, {m, p, plan, skins, layouts}) {
+if (!s.file) return `${backupHead('upload', 'Import settings', 'From a file exported on this or another device')}
+    <p class="fix">Importing <b>replaces this display\u2019s own customization</b>. You\u2019ll see what\u2019s in the file before anything changes.</p>
+    <p class="fix">If this device can\u2019t open the file, open it on another device, copy its text, and choose <b>Paste text</b>.</p>
+    ${s.error ? `<div class="alert bad import-error" role="alert"><span class="ic">${icon('alert')}</span><div><b>${esc(s.error)}</b><span>Your current settings haven\u2019t changed.</span></div></div>` : ''}
+    ${s.paste ? `<textarea class="field import-text" data-import-text placeholder="Paste the copied settings here" aria-label="Settings as text" spellcheck="false" autocomplete="off"></textarea>` : ''}
+    <div class="sheet-actions"><button class="btn ${s.paste ? 'primary' : ''}" data-act="${s.paste ? 'import-text' : 'import-paste'}">${s.paste ? 'Use this text' : 'Paste text'}</button><button class="btn ${s.paste ? '' : 'primary'}" data-act="import-file">${icon('upload')}Choose file</button></div>`;
+const d = s.file.device, q = plan.profile, hiddenCount = Object.values(q.hidden).reduce((n, ids) => n + ids.length, 0);
+const z = sizeInfo(d.os, d.deviceSize), from = [OS_NAMES[d.os], TYPE_NAMES[d.deviceType], z?.label].filter(Boolean).join(' \u00b7 ');
+const notes = [
+plan.missing ? `${counted(plan.missing, 'item isn\u2019t', 'items aren\u2019t')} in this Home Assistant and will be left out.` : '',
+plan.unsupported.length ? `Not available in this version, so this display keeps its own: ${plan.unsupported.map(k => SETTING_WORDS[k]).join(', ')}.` : '',
+p.confirmSecurity && !q.confirmSecurity ? 'Confirmations are off in this file: unlocking and opening won\u2019t ask \u201cAre you sure?\u201d.' : '',
+].filter(Boolean);
+const row = (a, b) => `<div><span>${a}</span><b>${esc(b)}</b></div>`;
+return `${backupHead('upload', `Import \u201c${esc(s.file.settings.name || 'these settings')}\u201d?`, esc([from, fileDate(s.file.exportedAt)].filter(Boolean).join(' \u00b7 ')))}
+    <div class="import-sum">
+      ${row('Theme', skins[q.skin]?.[0] || q.skin)}${row('Home room', m.rooms[q.room]?.name || 'None')}
+      ${row('Favorites', String(q.shortcuts.length))}${row('Renamed items', String(Object.keys(q.aliases).length))}${row('Hidden items', String(hiddenCount))}${row('Pages', String(q.services.length + 1))}
+    </div>
+    ${notes.map(n => `<p class="hint import-note">${icon('alert')}<span>${n}</span></p>`).join('')}
+    ${d.layout ? `<div class="set-row"><div><b>Layout and motion</b><span>${s.fit ? `From the file: ${layouts[d.layout] || 'Auto'}${d.animations === false ? ', animations off' : ''}` : `This display keeps its own: ${layouts[p.layout] || 'Auto'}`}</span></div>
+      <div class="seg" role="group" aria-label="Layout and motion"><button data-act="import-fit" data-v="" aria-pressed="${!s.fit}">Keep</button><button data-act="import-fit" data-v="1" aria-pressed="${!!s.fit}">Use file\u2019s</button></div></div>` : ''}
+    <p class="fix"><b>This replaces this display\u2019s own customization.</b> Its system, device type and size stay as they are.</p>
+    <div class="sheet-actions"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="import-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Importing\u2026' : 'Import'}</button></div>`;
+}
 // \u2500\u2500 src/core/ksalarms.js
 const KS_WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const KS_LIST = /^(\w+)_alarm_list$/;
@@ -14295,7 +14374,7 @@ button.wday:active{background:var(--track)}
 :is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) :is(.th-wall,.th-fx,.th-fx *),:is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) .th-fx::before,:is(.pg[data-motion=off],.pg[data-motion=static],.pg[data-motion=still]) .th-fx::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){:is(.th-wall,.th-fx,.th-fx *),.th-fx::before,.th-fx::after{animation:none!important}}
 `;
-const CSS = DEMO_CSS + EXTRA_CSS + VEHICLES_CSS + COVERS_CSS + SPORTS_CSS + ANNOUNCE_CSS + BELL_CSS + ALARMS_CSS + FAMILY_CSS + HA_STYLES + CAL_EXTRA_STYLES + REMOTE_CSS + PHONE_CSS + WXSKY_CSS + UPDATE_CSS + CLOCK_CSS + SAVER_CSS + NAV_CSS + TICKER_CSS + FLAT_CSS + STARSHIP_CSS + SYNTHWAVE_CSS + TILE_CSS + BDAY_CSS + POPUP_CSS;
+const CSS = DEMO_CSS + EXTRA_CSS + VEHICLES_CSS + COVERS_CSS + SPORTS_CSS + ANNOUNCE_CSS + BELL_CSS + CHECK_CSS + ALARMS_CSS + FAMILY_CSS + HA_STYLES + CAL_EXTRA_STYLES + REMOTE_CSS + PHONE_CSS + WXSKY_CSS + UPDATE_CSS + CLOCK_CSS + SAVER_CSS + NAV_CSS + TICKER_CSS + FLAT_CSS + STARSHIP_CSS + SYNTHWAVE_CSS + TILE_CSS + BDAY_CSS + POPUP_CSS;
 // \u2500\u2500 src/core/attention.js
 const SETTLE = 60000;
 const FORGET = 2 * 60000;
@@ -15682,67 +15761,6 @@ const what = /snow|hail/.test(wet.condition) ? 'Snow' : 'Rain';
 text += ` ${what} is most likely around ${wxaHour(zHour(new Date(wet.datetime)), use24)} (${Math.round(wet.precipitation_probability)}%).`;
 }
 return text;
-}
-// \u2500\u2500 src/ui/backup.js
-const backupClose = `<button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
-const backupHead = (ic, title, sub, warn = false) => `<div class="sheet-h"><span class="iconbtn" style="${warn ? 'background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)' : 'background:rgba(var(--glow),.2);color:var(--accent)'}">${icon(ic)}</span><div><h2>${title}</h2>${sub ? `<span>${sub}</span>` : ''}</div><span class="end">${backupClose}</span></div>`;
-const fileDate = t => (t ? usDate(new Date(t), {month: 'short', day: 'numeric', year: 'numeric'}) : '');
-const counted = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-function backupCard() {
-const row = (act, ic, label, sub, cls = '') => `<button class="gn ${cls}" data-act="${act}"><span class="st" style="background:var(--track)">${icon(ic)}</span><span class="bk"><b>${label}</b><small>${sub}</small></span></button>`;
-const card = (title, rows) => `<section class="card">
-        <div class="card-h"><h3>${title}</h3></div>
-        <div class="actions-list backup-list">${rows}</div>
-      </section>`;
-return card('Refresh', row('refresh-page', 'refresh', 'Refresh the dashboard', 'Reloads the page with the latest version \u00b7 keeps your settings'))
-+ card('Backup', row('export-open', 'download', 'Export settings', 'Saves this display\u2019s settings to a file')
-+ row('import-open', 'upload', 'Import settings', 'Replaces this display\u2019s settings with a saved file'))
-+ card('Reset', row('reset-ask', 'alert', 'Reset to factory settings', 'Erases this display\u2019s settings and starts setup again', 'danger'));
-}
-function resetSheet(s) {
-return s.step === 2
-? `${backupHead('alert', 'Erase this device\u2019s settings?', '', true)}
-    <p class="fix">This permanently erases this device\u2019s PG Dash customizations, including its theme, favorites, names, order and hidden items. It can\u2019t be undone, and you\u2019ll need to go through first-run setup again. Home Assistant and your other displays aren\u2019t changed.</p>
-    <div class="sheet-actions" data-key="reset-2"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn danger" data-act="reset-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Resetting\u2026' : 'Reset Dashboard'}</button></div>`
-: `${backupHead('alert', 'Are you sure?', 'This resets PG Dash on this device to its factory settings.', true)}
-    <p class="fix">To keep a copy of how it\u2019s set up now, cancel and choose Export settings first.</p>
-    <div class="sheet-actions" data-key="reset-1"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="reset-next">Continue</button></div>`;
-}
-function exportSheet(s, {displays, own, can}) {
-const list = Object.values(displays).sort((a, b) => (b.id === own) - (a.id === own) || a.name.localeCompare(b.name));
-return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, favorites and pages')}
-    ${list.length > 1 ? `<div class="set-row"><div><b>Display</b><span>Any display that uses this Home Assistant account</span></div><select class="field" data-export-id aria-label="Display to export">${list.map(p => `<option value="${esc(p.id)}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.id === own ? ' (this one)' : ''}</option>`).join('')}</select></div>` : ''}
-    <p class="fix">The file lists names of your rooms, devices and people. It has no passwords, PINs or sign-in details.</p>
-    ${can.save ? '' : `<p class="fix"><b>This display\u2019s kiosk app can\u2019t save files from a page.</b> Open PG Dash on a phone or computer with the same Home Assistant account, and export this display from there. Or copy the settings as text here.</p>`}
-    ${s.tried && !can.secure ? `<p class="fix" data-key="export-http"><b>Nothing downloaded?</b> On an http:// address, Chrome can block files a page makes. Open the file in a new tab and save it from there, copy the settings as text, or open Home Assistant over https.</p><div class="sheet-actions"><button class="btn" data-act="export-tab">Open in a new tab</button></div>` : ''}
-    <div class="sheet-actions"><button class="btn" data-act="export-copy">Copy as text</button>${can.share ? '<button class="btn" data-act="export-share">Share</button>' : ''}${can.save ? `<button class="btn primary" data-act="export-save">${icon('download')}Save file</button>` : ''}</div>`;
-}
-const SETTING_WORDS = {dock: 'dock position (upright)', dockWide: 'dock position (landscape)', dockPhone: 'dock position (phone)', dockPhoneWide: 'dock position (phone, landscape)', defaultPage: 'default page', idleHome: 'return time', skin: 'theme', theme: 'mode', accent: 'accent', tint: 'background', alarm: 'alarm clock', alarmPanel: 'alarm panel', person: 'primary user', layout: 'layout', motion: 'background motion'};
-function importSheet(s, {m, p, plan, skins, layouts}) {
-if (!s.file) return `${backupHead('upload', 'Import settings', 'From a file exported on this or another device')}
-    <p class="fix">Importing <b>replaces this display\u2019s own customization</b>. You\u2019ll see what\u2019s in the file before anything changes.</p>
-    <p class="fix">If this device can\u2019t open the file, open it on another device, copy its text, and choose <b>Paste text</b>.</p>
-    ${s.error ? `<div class="alert bad import-error" role="alert"><span class="ic">${icon('alert')}</span><div><b>${esc(s.error)}</b><span>Your current settings haven\u2019t changed.</span></div></div>` : ''}
-    ${s.paste ? `<textarea class="field import-text" data-import-text placeholder="Paste the copied settings here" aria-label="Settings as text" spellcheck="false" autocomplete="off"></textarea>` : ''}
-    <div class="sheet-actions"><button class="btn ${s.paste ? 'primary' : ''}" data-act="${s.paste ? 'import-text' : 'import-paste'}">${s.paste ? 'Use this text' : 'Paste text'}</button><button class="btn ${s.paste ? '' : 'primary'}" data-act="import-file">${icon('upload')}Choose file</button></div>`;
-const d = s.file.device, q = plan.profile, hiddenCount = Object.values(q.hidden).reduce((n, ids) => n + ids.length, 0);
-const z = sizeInfo(d.os, d.deviceSize), from = [OS_NAMES[d.os], TYPE_NAMES[d.deviceType], z?.label].filter(Boolean).join(' \u00b7 ');
-const notes = [
-plan.missing ? `${counted(plan.missing, 'item isn\u2019t', 'items aren\u2019t')} in this Home Assistant and will be left out.` : '',
-plan.unsupported.length ? `Not available in this version, so this display keeps its own: ${plan.unsupported.map(k => SETTING_WORDS[k]).join(', ')}.` : '',
-p.confirmSecurity && !q.confirmSecurity ? 'Confirmations are off in this file: unlocking and opening won\u2019t ask \u201cAre you sure?\u201d.' : '',
-].filter(Boolean);
-const row = (a, b) => `<div><span>${a}</span><b>${esc(b)}</b></div>`;
-return `${backupHead('upload', `Import \u201c${esc(s.file.settings.name || 'these settings')}\u201d?`, esc([from, fileDate(s.file.exportedAt)].filter(Boolean).join(' \u00b7 ')))}
-    <div class="import-sum">
-      ${row('Theme', skins[q.skin]?.[0] || q.skin)}${row('Home room', m.rooms[q.room]?.name || 'None')}
-      ${row('Favorites', String(q.shortcuts.length))}${row('Renamed items', String(Object.keys(q.aliases).length))}${row('Hidden items', String(hiddenCount))}${row('Pages', String(q.services.length + 1))}
-    </div>
-    ${notes.map(n => `<p class="hint import-note">${icon('alert')}<span>${n}</span></p>`).join('')}
-    ${d.layout ? `<div class="set-row"><div><b>Layout and motion</b><span>${s.fit ? `From the file: ${layouts[d.layout] || 'Auto'}${d.animations === false ? ', animations off' : ''}` : `This display keeps its own: ${layouts[p.layout] || 'Auto'}`}</span></div>
-      <div class="seg" role="group" aria-label="Layout and motion"><button data-act="import-fit" data-v="" aria-pressed="${!s.fit}">Keep</button><button data-act="import-fit" data-v="1" aria-pressed="${!!s.fit}">Use file\u2019s</button></div></div>` : ''}
-    <p class="fix"><b>This replaces this display\u2019s own customization.</b> Its system, device type and size stay as they are.</p>
-    <div class="sheet-actions"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn primary" data-act="import-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Importing\u2026' : 'Import'}</button></div>`;
 }
 // \u2500\u2500 src/ui/spaces.js
 const spaceX = `<button class="iconbtn sm" data-act="close-sheet" aria-label="Close">${icon('x')}</button>`;
@@ -17536,6 +17554,21 @@ return split ? `<div class="settings-v split view" data-key="settings">${head}
     <div class="set-list">${settingsList(ctx, null)}</div>
   </div>`;
 }
+// \u2500\u2500 src/core/checkup.js
+function checkDisplay({gone = [], cards = [], theme = null, synced = true, leftovers = [], unasked = []} = {}) {
+const out = [], n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+if (gone.length) out.push({kind: 'fix', id: 'gone', title: `${n(gone.length, 'item', 'items')} Home Assistant no longer has`, detail: 'Named in this display\u2019s settings \u00b7 Remove missing takes them out', section: null, items: gone});
+if (cards.length) out.push({kind: 'fix', id: 'cards', title: `${n(cards.length, 'card', 'cards')} can\u2019t be drawn`, detail: 'Its custom card isn\u2019t installed in Home Assistant, or hasn\u2019t loaded', section: 'home', items: cards.map(c => `${c.name} \u00b7 ${c.tag}`)});
+if (theme) out.push({kind: 'fix', id: 'theme', title: `The ${theme} theme couldn\u2019t load`, detail: 'Showing Flat instead \u00b7 check the connection, or pick it again', section: 'look'});
+if (!synced) out.push({kind: 'fix', id: 'sync', title: 'Changes aren\u2019t reaching Home Assistant', detail: 'Saved on this display only \u00b7 other devices won\u2019t see them yet', section: 'device'});
+if (leftovers.length) out.push({kind: 'warn', id: 'leftovers', title: `${n(leftovers.length, 'old display', 'old displays')} nobody uses`, detail: 'Made for this login, with no device left on them', section: 'device', items: leftovers.map(l => l.name)});
+if (unasked.length) out.push({kind: 'warn', id: 'unasked', title: `${n(unasked.length, 'lock or garage opens', 'locks and garages open')} with one tap`, detail: 'Confirm sensitive security actions is off on this display', section: 'security', items: unasked.map(e => e.name)});
+return out;
+}
+function missingPatch(current, pruned, keys) {
+return Object.fromEntries(keys.filter(k => k in pruned && checkText(pruned[k]) !== checkText(current[k])).map(k => [k, pruned[k]]));
+}
+const checkText = v => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x));
 // \u2500\u2500 src/core/transfer.js
 const EXPORT_FORMAT = 'pg-dash-settings';
 const EXPORT_VERSION = 1;
@@ -17556,6 +17589,7 @@ skin: aText, themeOpts: isObj, theme: aText, accent: aText, accentSliders: aFlag
 };
 const CLOCK_KINDS = {idle: aNumber, schedule: aFlag, from: aText, to: aText, date: aFlag, weather: aFlag, events: aFlag, shift: aFlag, dim: aFlag, tapClose: orNull(aFlag), tapV: orNull(aNumber), actions: orNull(aList)};
 const DEVICE_KINDS = {os: orNull(aText), deviceType: orNull(aText), deviceSize: orNull(aText), layout: aText, motion: aText, animations: aFlag};
+const PORTABLE_KEYS = Object.keys(PORTABLE);
 const FIT_SETTINGS = ['layout', 'motion', 'animations'];
 const ACCENT_NAMES = ['blue', 'sky', 'mint', 'iris', 'coral', 'amber'];
 const CHOICES = ['dock', 'dockWide', 'dockPhone', 'dockPhoneWide', 'defaultPage', 'idleHome', 'skin', 'theme', 'accent', 'tint', 'alarm', 'timer', 'weather', 'inside', 'alarmPanel', 'person', 'unitTemp', 'timeFormat', 'timeZone', 'unitMeasure', 'tempStep'];
@@ -17626,6 +17660,7 @@ if (s.volumeFrom) s.volumeFrom = Object.fromEntries(Object.entries(s.volumeFrom)
 for (const k of ['hidden', 'order']) if (s[k]) s[k] = sections(s[k]);
 for (const k of ['alarm', 'timer', 'weather', 'inside', 'alarmPanel', 'person', 'pageHelper']) if (s[k] && s[k] !== 'off' && s[k] !== 'kiosk' && !there(s[k])) s[k] = null;
 if (s.ignored) s.ignored = s.ignored.filter(k => !/^(battery|offline)\|/.test(k) || has.device(k.slice(k.indexOf('|') + 1)));
+if (s.doorbell) { const d = s.doorbell; s.doorbell = {...d, id: d.id && there(d.id) ? d.id : null, cam: d.cam && there(d.cam) ? d.cam : null, buttons: (d.buttons || []).filter(there)}; }
 if (s.clock) s.clock = {...current.clock, ...s.clock, ...(s.clock.actions ? {actions: keep(s.clock.actions, null)} : {})};
 if (fit) for (const k of FIT_SETTINGS) if (file.device[k] !== undefined) s[k] = file.device[k];
 const merged = {...current, ...s, navV: 5};
@@ -17635,7 +17670,7 @@ if (s[k] === undefined || (k === 'accent' ? ACCENT_NAMES.includes(s[k]) : next[k
 next[k] = current[k];
 unsupported.push(k);
 }
-return {profile: {...next, os: current.os, deviceType: current.deviceType, deviceSize: current.deviceSize}, missing: gone.size, unsupported};
+return {profile: {...next, os: current.os, deviceType: current.deviceType, deviceSize: current.deviceSize}, missing: gone.size, gone: [...gone].sort(), unsupported};
 }
 // \u2500\u2500 src/core/refresh.js
 function scriptUrlOf(stack) {
@@ -20746,6 +20781,7 @@ if (!html) { this._sheet = s.back || null; return this._renderSheet(ctx); }
 else if (s.type === 'update-ask') { html = updateAskSheet(ctx); if (!html) { this._sheet = null; return this._renderSheet(ctx); } }
 else if (s.type === 'update-notes') html = updateNotesSheet(ctx, s);
 else if (s.type === 'reset') html = resetSheet(s);
+else if (s.type === 'check') html = checkSheet(this._checkLines());
 else if (s.type === 'export') html = exportSheet(s, {displays: this._store.all(), own: ctx.p.id, can: this._fileSupport()});
 else if (s.type === 'import') html = importSheet(s, {m: ctx.m, p: ctx.p, plan: s.file && this._importPlan(s), skins: SKIN_INFO, layouts: LAYOUT_NAMES});
 else if (s.type === 'camera') {
@@ -21928,6 +21964,15 @@ _readImport(text) {
 const {file, error} = readSettings(text);
 if (error) return this._importError(error);
 if (this._sheet?.type === 'import') { this._sheet = {type: 'import', file, fit: false}; this._render(); }
+}
+_checkPlan() { return this._importPlan({file: JSON.parse(exportSettings(this._profile)), fit: false}); }
+_checkLines() {
+const p = this._profile, m = this._model, skin = this._skinNow().skin;
+const cards = (p.haCards || []).map(c => { const cfg = haConfig(c.yaml).config, tag = cfg && haCustomTag(cfg); return {name: haCardName(c, cfg), tag}; })
+.filter(c => c.tag && !customElements.get(c.tag));
+const unasked = p.confirmSecurity ? [] : Object.values(m.entities).filter(e => e.kind === 'lock' || (e.kind === 'cover' && e.access)).map(e => ({name: e.fullName || e.name}));
+return checkDisplay({gone: this._checkPlan().gone, cards, theme: this._themeFiles?.state(skin) === 'failed' ? SKIN_INFO[skin]?.[0] || skin : null,
+synced: !!this._synced, leftovers: this._leftovers(), unasked});
 }
 _importPlan(s) {
 const p = this._profile, m = this._model, {areas, devices, entities} = this._registries;
@@ -23406,7 +23451,13 @@ const k = el.dataset.k, v = ['idle', 'textOpacity'].includes(k) ? +el.dataset.v 
 this._save({clock: {...this._profile.clock, [k]: v, ...(k === 'tapClose' ? {tapV: 1} : {})}});
 return this._syncNative();
 }
-case 'set-open': return this._openSection(el.dataset.v || null);
+case 'set-open': if (this._sheet?.type === 'check') this._sheet = null; return this._openSection(el.dataset.v || null);
+case 'check-open': this._sheet = {type: 'check'}; return this._render();
+case 'check-fix': {
+const plan = this._checkPlan(), patch = missingPatch(this._profile, plan.profile, PORTABLE_KEYS.filter(k => k !== 'name'));
+await this._save(patch);
+return this._toast(`Removed ${plan.gone.length} missing ${plan.gone.length === 1 ? 'item' : 'items'}`, 'check');
+}
 case 'ha-away': this._sheet = {type: 'hacards'}; return this._render();
 case 'set-find': {
 const label = el.dataset.label;

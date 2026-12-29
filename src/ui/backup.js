@@ -15,11 +15,32 @@ export function backupCard() {
         <div class="card-h"><h3>${title}</h3></div>
         <div class="actions-list backup-list">${rows}</div>
       </section>`;
-  return card('Refresh', row('refresh-page', 'refresh', 'Refresh the dashboard', 'Reloads the page with the latest version · keeps your settings'))
+  return card('Refresh', row('refresh-page', 'refresh', 'Refresh the dashboard', 'Reloads the page with the latest version · keeps your settings')
+      + row('check-open', 'check', 'Check this display', 'Looks for settings that point at what’s gone · changes nothing by itself'))
     + card('Backup', row('export-open', 'download', 'Export settings', 'Saves this display’s settings to a file')
       + row('import-open', 'upload', 'Import settings', 'Replaces this display’s settings with a saved file'))
     + card('Reset', row('reset-ask', 'alert', 'Reset to factory settings', 'Erases this display’s settings and starts setup again', 'danger'));
 }
+
+/** Item 180: what Check this display found. */
+export function checkSheet(lines) {
+  const row = l => `<div class="chk-row" data-kind="${l.kind}"><span class="chk-ic">${icon(l.kind === 'fix' ? 'alert' : 'info')}</span><div class="chk-t"><b>${esc(l.title)}</b><small>${esc(l.detail)}</small>
+      ${l.items?.length ? `<ul class="chk-items">${l.items.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join('')}${l.items.length > 12 ? `<li>and ${l.items.length - 12} more</li>` : ''}</ul>` : ''}</div>
+      ${l.id === 'gone' ? '<button class="chip" data-act="check-fix">Remove missing</button>' : l.section ? `<button class="chip" data-act="set-open" data-v="${esc(l.section)}">Open</button>` : ''}</div>`;
+  const fixes = lines.filter(l => l.kind === 'fix').length;
+  return `${backupHead('check', 'Check this display', lines.length ? `${counted(fixes, 'thing')} to fix${lines.length > fixes ? ` · ${counted(lines.length - fixes, 'note')}` : ''}` : 'All good')}
+    ${lines.length ? `<div class="chk-list">${lines.map(row).join('')}</div>` : `<div class="empty">${icon('check')}<div>Nothing to fix · every setting points at something Home Assistant has</div></div>`}
+    <div class="sheet-actions"><button class="btn primary" data-act="close-sheet">Done</button></div>`;
+}
+
+export const CHECK_CSS = `
+#sheet-root .chk-list{display:flex;flex-direction:column;gap:8px}
+#sheet-root .chk-row{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:14px;background:var(--track)}
+#sheet-root .chk-ic svg.i{width:22px;height:22px;color:var(--warn)}#sheet-root .chk-row[data-kind=warn] .chk-ic svg.i{color:var(--ink2)}
+#sheet-root .chk-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}#sheet-root .chk-t small{color:var(--ink2)}
+#sheet-root .chk-items{margin:6px 0 0;padding-left:18px;color:var(--ink2);font-size:13px;overflow-wrap:anywhere}
+#sheet-root .chk-row .chip{flex:none}
+`;
 
 /** The two reset prompts. They never depend on Settings → Security → Confirm sensitive security actions. */
 export function resetSheet(s) {
