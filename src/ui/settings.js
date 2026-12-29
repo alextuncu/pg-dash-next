@@ -222,7 +222,7 @@ function aboutCard(ctx) {
         ${kv([...(d ? [['System', OS_NAMES[d.os] || 'Unknown'], ...(d.screen ? [['Screen', d.screen.join(' × ')]] : []), ['Viewport', `${d.width} × ${d.height} at ${d.ratio}×`]] : []), ['Dashboard area', `${layout.width} × ${layout.height}${layout.zoom === 1 ? '' : ` at ${Math.round(layout.zoom * 100)}%`}`],
           ...(d ? [['Orientation', d.width > d.height ? 'Landscape' : 'Portrait']] : []), ['Browser', browser ? `${browser.name}${browser.version ? ` ${browser.version}` : ''}` : 'Unknown']])}
         <div class="sect-t">This dashboard</div>
-        ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms · ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights · ${m.players.length} players · ${m.shortcuts.length} shortcuts`], ['Made by', '© 2026 Power Geek Technologies · MIT license']])}
+        ${kv([['Display ID', p.id], ['Found', `${Object.keys(m.rooms).length} rooms · ${Object.values(m.entities).filter(e => e.kind === 'light').length} lights · ${m.players.length} players · ${m.shortcuts.length} favorites`], ['Made by', '© 2026 Power Geek Technologies · MIT license']])}
       </section>${haCard(ctx)}${githubCard()}${tutorialCard()}${supportCard()}`;   // Software update first; Help right above Support (2026-12-28)
 }
 
@@ -644,7 +644,7 @@ function homePage(ctx) {
       + pageLayoutRow(ctx, 'home', `Fixed in the ${LAYOUT_NAMES[layout.name]} layout · larger screens can rearrange it`), {key: 'home-style'})
     + homeCardsCard(ctx)
     + setCard('Around the house', `${setToggle('statusCard', p.statusCard, 'Show Around the house', statusNote(p, layout))}${p.statusCard && sec ? secureRow(p) : ''}${p.statusCard && sec && homeKind(layout.name) ? setToggle('statusAuto', p.statusAuto, 'Open it for something new', p.statusAuto ? 'Opens for anything new · collapses once dealt with' : 'Off · a collapsed card only updates its number') : ''}`, {key: 'status-set'})
-    + setCard('', `<div class="set-row inline"><div><b>Shortcuts</b><span>${p.shortcuts.length} · lights, scenes, scripts and more</span></div><span class="row-end">${p.shortcuts.length > 1 ? `<button class="chip" data-act="sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="add-sc">${icon('plus')}Choose</button></span></div>`, {key: 'sc-set'})
+    + setCard('', `<div class="set-row inline"><div><b>Favorites</b><span>${p.shortcuts.length} · lights, scenes, scripts and more</span></div><span class="row-end">${p.shortcuts.length > 1 ? `<button class="chip" data-act="sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="add-sc">${icon('plus')}Choose</button></span></div>`, {key: 'sc-set'})
     + hiddenCard(p, [`room:${homeRoomId(ctx) || p.room}`, `scenes:${p.room}`]);
 }
 
@@ -652,7 +652,7 @@ const ROOM_TILE_NOTES = {large: 'Every room gets a large square tile', short: 'S
   photos: 'Area photos on tiles · rooms without one get short tiles'};
 // Device tiles (3.7.0, item 111): lights, switches, fans and shades in a room's panel, Home's room card and Custom Home rooms.
 const DEVICE_TILE_NOTES = {auto: 'Small on phones and Mini, large on bigger screens', large: 'Large tiles, as before', small: 'Short tiles, so a room’s devices fit without scrolling',
-  smallphoto: 'Small · photos show round, Home’s shortcuts too', photo: 'Large tiles · a device with a photo shows it behind its tile, the rest stay large · Home’s shortcuts too'};
+  smallphoto: 'Small · photos show round, Home’s favorites too', photo: 'Large tiles · a device with a photo shows it behind its tile, the rest stay large · Home’s favorites too'};
 /** Photo tiles shown without their name (3.7.0): set per room from its hold menu, all undone here. Only rooms that still have a photo count. */
 function noNameCard(m, p) {
   const n = (p.roomsNoName || []).filter(id => m.rooms[id]?.picture).length;
@@ -731,7 +731,7 @@ function climatePage(ctx) {
 // Shortcuts on the Climate page (2.37.0): a light, switch, fan or shade, for a fan by the thermostat or the shades on a sunny window.
 function climateScSetting(m, p) {
   const n = p.climateShortcuts.filter(id => m.entities[id]).length;
-  return setCard('Shortcuts', `<div class="set-row inline"><div><b>On the Climate page</b><span>${n ? `${n} of up to ${CLIMATE_SC_MAX}` : 'A light, switch, fan or shade, one tap away'}</span></div><span class="row-end">${n > 1 ? `<button class="chip" data-act="climate-sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="climate-sc-add">${icon('plus')}${n ? 'Choose' : 'Add a shortcut'}</button></span></div>`, {key: 'climate-sc-card'});
+  return setCard('Favorites', `<div class="set-row inline"><div><b>On the Climate page</b><span>${n ? `${n} of up to ${CLIMATE_SC_MAX}` : 'A light, switch, fan or shade, one tap away'}</span></div><span class="row-end">${n > 1 ? `<button class="chip" data-act="climate-sc-arrange">${icon('grip')}Arrange</button>` : ''}<button class="chip" data-act="climate-sc-add">${icon('plus')}${n ? 'Choose' : 'Add a shortcut'}</button></span></div>`, {key: 'climate-sc-card'});
 }
 
 // Temperature steps: how thermostats show their temperature and setting, and how far a tap or drag moves it. Half degrees can't go

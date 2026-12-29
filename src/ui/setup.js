@@ -35,7 +35,7 @@ const QUESTIONS = {
   start: () => ['Set up this display', 'Start a new display, or share the settings of one you’ve already set up.'],
   name: s => ['What should this device be called?', s.start === 'sync' ? 'So you can tell your synced devices apart, such as Sam’s phone or Office Mac.' : 'Such as Kitchen tablet or Sam’s phone. It tells your displays apart, and you can change it in Settings.'],
   // 3.8.1: which way it goes, in so many words: this device takes the other's dashboard, and that one isn't changed.
-  syncWith: s => ['Which display should this sync with?', `This device takes that display’s pages, rooms, theme and shortcuts. That display isn’t changed. After this, a change on either one shows on both. Next, choose what kind of device this is.${s.user ? ` Only displays set up while signed in to Home Assistant as ${esc(s.user)} are listed.` : ''}`],
+  syncWith: s => ['Which display should this sync with?', `This device takes that display’s pages, rooms, theme and favorites. That display isn’t changed. After this, a change on either one shows on both. Next, choose what kind of device this is.${s.user ? ` Only displays set up while signed in to Home Assistant as ${esc(s.user)} are listed.` : ''}`],
   leftover: s => { const one = leftoversFor(s).length === 1;
     return [`This device has ${one ? 'a display' : 'displays'} of its own saved`, `${one ? 'It was' : 'They were'} set up on this device before. Once it syncs, ${one ? 'it isn’t' : 'they aren’t'} used here any more. The display you’re syncing with isn’t changed either way.`]; },
   os: () => ['What does this device run?', 'For a converted device, choose what it runs now.'],

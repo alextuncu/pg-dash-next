@@ -41,7 +41,7 @@ test('the picker offers only lights, switches, fans and shades, never a garage d
   const html = pickerSheet(m, [], null, 'den', climatePicker(ctx()), false) + pickerSheet(m, [], null, 'g', climatePicker(ctx()), false) + pickerSheet(m, [], null, 'bed', climatePicker(ctx()), false);
   for (const id of ['fan.den_fan', 'cover.den_shade', 'light.den_lamp', 'switch.den_heater']) assert.match(html, new RegExp(`data-id="${id}"`), id);
   for (const id of ['cover.garage', 'script.bedtime', 'climate.den']) assert.doesNotMatch(html, new RegExp(`data-id="${id}"`), id);
-  assert.match(pickerSheet(m, [], 'Fans', '', climatePicker(ctx({climateShortcuts: ['fan.den_fan']})), false), /Climate shortcuts[\s\S]*<b>1<\/b> of up to 8[\s\S]*data-g="Lights"/);
+  assert.match(pickerSheet(m, [], 'Fans', '', climatePicker(ctx({climateShortcuts: ['fan.den_fan']})), false), /Climate favorites[\s\S]*<b>1<\/b> of up to 8[\s\S]*data-g="Lights"/);
 });
 
 test('saved per display, cleaned, exported, and locked by the interface lock', () => {
@@ -56,6 +56,6 @@ test('saved per display, cleaned, exported, and locked by the interface lock', (
 
 test('held, one can be removed from Climate or moved', () => {
   const html = menuSheet(ctx({climateShortcuts: ['fan.den_fan']}), {type: 'item', id: 'fan.den_fan', section: 'climate-sc', haName: 'Den Fan'});
-  assert.match(html, /In Climate shortcuts/);
+  assert.match(html, /In Climate favorites/);
   assert.match(html, /Remove from Climate/);
 });

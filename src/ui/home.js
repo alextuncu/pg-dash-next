@@ -570,9 +570,9 @@ export function shortcutsCard(ctx) {
   const items = p.shortcuts.map(id => shortcutItem(m, id)).filter(Boolean);
   const folds = items.length && !edit && homeKind(ctx.layout?.name), open = !folds || p.shortcutsOpen !== false;   // a fixed layout has nothing to give the space to
   const paged = ctx.layout?.name === 'phone' && !edit && items.length > PHONE_SC_PAGE;   // arranging shows them all, to drag between
-  const add = `<button class="sc add first" data-act="add-sc" data-key="sc-add" aria-label="Add shortcuts"><span>Add</span>${icon('plus')}</button>`;
+  const add = `<button class="sc add first" data-act="add-sc" data-key="sc-add" aria-label="Add favorites"><span>Add</span>${icon('plus')}</button>`;
   return `<section class="card sc-card a-sc${edit ? ' editing' : ''}${open ? '' : ' folded'}${items.length ? '' : ' none'}" style="flex:${open && items.length ? '1' : 'none'}" data-key="sc"${cardHold(ctx, 'sc')}>
-    ${folds ? foldHead(p, 'shortcutsOpen', 'Shortcuts', {count: items.length, counted: n => `${n} shortcut${n === 1 ? '' : 's'}`}) : `<div class="card-h"><h3>Shortcuts</h3>${edit && items.length ? `<span class="end"><button class="chip sc-more" data-act="add-sc" aria-label="Add more shortcuts">Add${icon('plus')}</button></span>` : ''}</div>`}
+    ${folds ? foldHead(p, 'shortcutsOpen', 'Favorites', {count: items.length, counted: n => `${n} favorite${n === 1 ? '' : 's'}`}) : `<div class="card-h"><h3>Favorites</h3>${edit && items.length ? `<span class="end"><button class="chip sc-more" data-act="add-sc" aria-label="Add more favorites">Add${icon('plus')}</button></span>` : ''}</div>`}
     ${!open ? '' : paged ? scPages(ctx, items) : `<div class="shortcuts" ${sectionAttr('shortcuts')}>${items.length ? items.map(e => shortcutButton(e, ctx)).join('') : add}</div>`}
     ${edit ? '' : haAway(ctx)}
   </section>`;
@@ -601,7 +601,7 @@ function scPages(ctx, items) {
   const pages = [];
   for (let i = 0; i < items.length; i += PHONE_SC_PAGE) pages.push(items.slice(i, i + PHONE_SC_PAGE));
   const at = Math.min(ctx.scPage || 0, pages.length - 1);
-  return `<div class="sc-pages" data-sc-pages data-key="sc-pages">${pages.map((pg, i) => `<div class="shortcuts sc-page" ${sectionAttr('shortcuts')} role="group" aria-label="Shortcuts, page ${i + 1} of ${pages.length}" data-key="sc-pg-${i}">${pg.map(e => shortcutButton(e, ctx)).join('')}</div>`).join('')}</div>
+  return `<div class="sc-pages" data-sc-pages data-key="sc-pages">${pages.map((pg, i) => `<div class="shortcuts sc-page" ${sectionAttr('shortcuts')} role="group" aria-label="Favorites, page ${i + 1} of ${pages.length}" data-key="sc-pg-${i}">${pg.map(e => shortcutButton(e, ctx)).join('')}</div>`).join('')}</div>
     <div class="sc-dots" data-key="sc-dots">${pages.map((_, i) => `<button class="sc-dot" data-act="sc-page" data-v="${i}" aria-label="Page ${i + 1} of ${pages.length}"${i === at ? ' aria-current="true"' : ''}></button>`).join('')}</div>`;
 }
 
@@ -756,8 +756,8 @@ export function homeCardSheet(ctx, id) {
   const row = (attrs, ic, label, sub) => `<button class="gn" ${attrs}><span class="st" style="background:var(--track)">${icon(ic)}</span>${label}<span>${sub}</span></button>`;
   return `<div class="sheet-h"><span class="iconbtn" style="background:rgba(var(--glow),.2);color:var(--accent)">${icon(HOME_CARD_INFO[id][1])}</span><div><h2>${esc(homeCardName(ctx, id))}</h2><span>Card on Home</span></div><span class="end"><button class="iconbtn" data-act="close-sheet" aria-label="Close">${icon('x')}</button></span></div>
     <div class="actions-list">
-      ${id === 'sc' ? row('data-act="add-sc"', 'plus', n ? 'Add more shortcuts' : 'Add shortcuts', 'Scripts, scenes, lights & more') : ''}
-      ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move shortcuts', 'In the card · or remove them') : ''}
+      ${id === 'sc' ? row('data-act="add-sc"', 'plus', n ? 'Add more favorites' : 'Add favorites', 'Scripts, scenes, lights & more') : ''}
+      ${id === 'sc' && n ? row('data-act="move" data-sec="shortcuts"', 'grid', 'Move favorites', 'In the card · or remove them') : ''}
       ${space ? row('data-act="space-add"', 'plus', 'Add devices', 'Lights, locks, doors & more, from any room') : ''}
       ${space ? row('data-act="space-rename"', 'pencil', p.spaces?.[0]?.name.trim() ? 'Rename' : 'Name this card', esc(p.spaces?.[0]?.name.trim() || 'What should this be called?')) : ''}
       ${id === 'media' ? (ctx.layout?.name === 'phone' && homePlayers(ctx).ids.length < MAX_HOME_PLAYERS ? row('data-act="home-add"', 'plus', 'Add a media player', 'Show another on this display’s Home') : row('data-act="home-add"', 'plus', 'Choose media players', 'Which ones this display’s Home shows')) : ''}

@@ -11,7 +11,7 @@ test('the first screen and the list say this device takes the other one\'s dashb
   const start = renderSetup({step: 'start', start: null, others}, {m, p});
   assert.match(start, /Use the dashboard of a display you’ve already set up\. That display stays as it is/);
   const list = renderSetup({step: 'syncWith', start: 'sync', others, syncWith: 'w'}, {m, p});
-  assert.match(list, /This device takes that display’s pages, rooms, theme and shortcuts\. That display isn’t changed\./);
+  assert.match(list, /This device takes that display’s pages, rooms, theme and favorites\. That display isn’t changed\./);
   assert.doesNotMatch(list, /setup-warn/, 'a new device has nothing to lose');
   assert.match(renderSetup({step: 'syncWith', start: 'sync', others, syncWith: 'w', edit: true}, {m, p}), /class="setup-warn"[\s\S]*Stop syncing/);
 });

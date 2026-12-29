@@ -25,7 +25,7 @@ export function backupCard() {
 export function resetSheet(s) {
   return s.step === 2
     ? `${backupHead('alert', 'Erase this device’s settings?', '', true)}
-    <p class="fix">This permanently erases this device’s PG Dash customizations, including its theme, shortcuts, names, order and hidden items. It can’t be undone, and you’ll need to go through first-run setup again. Home Assistant and your other displays aren’t changed.</p>
+    <p class="fix">This permanently erases this device’s PG Dash customizations, including its theme, favorites, names, order and hidden items. It can’t be undone, and you’ll need to go through first-run setup again. Home Assistant and your other displays aren’t changed.</p>
     <div class="sheet-actions" data-key="reset-2"><button class="btn" data-act="close-sheet">Cancel</button><button class="btn danger" data-act="reset-do" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Resetting…' : 'Reset Dashboard'}</button></div>`
     : `${backupHead('alert', 'Are you sure?', 'This resets PG Dash on this device to its factory settings.', true)}
     <p class="fix">To keep a copy of how it’s set up now, cancel and choose Export settings first.</p>
@@ -35,7 +35,7 @@ export function resetSheet(s) {
 /** `can`: {save, share, secure} says what this browser can do with a file (secure: false on a plain http:// address, GitHub #48). */
 export function exportSheet(s, {displays, own, can}) {
   const list = Object.values(displays).sort((a, b) => (b.id === own) - (a.id === own) || a.name.localeCompare(b.name));
-  return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, shortcuts and pages')}
+  return `${backupHead('download', 'Export settings', 'Theme, rooms, names, order, hidden items, favorites and pages')}
     ${list.length > 1 ? `<div class="set-row"><div><b>Display</b><span>Any display that uses this Home Assistant account</span></div><select class="field" data-export-id aria-label="Display to export">${list.map(p => `<option value="${esc(p.id)}" ${p.id === s.id ? 'selected' : ''}>${esc(p.name)}${p.id === own ? ' (this one)' : ''}</option>`).join('')}</select></div>` : ''}
     <p class="fix">The file lists names of your rooms, devices and people. It has no passwords, PINs or sign-in details.</p>
     ${can.save ? '' : `<p class="fix"><b>This display’s kiosk app can’t save files from a page.</b> Open PG Dash on a phone or computer with the same Home Assistant account, and export this display from there. Or copy the settings as text here.</p>`}
@@ -64,7 +64,7 @@ export function importSheet(s, {m, p, plan, skins, layouts}) {
   return `${backupHead('upload', `Import “${esc(s.file.settings.name || 'these settings')}”?`, esc([from, fileDate(s.file.exportedAt)].filter(Boolean).join(' · ')))}
     <div class="import-sum">
       ${row('Theme', skins[q.skin]?.[0] || q.skin)}${row('Home room', m.rooms[q.room]?.name || 'None')}
-      ${row('Shortcuts', String(q.shortcuts.length))}${row('Renamed items', String(Object.keys(q.aliases).length))}${row('Hidden items', String(hiddenCount))}${row('Pages', String(q.services.length + 1))}
+      ${row('Favorites', String(q.shortcuts.length))}${row('Renamed items', String(Object.keys(q.aliases).length))}${row('Hidden items', String(hiddenCount))}${row('Pages', String(q.services.length + 1))}
     </div>
     ${notes.map(n => `<p class="hint import-note">${icon('alert')}<span>${n}</span></p>`).join('')}
     ${d.layout ? `<div class="set-row"><div><b>Layout and motion</b><span>${s.fit ? `From the file: ${layouts[d.layout] || 'Auto'}${d.animations === false ? ', animations off' : ''}` : `This display keeps its own: ${layouts[p.layout] || 'Auto'}`}</span></div>

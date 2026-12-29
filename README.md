@@ -101,7 +101,7 @@ Most homes need no other configuration. If you do, see the [card options](docs/S
 
 ## What's new in 3.13.0
 
-- 📊 **Sensor tiles**: any sensor (power, a battery, a counter) as a tile on Tiles Home, or as a shortcut on Classic Home.
+- 📊 **Sensor tiles**: any sensor (power, a battery, a counter) as a tile on Tiles Home, or as a favorite on Classic Home.
 - 🧺 **Washers and dryers by hand**: Settings → Rooms → Washers & dryers chooses an appliance's sensors, or adds one PG Dash missed.
 
 ## What's new in 3.12.3
@@ -342,7 +342,7 @@ Most homes need no other configuration. If you do, see the [card options](docs/S
 | **[📖 Get to know PG Dash](docs/GET-TO-KNOW.md)** | **Start here:** how to use it, and why it works the way it does |
 | **[Getting Home Assistant ready](docs/HOME-ASSISTANT-SETUP.md)** | The full checklist, and what each feature needs |
 | **[Settings and setup](docs/SETTINGS.md)** | Profiles, Quick Setup, Find a Device, the tutorial, formats, Interface lock, backup and card options |
-| **[Arranging your dashboard](docs/CUSTOMIZE.md)** | Moving, renaming and hiding, shortcuts, layouts, Home's cards, speakers and TVs |
+| **[Arranging your dashboard](docs/CUSTOMIZE.md)** | Moving, renaming and hiding, favorites, layouts, Home's cards, speakers and TVs |
 | **[Phones and who's home](docs/PHONES.md)** | The phone layout, family photos, and the sensor Android phones need |
 | **[iPhone and iPad settings](docs/IPHONE-AND-IPAD.md)** | What to turn on, and an iPad on the wall |
 | **[Screen Saver and Kiosk Satellite](docs/CLOCK-AND-KIOSK.md)** | Night Clock and the other screen savers, their schedule, and the microphone button |
