@@ -294,7 +294,12 @@ export const MP = {pause: 1, seek: 2, volume: 4, mute: 8, prev: 16, next: 32, on
 export function volumeCalls(e, v) { return [call('media_player', 'volume_set', {entity_id: e.id, volume_level: Math.round(Math.min(1, Math.max(0, v)) * 100) / 100})]; }
 export function volumeStepCalls(e, up) { return [call('media_player', up ? 'volume_up' : 'volume_down', {entity_id: e.id})]; }
 export function muteCalls(e, mute) { return [call('media_player', 'volume_mute', {entity_id: e.id, is_volume_muted: !!mute})]; }
-export function powerCalls(e, on) { return [call('media_player', on ? 'turn_on' : 'turn_off', {entity_id: e.id})]; }
+export function powerCalls(e, on) {
+  // Item 195: a TV that turns on another way (model.js): the same device's other entity, or Home Assistant's Wake on LAN.
+  if (on && e.powerOn?.id) return [call(e.powerOn.domain, 'turn_on', {entity_id: e.powerOn.id})];
+  if (on && e.powerOn?.mac) return [call('wake_on_lan', 'send_magic_packet', {mac: e.powerOn.mac})];
+  return [call('media_player', on ? 'turn_on' : 'turn_off', {entity_id: e.id})];
+}
 
 /**
  * How a player's volume can be changed from the dashboard: 'level' (a slider: it reports and sets a level),
