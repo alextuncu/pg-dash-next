@@ -339,6 +339,17 @@ Update this list as you go: `[~]` means in progress, `[x]` means done, with the 
 - **168 to 174 published 2026-12-28 as v3.14.0** (you said publish; the item notes above still say *next release*). Branch `168-alarms-row` fast-forwarded into main; replies posted on #54 and #55, left open for the 7-day rule (by 2027-01-04).
 - [ ] 175. Tile Home's Shortcuts tile: names not drawn under the icons (reproduce first) · *Sonnet* (*auto-added 2026-12-28* from *Found along the way* (item 111's note): seen in the headless demo at 1280×800, names in the page but not visible. Not reproduced 2026-12-28: the demo's tile screens have no Shortcuts tile, so add one and look in a real browser before changing anything; close it if it's a headless quirk)
 
+**176 to 183: the plan for 4.0** (added 2026-12-28 from the third-party feature review, `downlaods/PG-Dash-Third-Party-Feature-Audit.md`; details under *176 to 183* below. You approved 2026-12-28: 176 and 177 ship first as small 3.15.x releases; 178 to 183 make **4.0.0**, published straight after testing on your displays (no Beta tab, no public beta). Doorbell on by default for new wall and tablet displays, closing after 60 s; shared displays stay in 4.0; Localization is its own later major. Normal rules: one item at a time, plan first, nothing pushed or released until you say)
+
+- [ ] 176. *Ask before switching* for lights and fans, the brightness and speed sliders included · *Sonnet*
+- [ ] 177. Settings → About: *Copy details for a bug report*, previewed, with names, entity IDs and addresses removed; nothing sent anywhere · *Sonnet*
+- [ ] 178. Doorbell popup, part 1: found by itself, the doorbell's camera over whatever is showing, closes after 60 s, a pin keeps it open, chosen per display, wakes Kiosk Satellite (credit Habib Home and Dwain's Dashboard for the idea) · *Opus, plan first*
+- [ ] 179. Doorbell popup, part 2: buttons you choose under the camera (unlock asks first, gate, porch light) · *Opus*
+- [ ] 180. *Check this display*: settings pointing at devices that are gone, missing custom cards, failed theme files, failing sync, leftover copies, locks and garages that no longer ask first; each with a link to fix it · *Opus, plan first*
+- [ ] 181. Share a display across Home Assistant users (roadmap *Later*, HA 2025.12+): a display marked Shared, changed only by administrators, followed by any user's devices · *Opus, plan first*
+- [ ] 182. A setup link for a display (`?display=`): asks *Use display "Kitchen"?* and joins it through Sync with another, never silently · *Sonnet*
+- [ ] 183. Shutters on the Security page and in Protect This House (GitHub #62, roadmap *Later*) · *Opus, plan first*
+
 ## How to work through this list. Read this first.
 
 **Do one item at a time.** Do not start the next item until I've reviewed the current one and said to go on. Do not batch items together, even small ones. If you notice something worth fixing outside the current item, don't fix it now: **add it to Status as a new open item straight away** (you said 2026-12-28), marked *auto-added* with a note on why (what was seen, where, and while doing which item), and give it a detail section like any other. Mention it in the report. For each item:
@@ -1839,6 +1850,41 @@ From the GitHub issues opened 2026-12-27. Reporters are thanked by name in the r
 - Tests and demo checks at 1050×950, 1000×800, 1280×720 and 1024×600 (Compact), 853×533 and 915×412 (Mini), with 0, 1 and 3 HA cards and a room with 2 and 12 devices.
 
 **Open question:** A and C alone are small and safe. B changes how Compact's room card looks for everyone with Home HA cards (Media moves up from the bottom); without HA cards nothing changes. Build B too?
+
+### 176 to 183: the plan for 4.0, added 2026-12-28
+
+From the third-party review (Solace fork at `ab4d95d`, Habib Home at `13e42f7`, where PG Dash was retired 2026-12-28, HA Update Manager). The full audit is in `downlaods/PG-Dash-Third-Party-Feature-Audit.md`. **Turned down 2026-12-28:** iTunes and MusicBrainz lookups (and Solace's sandboxed outside script); album, label and year from Music Assistant's queue (HA core's `get_queue` answers an album with only its name, URI and picture, checked in `homeassistant/components/music_assistant/schemas.py` 2026-12-28, so nothing to add); recognized music and vinyl (one third-party sensor's format); community update votes (59 voters in all, none for PG Dash); a daily shell check; guessing a display from its user agent; a Beta tab and a public beta. Credit any idea taken in the commit, CHANGELOG and README: Habib Home (Waqar Habib, MIT), Dwain's Dashboard, solacedesigns. Ideas only; nothing copied so far.
+
+**176. Ask before switching, lights and fans.** Habib Home's notes: "Nursery two-tap … sliding to dim does not ask". `askFirst` (profile, exported) covers actions, switches, automations and covers only (`src/ui/sheets.js` hold menu, `src/index.js` ~3216/3223/3595). Add the hold menu's *Ask before switching* to lights and fans; with it on, a tap, a slider, a room's or Home's toggle all ask first. After a yes, the popup's sliders work freely until it closes. *All off* is not asked (it's already a deliberate button; *Exclude from All off* is the tool there). Tests: tap, slider, room toggle, Tile Home tile, the interface lock.
+
+**177. Copy details for a bug report.** Settings → About, beside *Found a bug? Let us know* (`githubCard()`). Shows a preview, then copies:
+- the running and installed PG Dash versions, the browser and its engine version (WebView's too), HA version;
+- the layout, screen size and scale, the theme, the pages switched on, a count of entities by domain, and whether Kiosk Satellite is there;
+- the last 20 errors PG Dash caught itself.
+
+Everything is passed through one redactor first: no `domain.object` IDs, no names of people, rooms or devices, no URLs or addresses, no tokens. Nothing is sent anywhere. Tests: the redactor on made-up IDs, names, URLs and IPs.
+
+**178. Doorbell popup, part 1.** The roadmap's *Doorbell popup* (*Later*).
+- **Finding it:** `event` entities with `device_class: doorbell` (a new state per ring, so a second ring always counts) and `binary_sensor`s with `device_class: doorbell` (off → on). A motion event never counts. Paired with the camera on the same device, else one in the same area, else chosen by hand. On your HA: one UniFi doorbell event, types `ring`, on a device with 2 cameras.
+- **Where:** Settings → Security → *Doorbell*: a switch per display (*Show the camera when someone rings*), the doorbell and its camera, and how long it stays (15–120 s, 60 by default). On by default only for displays set up after this release as a wall display or tablet; existing displays stay off until switched on (updates never undo setup).
+- **On a ring:** Clock Mode closes; Kiosk Satellite's `pauseScreensaver` runs; `cameraSheet()` opens with the doorbell's name; it closes by itself, a pin keeps it open, a tap closes it; afterwards the display is back where it was. Another ring restarts the time. Two doorbells: the latest shows. A camera offline or without a still: the name and *No picture*.
+- **What it doesn't need:** no HA automation or helper, so there's nothing to remove. Follow a helper stays as it is.
+- **The guide must say:** only a display whose page is open and running reacts.
+- **Tests:** pairing (device, area, by hand), ring vs motion, repeat ring, two doorbells, offline camera, Clock Mode, interface lock, switch off. Mock event in `demo/mock-ha.js`.
+- **Real check:** you ring the real doorbell. Two-way audio stays on the roadmap.
+
+**179. Doorbell popup, part 2: buttons you choose.** Up to 4 actions under the camera: locks, gates and garages (they ask first as everywhere, a garage never moves on a tap), lights and switches, scripts and scenes. Chosen per display with the doorbell, exported.
+
+**180. Check this display.** Settings → Backup & Reset, a *Check this display* button, run on demand only.
+- **What it lists:** entity IDs in this display's settings that HA no longer has, with *Remove missing* (reusing the import's pruning, `there` in `src/core/transfer.js`); Home Assistant cards whose custom card isn't installed; a theme file that failed; sync saves failing; leftover copies (`leftovers()`); and as warnings only, locks, garages and gates that no longer ask first here.
+- **What it doesn't do:** it repeats nothing from the Alerts page (offline, batteries, repairs) and never runs a device.
+- Each line links to its setting. Tests per profile field.
+
+**181. Share a display across Home Assistant users.** The roadmap entry, as written there. Needs a plan first: HA 2025.12+'s storage for administrators, what happens on older HA (Sync as now), migration both ways, two devices changing it at once, a shared display deleted while in use. Test with a test HA user you make, never a family member's.
+
+**182. A setup link.** This Device → *Copy setup link* gives an address with `?display=<id>`. Opened on a new browser, the same HA user, it asks *Use display "Kitchen"?* and joins it through Sync with another (`syncChoices()`, `src/core/device.js`). Another user's display waits for 181. A link to a display that's gone is ignored, with a note.
+
+**183. Shutters on Security and in Protect This House.** GitHub #62 and the roadmap entry, as written there: a *Shutters* group beside Locks & garage and Outside doors & windows, each with how far it's open; Protect This House only ever closes them, off by default for each shutter, skipping and naming any that are offline. Garage doors and gates never count as shutters.
 
 ## Roadmap research notes
 
