@@ -14941,10 +14941,17 @@ return {cls: `clk${lit}`, label, body: `${sky.html}${wxTag}<div class="tt-clock 
 status: (ctx, id, z) => {
 const iss = ctx.issues || [], lights = lightsOn(ctx.m, ctx.p).length;
 const playing = ctx.m.players.map(x => ctx.m.entities[x]).filter(e => e?.state === 'playing');
-const lines = [...iss.slice(0, z === 'l' ? 4 : 2).map(i => [i.severity === 'bad' ? 'alert' : 'alert', i.title, i.severity]),
-...(lights ? [['bulb', `${lights} light${lights === 1 ? '' : 's'} on`, '']] : []), ...playing.slice(0, 1).map(e => ['music', `${e.title || 'Playing'} \u00b7 ${e.name}`, ''])];
+const secure = hasService(ctx.p, 'security'), open = secure ? secureOn(ctx) : [], ignored = new Set(ctx.p.secureIgnored || []);
+const alerts = secure ? iss.filter(i => !((i.action === 'lock' || i.action === 'close') && (ignored.has(i.entities[0]) || open.some(e => e.id === i.entities[0])))) : iss;
+const sec = open.length ? [[open.some(e => e.kind === 'lock') ? 'unlock' : 'garage', secureTitle(open), 'warn']]
+: secure && !alerts.length ? [['shield', lockSettling(ctx.m) || 'All secure', 'good']] : [];
+const rest = [...sec, ...(lights ? [['bulb', `${lights} light${lights === 1 ? '' : 's'} on`, '']] : []), ...playing.slice(0, 1).map(e => ['music', `${e.title || 'Playing'} \u00b7 ${e.name}`, ''])];
+const max = z === 'l' ? 6 : 4;
+const top = alerts.length ? alerts.slice(0, Math.max(1, max - rest.length)).map(i => ['alert', i.title, i.severity])
+: secure && !open.length ? [['check', 'Nothing needs attention', 'good']] : [];
+const lines = [...top, ...rest];
 return {cls: iss.length ? 'tt-attn' : '', label: `Around the house: ${iss.length ? `${iss.length} need attention` : 'all clear'}`,
-body: `${tlHd('home', 'Around the house')}<div class="tt-lines">${(lines.length ? lines : [['check', 'All clear', 'good']]).slice(0, z === 'l' ? 6 : 3).map(([ic, t, sev]) => `<div class="tt-li ${sev}">${icon(ic)}<span>${esc(t)}</span></div>`).join('')}</div>`};
+body: `${tlHd('home', 'Around the house')}<div class="tt-lines">${(lines.length ? lines : [['check', 'All clear', 'good']]).slice(0, max).map(([ic, t, sev]) => `<div class="tt-li ${sev}">${icon(ic)}<span>${esc(t)}</span></div>`).join('')}</div>`};
 },
 announce: (ctx, id, z) => {
 const sets = ctx.annSets || [], last = ctx.p.announceLast, hid = ctx.p.hidden?.ann || [];

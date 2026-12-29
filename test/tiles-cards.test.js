@@ -288,3 +288,11 @@ test('the Around the house tile opens a popup with Classic’s lines', async () 
   assert.match(html, /data-act="nav" data-v="media"/);
   assert.match(houseSheet(ctxOf(h, prof())), /Nothing needs attention/);
 });
+
+test('the Around the house tile says when nothing needs attention and all is secure, and never both with an alert', async () => {
+  const h = await demo(), body = issues => TILE_VIEWS.status(ctxOf(h, prof(), LAYOUTS.m, {issues}), 'status', 'w').body;
+  assert.match(body([]), /Nothing needs attention[\s\S]*All secure/);
+  const alarm = body([{key: 'x', title: 'Smoke!', severity: 'bad', entities: []}]);
+  assert.match(alarm, /Smoke!/);
+  assert.doesNotMatch(alarm, /All secure|Nothing needs attention/);
+});
