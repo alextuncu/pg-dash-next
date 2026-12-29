@@ -17,7 +17,9 @@ export function securityLists(m) {
   const locks = all.filter(e => e.kind === 'lock').sort((a, b) => a.fullName.localeCompare(b.fullName));
   const garages = all.filter(e => e.kind === 'cover' && e.access);
   return {locks: [...garages, ...locks].map(e => e.id), outside: ops.filter(o => o.where !== 'inside').map(o => o.id),
-    inside: ops.filter(o => o.where === 'inside').map(o => o.id), safety: m.safety.filter(id => m.entities[id])};
+    inside: ops.filter(o => o.where === 'inside').map(o => o.id), safety: m.safety.filter(id => m.entities[id]),
+    // 183 (GitHub #62): shutters, never a garage door, gate or door
+    shutters: all.filter(e => e.kind === 'cover' && !e.access && e.deviceClass === 'shutter').sort((a, b) => a.fullName.localeCompare(b.fullName)).map(e => e.id)};
 }
 
 /** [floor id, floor name, room ids] for every floor with rooms, then the rooms on no floor ("other"). */

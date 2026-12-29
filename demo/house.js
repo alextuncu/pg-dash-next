@@ -184,6 +184,8 @@ export function demoHouse(now = new Date(), {cams = 3} = {}) {
   add('switch.patio_heater', 'off', {friendly_name: 'Patio Heater', device_class: 'outlet'});
   add('cover.living_room_shades', 'open', {friendly_name: 'Living Room Shades', device_class: 'shade', supported_features: 15, current_position: 60}, {area: 'living_room'});
   add('cover.office_blinds', 'closed', {friendly_name: 'Office Blinds', device_class: 'blind', supported_features: 255, current_position: 0, current_tilt_position: 0}, {area: 'office'});
+  add('cover.patio_shutter', 'open', {friendly_name: 'Patio Shutter', device_class: 'shutter', supported_features: 15, current_position: 40}, {area: 'living_room'});   // item 183
+  add('cover.bedroom_shutter', 'closed', {friendly_name: 'Bedroom Shutter', device_class: 'shutter', supported_features: 15, current_position: 0}, {area: 'primary_bedroom'});
   add('lawn_mower.backyard_mower', 'docked', {friendly_name: 'Backyard Mower', supported_features: 0}, {area: 'backyard'});   // a kind PG Dash has no controls for (Find a Device says so); was a vacuum until item 164
 
   // Climate and room sensors

@@ -4091,6 +4091,8 @@ class PgDash extends HTMLElement {
         if (from && this._sheet?.type === 'confirm') { this._sheet.back = from; this._render(); }
         return;
       }
+      case 'shutter-close': this._call(coverCalls(e, false)); this._toast(`Closing ${e.fullName}…`, 'blinds'); return this._optimistic(id, {state: 'closing'});   // 183
+      case 'shutter-open': return this._openCover(e);
       case 'garage-close': this._call(coverCalls(e, false)); this._toast(`Closing ${e.fullName}…`, 'garage'); return this._optimistic(id, {state: 'closing'});
       case 'ask-alarm': {
         const st = el.dataset.v, label = el.textContent.trim();
